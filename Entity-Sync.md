@@ -138,11 +138,12 @@ The emulator stores the block as 29 bytes and sends it with `WriteBits(data, 231
 (right-aligned). The 7 bits of the last, partial byte must therefore sit in its low bits. With
 them in the high bits, the last 7 bits of the block arrived shifted by one. Those 7 bits are
 bit 0 and bit 8 of the 9-bit Mouth index plus the 5-bit backstory, so the Mouth index came out
-wrong and mouths turned into other entries: Harana's
-`Mouth_Cat_Female01_Neutral` became `Eye_TreasureGoblin` (no mouth drawn), and Eva Icestrider's
-`Mouth_Human_Female01_Neutral` became `Mouth_EvilMonkey_Mal`.
+wrong and mouths turned into other entries. Harana's `Mouth_Cat_Female01_Neutral` became
+`Eye_TreasureGoblin`, so no mouth was drawn. Eva Icestrider's `Mouth_Human_Female01_Neutral`
+became `Mouth_EvilMonkey_Mal`.
 
-ischaractercustomised is 1 bit and must be set together with the data.
+The flag `ischaractercustomised` is a separate 1-bit parameter. The server sets it to 1 whenever
+it sends `customisationdata`.
 
 The client applies the customisation slots in `FUN_00839BD0`: the pattern and decal slots feed
 the `patternA`, `patternB`, `patternEmissive`, `decalA` and `decalB` textures; the Eye slot
