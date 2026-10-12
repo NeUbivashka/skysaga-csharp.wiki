@@ -33,6 +33,12 @@ and decodes the wrong RPC.
 | string | 1, or 10 + 8n | presence bit; then a "long" bit (0), an 8-bit length n and n UTF-8 bytes. A long string has the long bit set and a 32-bit length |
 | UUID | 1 or 129 | presence bit, then four full-width u32 (see below) |
 
+A ranged value wider than 8 bits is written low byte first (RakNet `WriteBits` with
+right-aligned bits on a little-endian integer): every whole low byte goes out MSB first, then
+the remaining high bits, also MSB first. A 10-bit value `v` is the 8 bits of `v & 0xFF`
+followed by the 2 bits of `v >> 8`. Full-width u32 values are the exception: they are
+big-endian.
+
 Ranged sizes that come up often:
 
 | max | bits |
@@ -73,3 +79,11 @@ field written with `WriteBits(BitConverter.GetBytes(v), n, true)` reads back as 
 
 `BitStream.Write(BitStream)` consumes the source's read pointer. Writing the same stream twice
 without resetting the read pointer sends an empty block the second time.
+
+## Server notes
+
+RakNet's C# `BitStream(byte[] data, uint length, bool copy)` must be created with
+`copy = true` for received packets. With `copy = false` the stream keeps a raw pointer into a
+managed array that is pinned only during the constructor call. Once the garbage collector moves
+the array, reads go to freed memory, and the server crashed with an access violation inside
+`BitStream.ReadBits`.

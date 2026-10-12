@@ -29,17 +29,46 @@ Removing one voxel takes 15 + 4 + 8 + 4 + 18 + 1 = 50 bits, 8 bytes with the id.
 ## Digging
 
 The client sends [RunActionList](Client-RPCs#29-runactionlist) for each swing and draws the
-cracks on its own. It removes the block only when PartialChunkEditsSync sets it to air.
+cracks on its own. It removes the block only when PartialChunkEditsSync sets it to air, so the
+server must apply the same rules as the client to decide when a block breaks.
 
-Block durability and tool strength come from GeoData:
+The client's per-hit check is `FUN_00A7EC50`, the damage step is `FUN_00D2FD90`. Per-voxel-type
+values live in the voxel table at `[0x01487BCC]`, one u32 or float per voxel type `t`:
 
-| Source | Field | Example |
+| Offset | Field | GeoData source |
 |---|---|---|
-| `SharedVoxelDatas` | `Durability`, `MiningToughnessTier` | Dirt: 160, tier 2 |
-| item `EquippedAction` → `PhysicalProperties.Stat` | `VoxelStrength`, `MiningPowerTier` | `Tool_Explorer_Generic_Pickaxe_0` (`Tool_Basic_SharpRock`): 75, tier 4 |
+| `+0x8A7C + t*4` | Durability | `SharedVoxelDatas.Durability` |
+| `+0x8E7C + t*4` | MiningToughnessTier | `SharedVoxelDatas.MiningToughnessTier` |
+| `+0x927C + t*4` | Resistance | `SharedVoxelDatas.Resistance` |
 
-So the starter pickaxe breaks dirt on the third hit. The server currently uses these two dirt
-and pickaxe values for every block.
+The tool side comes from the item's `EquippedAction` → `PhysicalProperties.Stat`:
+`VoxelStrength` and `MiningPowerTier`. The client combines the character, the action and the
+equipment with `ActionTimesCharTimesEquipment`; the character and armour multiply by 1, so the
+tool's own values are the result. An empty hand has strength 1 and tier 1.
+
+One hit:
+
+1. If the tool's `MiningPowerTier` is below the voxel's `MiningToughnessTier`, the hit does
+   nothing.
+2. Otherwise damage = `LUT(VoxelStrength - Resistance)`. The LUT is the action's `DamageLUT`
+   (`Dig_NoCancel`: −20 → 0, 0 → 10, 40 → 50), linearly interpolated between points and clamped
+   at the ends (`FUN_00DB9090` over the table at `obj+0x60`).
+3. Damage accumulates per voxel. The voxel breaks when the total reaches its Durability.
+
+Example: the starter `Tool_Explorer_Generic_Pickaxe_0` (`Tool_Basic_SharpRock`, strength 75,
+tier 4) on Dirt (durability 160, resistance 5, tier 2): `LUT(70)` clamps to 50, so the fourth
+hit breaks it. On stone (tier 5) the same tool does nothing.
+
+Many higher pickaxes have `VoxelStrength` 0 in `PhysicalProperties`, so their real strength
+comes from somewhere else that has not been found yet.
+
+Blocks broken this way go straight into the player's inventory.
+
+### Placing
+
+A placement swing arrives as the same RunActionList, with the hit voxel and the hit normal. The
+new block goes at the hit voxel plus the rounded normal. The block type is the one the item in
+hand stands for, found by the item's resource CRC.
 
 ## UpdateVoxelDamage
 
@@ -67,3 +96,8 @@ rounded into the next voxel, landed in a chunk the client did not have, and cras
 access violation at `0x0082CDE3` reading `0x3C0`.
 
 RemoveVoxelDamage, RPC 33, wire id `A7`: one full-width u32, the damageId.
+
+The emulator does not send UpdateVoxelDamage or RemoveVoxelDamage by default
+(`SKYSAGA_VOXEL_DAMAGE=1` turns them on). Even with exact voxel corners the client still
+crashes on them, and the cause has not been found. Without them the client draws its own
+cracks from its own damage, which already match the rules above.

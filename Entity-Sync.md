@@ -108,6 +108,57 @@ while hitting enemies, so the server sends 0. A value of 40000 draws the bar far
 of the screen. The `Creature_Player` physical properties give `ChargeBar` 70 and
 `ChargeBarRecoveryRate` -7.
 
+## Character customisation: clientcharactercustomisationcomponent
+
+Players, NPCs and most creatures carry this component. Parameters: customisationdata,
+customisationlistcrc, ischaractercustomised, scalerangecrc. Sync indices differ per entity type.
+
+customisationdata is a fixed **231-bit** block, client reader `FUN_00BFA830`:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| gender | 2 | ranged max 2: Male 0, Female 1 |
+| tribe | 6 | `Tribes` index |
+| material count | 3 | escaped count, escape 3 (always 3) |
+| materials | 3 × 10 | `Materials` index: Skin, Eye, Signature |
+| attachment count | 4 | escaped count, escape 5 (always 5) |
+| attachments | 5 × 19 | per slot a `CharacterAttachments` index (9 bits) and a `Materials` index (10 bits); slots HeadTop, HeadSides, HeadFront, Back, Tail |
+| customisation count | 5 | escaped count, escape 9 (always 9) |
+| customisations | 9 × 9 | `MaterialCustomisations` index; slots PatternA, PatternB, PatternEmissive, PatternPalette, DecalA, DecalB, DecalPalette, Eye, Mouth |
+| backstory | 5 | `Backstories` index |
+
+Every index is the GeoData `Index` plus one, 0 meaning empty, and is written as a ranged index
+(see [Packet Format](Packet-Format#primitives) for the byte order of 10-bit values). The
+escaped counts carry their extra presence bit (0) because each count equals its escape value.
+
+ischaractercustomised is 1 bit and must be set together with the data.
+
+An entity without customisationdata is drawn without textures. NPC and creature types name
+their GeoData `CharacterCustomisationLists` entry in the customisationlistcrc default in
+`Entities.json` (for example `HUB_NPC_Explorer_Customisation`,
+`Customisation_Tribe_Arctic_Human`). The emulator builds the 231-bit block from the first entry
+of that list, taking the first valid value of every slot (`Tools/maps/make_customisations.py`
+writes `Data/Customisations.txt`), and sends it with ischaractercustomised set.
+
+## Creatures: clientenemyaicomponent
+
+Bindings vtable `0x0133BA80`, name-to-binding lookup `FUN_00AB0AB0`, reader `FUN_00BD84E0`.
+
+| Binding | Parameter | Encoding |
+|---:|---|---|
+| 0 | mood | ranged max 6 (3 bits, `FUN_00BD82A0`) |
+| 1 | targetentityid | full-width u32 (`FUN_00BCCF00`) |
+| 2 | constantdata | |
+| 3 | threatlevel | |
+| 4 | spawninasleep | |
+
+`Entities.json` lists exactly these five parameters for the component. The other names the
+emulator's old component had (aicapabilities, enemytype, enemysubtype,
+relationshiptable, statename and others) are not bindings of this component in 36731.
+
+Writing mood as a string (1 bit when empty) shifted every parameter after it, and the client
+did not show any creature. Which mood each value 0 to 6 stands for is not known yet; 0 works.
+
 ## World entities
 
 ### TimeOfDay: clienttimeofdaycomponent
