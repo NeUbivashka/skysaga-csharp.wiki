@@ -1,0 +1,196 @@
+# Client RPCs
+
+Payloads the client sends to the server, taken from each RPC's send stub. A stub starts the
+packet with `FUN_00BC56B0(ordinal, ...)`, writes the fields inline or through a writer function,
+and may log the call as JSON. Where a JSON printer could be read, the field names below are the
+client's own.
+
+**Size** is the payload in bits, after the packet id. **Total** is the whole packet in bytes,
+id included. Field encodings are described in [Packet Format](Packet-Format).
+
+Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
+
+## Summary
+
+| Ordinal | Wire id | RPC | Size (bits) | Total (bytes) |
+|---:|---|---|---:|---:|
+| 15 | `95` | RequestEquipInventoryItem | 46 | 7 |
+| 16 | `96` | RequestUnEquipInventoryItem | 5 | 2 |
+| 17 | `97` | UISettingsSetGameplayCameraState | 2 | 2 |
+| 18 | `98` | UISettingsSetHotbarSlotItemSpec | 5 + item reference | varies |
+| 19 | `99` | UISettingsSelectHotbarSlot | 3 | 2 |
+| 21 | `9B` | UISettingsSetUISettings | 8 | 2 |
+| 22 | `9C` | UISettingsSetControlSettings | 1 | 2 |
+| 51 | `B9` | SetPlayerState | 4 | 2 |
+| 76 | `D2` | SetInputMovement | 31 | 5 |
+| 135 | `FF 0E` | JoinDestinationSelectionWorld | 32 | 6 |
+| 155 | `FF 22` | EntityMoved | 64 | 10 |
+| 160 | `FF 27` | SetLookAtDirection | 30 | 6 |
+| 170 | `FF 31` | TouchedVoxelTrackingSyncUp | 7 + 40 per entry | varies |
+| 280 | `FF 9F` | PlayerDodged | 4 | 3 |
+| 295 | `FF AE` | PerformJump | 0 | 2 |
+
+## Equipment
+
+### 15 RequestEquipInventoryItem
+
+Stub `FUN_00956A20`. Sent when the player picks a hotbar slot or equips an item from the
+inventory.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| location | 4 | equipment slot, ranged max 9 (see [Equipment and Hotbar](Equipment-and-Hotbar#equipment-slots)) |
+| inventoryOwner | 32 | full-width u32, the entity that holds the inventory (the player) |
+| inventorySlot | 8 | ranged max 0xF9 (`FUN_008575B0`), index into the owner's `inventoryentitylist` |
+| fromUserCommand | 1 | |
+| findSuitableSlot | 1 | |
+
+Example: `95 10 00 00 00 51 08` is right hand, owner 5, inventory slot 16, from the user.
+
+The client holds the item only after the Player's `equippeditemspecs` says so. The server puts
+the item into that slot and lets the parameter sync back.
+
+### 16 RequestUnEquipInventoryItem
+
+Stub `FUN_00956F70`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| location | 4 | equipment slot, ranged max 9 |
+| fromUserCommand | 1 | |
+
+The server clears that slot of `equippeditemspecs`.
+
+## Settings
+
+All of these only report a change. The client applies settings from the Player's
+`clientsettingscomponent`, so the server stores the value there and it syncs back. See
+[Equipment and Hotbar](Equipment-and-Hotbar#client-settings).
+
+### 17 UISettingsSetGameplayCameraState
+
+Stub `FUN_009C37D0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| thirdPerson | 1 | 1 = third person |
+| state | 1 | ranged max 1, meaning unknown |
+
+### 18 UISettingsSetHotbarSlotItemSpec
+
+Stub `FUN_009C3BE0`. Sent when an item is dragged onto or off a hotbar slot.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 3 | ranged max 5 |
+| hand | 2 | ranged max 2: 0 = left, 1 = right |
+| item | varies | [item reference](Items#item-reference), writer `FUN_0085A490` |
+
+### 19 UISettingsSelectHotbarSlot
+
+Stub `FUN_009C30B0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 3 | ranged max 5 |
+
+### 21 UISettingsSetUISettings
+
+Stub `FUN_009C4420`, writer `FUN_009C4DE0`, JSON printer `FUN_009C4AF0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| DisableAutoQuestTracking | 1 | |
+| DisableSocialNotifications | 1 | |
+| DisableMysteryBoxNotifications | 1 | |
+| DisplayTimeMode | 2 | ranged max 2 |
+| QuestTrackerSort | 3 | ranged max 4 |
+
+Seen on the wire: `9B 00` (all defaults) and `9B 08` (DisplayTimeMode = 1).
+
+### 22 UISettingsSetControlSettings
+
+Stub `FUN_009C3460`. One bit; its meaning has not been identified.
+
+## Player state and movement
+
+### 51 SetPlayerState
+
+Stub `FUN_00B25D10`, called from `FUN_00B24BB0` whenever the local character's state byte
+(character state object `+0x28`) changes.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| state | 4 | ranged max 10 |
+
+Values seen: 0, 2, 3, 4, 5. The state names have not been found. When the state is 7, the
+client also sends PlayerDodged.
+
+### 76 SetInputMovement
+
+Stub `FUN_00B24140`. The owning client's movement input.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| direction X, Y, Z | 3 × 8 | `v * 64 + 0x40`, ranged max 0x80 |
+| speed | 7 | `v * 8`, ranged max 0x78 |
+
+The client moves only after the server applies this input to the Player's
+`clientcharacterphysicscomponent` (`inputmovementdirection`, `inputmovementspeed`) and syncs it
+back.
+
+### 155 EntityMoved
+
+Stub `FUN_00B2A460`. The position the client arrived at. There is no entity id: it is always the
+sender's own character.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| X | 17 | `v * 64`, ranged max 0x10000 |
+| Y | 15 | `v * 64 + 0x3FC0`, ranged max 0x7F80 |
+| Z | 17 | `v * 64`, ranged max 0x10000 |
+| yaw | 15 | `v * 32 + 0x3200`, ranged max 0x6400 |
+
+### 160 SetLookAtDirection
+
+Stub `FUN_0086D540`, field writer `FUN_00859000`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| pitch | 15 | degrees, `v * 32 + 0x3200`, ranged max 0x6400 |
+| yaw | 15 | same |
+
+### 280 PlayerDodged
+
+Stub `FUN_00B25580`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| value | 4 | ranged max 8, meaning not identified |
+
+### 295 PerformJump
+
+Stub `FUN_00B23E30`. No payload.
+
+## World
+
+### 135 JoinDestinationSelectionWorld
+
+Stub `FUN_007B85E0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| triggeringEntityID | 32 | full-width u32 |
+
+### 170 TouchedVoxelTrackingSyncUp
+
+Stub `FUN_00B2D5C0`, entry writer `FUN_00B2DB60`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 7 | escaped count, escape 100 |
+| per entry: id | 32 | full-width u32 |
+| per entry: value | 8 | |
+
+The meaning of the two entry fields has not been identified. The server does not handle this
+RPC yet.

@@ -1,0 +1,149 @@
+# Entity Sync
+
+How entity state travels from the server to the client: the EntityAdd and EntitySync packets,
+the sync block inside them, and the encodings of individual parameters.
+
+## EntityAdd
+
+RPC 153, wire id `FF 20`. Client stub `FUN_007F1140`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| type hash | 1 or 33 | optional u32 |
+| entity id | 32 | |
+| parent id | 1 or 33 | optional u32 |
+| sync block length | 19 or 33 | escaped length, in bits |
+| sync block | length | see below |
+
+The stub copies the sync block into its own stream before applying it (`FUN_00C71550`).
+
+## Sync block
+
+Applied by `Entity_ApplySyncEx` (`FUN_00B43760`). It has three parts.
+
+### 1. Dirty mask
+
+One bit per synced parameter of the entity type, for example 169 bits for Player.
+
+- Full 32-bit words are written **byte-reversed** (big-endian). The client reads each word and
+  swaps it (`FUN_00B44AD0`).
+- The tail (`count % 32` bits) is written in natural order, right-aligned. The client swaps it
+  only on a big-endian host (`FUN_00EA76A0`), so never on x86. Reversing the tail as well drops
+  Player parameters 160 to 168.
+
+### 2. Parameter block length
+
+An escaped length in bits. Leaving out its escape bit shifts every parameter by one bit.
+
+### 3. Parameters
+
+For each set mask bit, in sync-index order, the parameter's own encoding. There are no
+separators or per-parameter lengths. One wrong width shifts every later parameter of the
+entity, and the client does not report it: the values silently turn into garbage.
+
+## Sync index and binding index
+
+Each parameter has two numbers:
+
+- **Sync index**: its position in the dirty mask. This is the alphabetical order of the entity
+  type's parameter names in `Data/Entities.json`.
+- **Binding index**: its position inside its component's reader.
+
+The two orders differ, so always map between them by name.
+
+On the client, an entity type's parameter table is at `type+0x44 .. type+0x48`, 0x1C bytes per
+entry: `+8` component hash, `+0x10` binding index, `+0x18` sync index. `type+0x86` is the
+parameter count. Components hang off `entity+0x90`. A component's bindings object is at
+`component+0x20`, and its vtable slot 2 is `read(binding, stream)`.
+
+### Server rules
+
+- A component's `TrySync` must return `false` for every parameter it does not write. Returning
+  `true` sets the mask bit with no data behind it, which shifts everything after it.
+- When a component property's name differs from the sync parameter name, `SetIfChanged` must be
+  given the parameter name explicitly. Otherwise a runtime change never sets its mask bit and
+  never reaches the client.
+- `SKYSAGA_SYNC_TRACE=1` logs every parameter the server writes: sync index, component, name and
+  width.
+
+## Player parameters
+
+Encodings confirmed against the client readers. Item-related parameters are on [Items](Items),
+equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feature set on
+[Feature Unlocks and HUD](Feature-Unlocks-and-HUD).
+
+| Sync | Parameter | Client reader | Encoding |
+|---:|---|---|---|
+| 12 | availableplayersigillist | `FUN_00C535D0`, `FUN_00C53760` | escaped count, escape 0x100 (9 bits); per entry a sigil index (5 bits) and 2 full-width u32 |
+| 28 | craftingdropslots | `FUN_00D18620` | escaped count, escape 2 (2 bits); then exactly 2 item references |
+| 36 | currentsigil | `FUN_00C53190` | ranged index into the 27-entry sigil table (5 bits) |
+| 78 | inputmovementdirection | `FUN_00BF46F0`, `FUN_007D6590` | 3 × 8 bits, `v * 64 + 0x40` |
+| 79 | inputmovementspeed | `FUN_00BF4580` | 7 bits, `v * 8`, ranged max 0x78 |
+| 81 | inventoryentitylist | `FUN_00BC7550` | escaped count, escape 0xF9 (8 bits); full-width u32 entity ids |
+| 114 | maxinventoryslots | `FUN_00C3F490` | ranged max 0xF0 (8 bits) |
+| 135 | position | `FUN_00BF88F0`, `FUN_007D66A0` | X 17, Y 15, Z 17 bits (see [Packet Format](Packet-Format#fixed-point-values)) |
+| 162 | unlockedfeaturecrcset | `FUN_00C426B0` | see [Feature Unlocks and HUD](Feature-Unlocks-and-HUD) |
+| | scale | `FUN_007D6410` | 6 bits, `v * 8`, ranged max 0x38 |
+
+Also confirmed:
+
+- The aspect flags are 1 bit each (`FUN_00C75410`): CanEditMap 0 to IsSpectator 5,
+  IsDebugPlayer 9, IsLocal 0x11.
+- takeonly and locationspecificquestsready are 1 bit each.
+- joblist is an escaped count with escape 64.
+- playername is a string.
+- yawdegrees is 15 bits.
+
+## World entities
+
+### TimeOfDay: clienttimeofdaycomponent
+
+Reader `FUN_00D462E0`, bindings vtable `0x0135DCC8`.
+
+| Sync | Binding | Parameter | Encoding | Stored at |
+|---:|---:|---|---|---|
+| 0 | 2 | daynightcycleduration | ranged max 0x780 (11 bits), ×1/64 | `+0x14` |
+| 1 | 1 | fixedtimeofday | 1 bit | `+0x20` bit 0 |
+| 2 | 3 | realworldstarttime | 64 bits | `+0x08` |
+| 3 | 0 | starttimeofday | ranged max 0x10000 (17 bits) | `+0x10` |
+| 4 | 5 | timeofdayoffset | ranged max 0x10000 (17 bits) | `+0x1C` |
+| 5 | 4 | timestretch | ranged max 0x1FC0 (13 bits), ×1/64 | `+0x18` |
+
+`Timer_GetFraction` (`FUN_00D45E60`) divides by daynightcycleduration, so a duration of zero
+crashes the client.
+
+### WorldComposition
+
+Sync indices: activeeventlist 0, eventcalendar 1, minwalkableyposition 2, palettecrc 3,
+primaryquestdata 4, secondaryquestlist 5, terraintype 6.
+
+`clientworldcompositioncomponent` reader `FUN_00C7A7E0`:
+
+| Binding | Parameter | Encoding | Stored at |
+|---:|---|---|---|
+| 0 | palettecrc | ranged index into the BiomePalette table: 6 bits for 46 entries | `+4` (u16) |
+| 1 | terraintype | ranged max 6 (3 bits) | `+6` (u8) |
+| 2 | minwalkableyposition | 8 bits, value + 100, clamped to -100..100 | `+8` (i32) |
+
+**palettecrc is an index, not a CRC.** The client keeps its BiomePalette list at
+`[0x01487BCC] + 0x19DC`, entry 0 null and entries 1 to 45 the palettes. Known indices:
+29 = `BiomePalette_FTUE_The_Old_City` (CRC `0xBC9FADBF`), 43 = `BiomePalette_SocialHub`
+(CRC `0x00B42798`).
+
+TerrainType values (name table `0x01404A0C`): 0 Sky, 1 Sky_BonusWorld, 2 Surface, 3 Peak,
+4 Subterranean, 5 Enclosed.
+
+## Client table sizes
+
+Tables hang off `[0x01487BCC]`. A ranged index into a table of N entries takes
+`16 - clz16(N - 1)` bits.
+
+| Offset | Table | Entries | Index bits |
+|---|---|---:|---:|
+| `0x19C8` | backstories | 22 | 5 |
+| `0x19E0` | biome palettes | 46 | 6 |
+| `0x1DDC` | materials | 522 | 10 |
+| `0x1EC0` | sigils | 27 | 5 |
+| `0x1F2C` | items | 1810 | 11 |
+| `0x201C` | tribes | 36 | 6 |
+| `0x3E70` | material customisations | 266 | 9 |

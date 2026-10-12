@@ -1,0 +1,93 @@
+# Feature Unlocks and HUD
+
+## Unlocked feature set
+
+`unlockedfeaturecrcset` on the Player (sync 162), reader `FUN_00C426B0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 6 | escaped count, escape 62 |
+| per feature | 33 | presence bit, then the full-width CRC32 of the feature name |
+
+**The CRCs must be sorted ascending.** The client binary-searches the set (`FUN_00C42220` →
+`FUN_00C42320` → `FUN_00C2BFF0`). An unsorted set arrives complete but most lookups miss, so
+features stay locked and the HUD stays hidden.
+
+The CRC is the client's 32-bit UI hash (`FUN_006E4CA0`): MSB-first CRC32, table `0x012A2268`,
+initial value 0, over the lower-cased name.
+
+The feature component (vtable `0x01331D74`) keeps the set at `+0x24` and the previously announced
+set at `+0x40`. For every newly added feature it posts one `FeatureUnlockData {feature, 1}` UI
+message (`FUN_00B297B0`), only for the local player's entity, and skips the very first set it
+receives. The UI message bus is synchronous.
+
+### Feature names
+
+Table at `0x01405278` (`FUN_00BE86D0`). The server sends names, so this order matters only when
+reading the client: it is the argument of `IsFeatureUnlocked`.
+
+| # | Feature | # | Feature | # | Feature |
+|---|---|---|---|---|---|
+| 0 | Backpack | 21 | GuildUI | 42 | QuestLog |
+| 1 | Vault | 22 | GameQueue | 43 | DestinationSelectionHotkey |
+| 2 | Chat | 23 | GameQueue_SettlerPVP | 44 | DestinationSelectionBiomes |
+| 3 | HandCrafting | 24 | GameQueue_GladiatorPVP | 45 | BlueprintStudio |
+| 4 | ArmourSlots | 25 | GameQueue_EndGame | 46 | GlobalShop |
+| 5 | Hotbar | 26 | DailyLoginRewardTrack | 47 | UGC_CommunityIslands_FTUE |
+| 6 | Photo | 27 | MessageOfTheDay | 48 | BonusAdventures |
+| 7 | DailyAdventures | 28 | WelcomeHint | 49 | ContentRotationAdventures |
+| 8 | PickupEntities | 29 | WelcomeIslandTitle | 50 | ChargeBar |
+| 9 | RepairItem | 30 | Mail | 51 | HealthBar |
+| 10 | DismantleItem | 31 | Map | 52 | Hotkeys |
+| 11 | DestroyItem | 32 | Sigils | 53 | FactionMarkIcon |
+| 12 | DiscardItem | 33 | GameMessages | 54 | HardCurrencyIcon |
+| 13 | SocialUI | 34 | MysteryBoxShop | 55 | KnotsIcon |
+| 14 | UGC_CommunityIslands | 35 | HomeIslandStorageChests | 56 | DestinationSelectionFTUEForest |
+| 15 | UGC_Blueprints | 36 | DetailedItemTooltips | 57 | Profile |
+| 16 | Friends | 37 | AddPersonalQuests | 58 | EquipItem |
+| 17 | ProfileUI_Islands | 38 | XPBar | 59 | ToggleCursor |
+| 18 | Groups | 39 | DirectionalIndicator | 60 | ReticuleEntityText |
+| 19 | CoFL | 40 | ImmobiliseWarning | 61 | JumpToLocation |
+| 20 | IslandPublishing | 41 | CurrencyConverter | 62 | Noof (the count, not a feature) |
+
+## HUD visibility
+
+An open HUD screen does not draw anything until two conditions hold.
+
+### 1. "HUD shown" is set
+
+ScreenManager `+0xEE5`. `FUN_00792310` recomputes it as:
+
+```
+ScreenManager+0xD98 != 0  &&  !(ScreenManager+0xEBC & 0x80)
+```
+
+`+0xEBC` is the OR of every open screen's flag word (`widget+0x114`). Bit 4 is cursor mode; bit 7
+is set by full-screen menus such as the pause menu. When the flag drops, `+0xE9C` records the
+frame number. Every change calls vtable slot 24 (`+0x60`) on each open screen; for the HUD that
+is `FUN_008C54E0`.
+
+### 2. The feature is unlocked
+
+`FUN_008C64D0` runs from slot 24, from OnOpen and from the `FeatureUnlockData` handler
+(`FUN_008C6620`).
+
+| HUD element | Offset | Needs |
+|---|---|---|
+| hotbar | `hud+0x2CA` | HUD shown, frame past `+0xE9C + 1`, feature Hotbar |
+| hotkeys strip | `hud+0x1BD` | feature Hotkeys |
+| charge bar | `hud+0x2C5` | feature ChargeBar (cached on OnOpen, `FUN_008C4CB0`) |
+| health bar | `hud+0x2C6` | feature HealthBar (cached on OnOpen) |
+
+## Screen manager
+
+`[ModeGlobal + 0x103C]`, an object of 0xEEC bytes (constructor `FUN_00781DA0`).
+
+- Screen instances: `mgr + 0x18 + id * 4`, ids 0 to 0x7C.
+- Open-screen bitmask: `mgr + 0xECC + (id >> 3)`, bit `id & 7`.
+- `FUN_00777A00(id)`: is the screen open.
+- `FUN_00785770(id)`: the instance if open, otherwise 0.
+- Base widget vtable: slot 3 OnOpen, slot 4 OnClose, slot 5 Tick, slot 17 SetOpenArgs.
+
+Main HUD screen ids: `0x02` ui_hud_v3a, `0x0D` ui_inventory_v3, `0x44` ui_minimap_v3,
+`0x55` ui_hud_questTracker_v3a, `0x5A` ui_xpBar_v3, `0x5C` ui_hud_reticule.

@@ -1,0 +1,82 @@
+# Equipment and Hotbar
+
+## Equipped items
+
+`clientequippeditemcomponent` on the Player. Bindings vtable `0x01341B1C`, reader `FUN_00BFF590`.
+
+| Sync | Parameter | Encoding |
+|---:|---|---|
+| 9 | autoequip | 1 bit |
+| 50 | equippeditemspecs | escaped count, escape 9 (4 bits), then one [item reference](Items#item-reference) per slot |
+| 102 | legactions | optional u32 |
+
+### Equipment slots
+
+Slot names are at `0x013415D4`. The same numbers are the `location` field of the equip RPCs.
+
+| Slot | Name |
+|---:|---|
+| 0 | LeftHand |
+| 1 | RightHand |
+| 2 | Head |
+| 3 | Torso |
+| 4 | Legs |
+| 5 | Arms |
+| 6 | Device |
+| 7 | Backpack |
+| 8 | AdditionalHeadFeature |
+
+With armour in slots 2 to 5 and the camera in third person, the customised character is visible
+in the world.
+
+### Equip flow
+
+When the player picks a hotbar slot, the client sends, in order:
+
+1. [RequestUnEquipInventoryItem](Client-RPCs#16-requestunequipinventoryitem) for the hand being
+   freed;
+2. [RequestEquipInventoryItem](Client-RPCs#15-requestequipinventoryitem) for the slot's item;
+3. [UISettingsSelectHotbarSlot](Client-RPCs#19-uisettingsselecthotbarslot).
+
+The client holds the item only after `equippeditemspecs` syncs back with it. Pressing the active
+slot again unequips both hands.
+
+The right mouse button uses the item in the right hand. With the pickaxe held, the client sends
+EntityPerformedAbility (77) and RunActionList (29, action list 1731) about every 0.35 s.
+
+## Client settings
+
+`clientsettingscomponent` on the Player. Bindings vtable `0x013456C0`, reader `FUN_00C265A0`.
+The client applies its settings from here, not from its own RPCs: the RPCs report a change, the
+server stores it and syncs it back. The server also saves these per player.
+
+| Binding | Sync | Parameter | Encoding |
+|---:|---:|---|---|
+| 0 | 74 | hotbarslotresources | see below |
+| 1 | 94 | lastactivatedslot | ranged max 5 (3 bits), `FUN_00C25D30` |
+| 2 | 33 | currentgameplaycamerastate | 2 bits, see below |
+| 3 | 116 | minimapsettings | not decoded |
+| 4 | 161 | uisettings | the 8 bits of [RPC 21](Client-RPCs#21-uisettingssetuisettings), `FUN_00C27030` |
+| 5 | 27 | controlsettings | 1 bit (`+0xBE`) |
+
+### hotbarslotresources
+
+Readers `FUN_00C26E70` and `FUN_00C26D30`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 3 | escaped count, escape 6 |
+| per slot: slot | 32 | full-width u32, the slot number |
+| per slot: left hand | varies | item reference |
+| per slot: right hand | varies | item reference |
+
+There are 6 hotbar slots, numbered 0 to 5.
+
+### currentgameplaycamerastate
+
+`FUN_00C25C50`.
+
+| Field | Bits | Stored at | Meaning |
+|---|---:|---|---|
+| thirdPerson | 1 | `+0xBD` | 1 = third person. The client default is 0, first person, in which the player never sees their own character |
+| state | 1 | `+0xBC` | ranged max 1, meaning unknown |
