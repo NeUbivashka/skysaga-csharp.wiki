@@ -32,8 +32,9 @@ The client sends [RunActionList](Client-RPCs#29-runactionlist) for each swing an
 cracks on its own. It removes the block only when PartialChunkEditsSync sets it to air, so the
 server must apply the same rules as the client to decide when a block breaks.
 
-The client's per-hit check is `FUN_00A7EC50`, the damage step is `FUN_00D2FD90`. Per-voxel-type
-values live in the voxel table at `[0x01487BCC]`, one u32 or float per voxel type `t`:
+The client's dig step for one voxel is `FUN_00D23BF0` (the `Dig` voxel action, `DigAction`).
+Per-voxel-type values live in the voxel table at `[0x01487BCC]`, one u32 or float per voxel
+type `t`:
 
 | Offset | Field | GeoData source |
 |---|---|---|
@@ -41,26 +42,33 @@ values live in the voxel table at `[0x01487BCC]`, one u32 or float per voxel typ
 | `+0x8E7C + t*4` | MiningToughnessTier | `SharedVoxelDatas.MiningToughnessTier` |
 | `+0x927C + t*4` | Resistance | `SharedVoxelDatas.Resistance` |
 
-The tool side comes from the item's `EquippedAction` → `PhysicalProperties.Stat`:
-`VoxelStrength` and `MiningPowerTier`. The client combines the character, the action and the
-equipment with `ActionTimesCharTimesEquipment`; the character and armour multiply by 1, so the
-tool's own values are the result. An empty hand has strength 1 and tier 1.
+The tool side comes from the performer's combined stats. Stat ids are the indices of the stat
+name table at `0x01404A28` (5 MiningPowerTier, 7 VoxelStrength, 0x34 DigLevel). How the
+action, character and equipment values combine is set per stat in
+`GlobalConstantsPhysicalProperties.PhysicalPropertyStats`:
+
+| Stat | CalculationType | Tool counts |
+|---|---|---|
+| DigLevel | ActionPlusCharPlusEquipment | only during use |
+| MiningPowerTier | ActionTimesCharTimesEquipment | only during use |
 
 One hit:
 
-1. If the tool's `MiningPowerTier` is below the voxel's `MiningToughnessTier`, the hit does
-   nothing.
-2. Otherwise damage = `LUT(VoxelStrength - Resistance)`. The LUT is the action's `DamageLUT`
-   (`Dig_NoCancel`: −20 → 0, 0 → 10, 40 → 50), linearly interpolated between points and clamped
-   at the ends (`FUN_00DB9090` over the table at `obj+0x60`).
+1. If the combined `MiningPowerTier` (stat 5) is below the voxel's `MiningToughnessTier`, the
+   hit does nothing.
+2. Otherwise strength = combined `DigLevel` (stat 0x34) × a factor read from the action context
+   (`FUN_00D1D420`, a float at `[ctx+4]+0x30`), and damage = `LUT(strength - Resistance)`
+   (`FUN_00C571A0` → `FUN_00DB9090`). The LUT is the action's `DamageLUT` (`Dig_NoCancel`:
+   −20 → 0, 0 → 10, 40 → 50), linearly interpolated and clamped at the ends.
+   `DigAction.ForceZeroDamage` makes the damage 0.
 3. Damage accumulates per voxel. The voxel breaks when the total reaches its Durability.
 
-Example: the starter `Tool_Explorer_Generic_Pickaxe_0` (`Tool_Basic_SharpRock`, strength 75,
-tier 4) on Dirt (durability 160, resistance 5, tier 2): `LUT(70)` clamps to 50, so the fourth
-hit breaks it. On stone (tier 5) the same tool does nothing.
+`VoxelStrength` (stat 7) is not used by this step. The pickaxes' `DigLevel` values: Pickaxe_0
+(`Tool_Basic_SharpRock`) 5, Pickaxe_1 (`Tool_Basic_Pick`) 10, Pickaxe_2 (`Tool_Light_Pick`) 20;
+the player's own (`Creature_Player`) is 0. Where the context factor comes from is not yet known.
 
-Many higher pickaxes have `VoxelStrength` 0 in `PhysicalProperties`, so their real strength
-comes from somewhere else that has not been found yet.
+`FUN_00A7EC50` and `FUN_00D2FD90` use the same damage rule for the volume build tool
+(`Tool_Settler_Generic_VolumeBuild`, `FUN_00D2F4D0`).
 
 Blocks broken this way go straight into the player's inventory. The item is the first resource
 of the voxel's loot: GeoData `Voxels[].LootTable` → `LootTables[].Entries[].LootTableOrList` →
