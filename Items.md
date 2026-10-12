@@ -63,3 +63,65 @@ an `inventoryitemcomponent`. `maxinventoryslots` (sync 114) is ranged max 0xF0 (
 RPCs that point into the inventory (for example
 [RequestEquipInventoryItem](Client-RPCs#15-requestequipinventoryitem)) use the position in this
 list as the slot number.
+
+## Inventory item entity types
+
+The entity type of an inventory item decides which components it has. Picking the wrong one
+leaves those components at their defaults.
+
+| Entity type | Adds | Use for |
+|---|---|---|
+| `BasicInventoryItem` | inventory item, perks, tags | everything else |
+| `DurableInventoryItem` | + `clientdurabilitycomponent` | items with `RequiresDurability` in GeoData |
+| `MaterialBasedInventoryItem` | + `materialcompositioncomponent` | items with `MaterialCategories` |
+| `MaterialDurableInventoryItem` | both | both |
+
+### clientdurabilitycomponent
+
+Reader `FUN_00CBF020` (bindings vtable `0x0135333C`).
+
+| Parameter | Encoding |
+|---|---|
+| durability | 1 "large" bit; then 32 bits if set, otherwise ranged max 0x7FFFF (19 bits) (`FUN_00CBEE30`) |
+| durabilitymax | as durability |
+| indestructible | 1 bit |
+| showonui | 1 bit |
+| lifetimedata | not decoded (`FUN_00BD6CA0`) |
+
+Without it the durability is 0. The maximum is the `Health` stat of the item's
+`PhysicalProperties` (sword 7500, dagger 6000, Explorer helmet 1600). The server generates
+`Data/Durability.txt` from GeoData: 568 items.
+
+### materialcompositioncomponent
+
+Reader `FUN_00CDBED0` → `FUN_00CDC230` (bindings vtable `0x0135507C`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 3 | escaped count, escape 4 |
+| per material | 1 or 33 | optional u32: the material name's CRC (for example `Metal_Grey`) |
+
+Without materials the item model renders purple. Each `MaterialCategories` slot
+(Primary, Secondary, Tertiary, Quaternary) gets its `DefaultMaterial`, or the category's
+material with `IsDefaultForCategory` (Metal_Grey, Fabric_White, Stone_Blue, Wood_Brown, ...).
+
+**Known problem:** with materials the Sharp Stone and the pickaxe stop using their own equipped
+action. The client falls back to a melee swing that only digs what it touches, and the real
+pickaxe reports the legs slot (`legactions = kick`) in EntityPerformedAbility. Without
+materials both dig normally. The cause is not known yet, so the server gives tools and weapons
+no materials for now.
+
+## Tags: tagscomponent
+
+Reader `FUN_00BD9A40` → `FUN_00BD9C30` (bindings vtable `0x0133BB48`). Both `taglist` and
+`savedtaglist` use the same encoding:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 6 | escaped count, escape 0x20 |
+| per tag | 1 or 33 | optional u32: the tag name's CRC |
+
+Weapons have no `EquippedAction`; their `AbilitiesSets` hand out abilities only to an entity
+tagged `Player` (all 11 ability sets in GeoData use that tag). The server gives the Player
+entity that tag, and items the tags from their GeoData `TagList` (`Data/ItemTags.txt`, 971
+items). Verified in client memory: the player's tag component holds `0xCDE4B742` ("Player").
