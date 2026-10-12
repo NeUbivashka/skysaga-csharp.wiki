@@ -209,6 +209,41 @@ relationshiptable, statename and others) are not bindings of this component in 3
 Writing mood as a string (1 bit when empty) shifted every parameter after it, and the client
 did not show any creature. Which mood each value 0 to 6 stands for is not known yet; 0 works.
 
+## Job challenges: clientjobrankcomponent
+
+Binding indices (name lookup `FUN_00AD45B0`): joblist 0, activejobchallengelist 1,
+completedjobchallengelist 2, numberofjobchallengescrollsused 3, normaljobchallengerefreshdata 4,
+masterjobchallengerefreshdata 5, currentrefreshmasterjobchallengeexpirytime 6,
+activecommunityquestlist 7, communityquestexpirytime 8, availablecommunityquestlist 9,
+oldcommunityquestlist 10, jobchallengecompletioncountlist 11, activerewardtracklist 12,
+questsforentitylist 13, locationspecificquestsready 14, activeprogressiontreeslist 15.
+
+completedjobchallengelist is a `List<CRCValueBase<uint>, 0x4000>` (RTTI at `0x0142EE2C`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 15 | escaped count, escape 0x4000 |
+| per challenge | 33 | presence bit, then the full-width CRC32 of the `JobChallenges` name |
+
+The CRC is the same lower-cased UI hash as for feature names. The emulator sends the list
+sorted ascending. `SKYSAGA_COMPLETE_CHALLENGES=1` marks all 2010 challenges complete.
+
+### NPC names follow their narrative list
+
+An NPC's `narrativelistcrc` names a GeoData `NarrativeLists` entry. When that list has
+`IsLockedList` set, the NPC shows no name or title until its `UnlockCondition` holds. Most of
+these conditions are `JobChallengeComplete` tests against completedjobchallengelist (for
+example `Condition_FTUE_EnteredHomeIsland` → `FTUECOFL_Enter_HomeIsland`). NPCs with an open
+list, or with no list at all, always show their name.
+
+With every challenge complete, three NPCs stay nameless because of conditions of other kinds:
+
+| NPC | Condition |
+|---|---|
+| `HUB_NPC_CommunityQuests` | `Condition_AlwaysFalse` |
+| `HUB_NPC_ExpertQuests` | `Condition_AtLeastOneBiomeMasterySigil` |
+| `HUB_NPC_GuildShop` | `Condition_IsGuildLeader` |
+
 ## World entities
 
 ### TimeOfDay: clienttimeofdaycomponent
