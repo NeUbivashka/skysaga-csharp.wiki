@@ -21,8 +21,8 @@ it is settled.
 | Hotbar, equipping items into the hands | Working |
 | Client settings (camera, UI options, hotbar) saved per player | Working |
 | Movement, look direction, jump, dodge | Received by the server |
-| Digging: voxel damage and removal | In progress |
-| Placed blocks surviving a restart | Not started |
+| Digging: blocks break after enough pickaxe hits | Working, no drops yet |
+| Placed blocks kept by the server | Until the server restarts |
 | Health, energy, death, respawn | Not started |
 | Weapons, placeable items (torch, campfire, anvil) | Not started |
 | Purple item textures | Not investigated |
@@ -41,6 +41,7 @@ it is settled.
 - [Items](Items): item table, item reference, inventory item slot
 - [Equipment and Hotbar](Equipment-and-Hotbar): equipped items, hotbar, client settings
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD): unlocked feature set, HUD visibility rules
+- [World Edits](World-Edits): changing voxels, block durability
 
 ## Conventions
 

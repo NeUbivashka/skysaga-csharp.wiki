@@ -10,3 +10,4 @@
 - [Items](Items)
 - [Equipment and Hotbar](Equipment-and-Hotbar)
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD)
+- [World Edits](World-Edits)

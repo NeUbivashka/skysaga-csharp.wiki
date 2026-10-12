@@ -15,6 +15,7 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | Ordinal | Wire id | RPC | Size (bits) | Total (bytes) |
 |---:|---|---|---:|---:|
 | 15 | `95` | RequestEquipInventoryItem | 46 | 7 |
+| 29 | `A3` | RunActionList | 345 | 45 |
 | 16 | `96` | RequestUnEquipInventoryItem | 5 | 2 |
 | 17 | `97` | UISettingsSetGameplayCameraState | 2 | 2 |
 | 18 | `98` | UISettingsSetHotbarSlotItemSpec | 5 + item reference | varies |
@@ -60,6 +61,42 @@ Stub `FUN_00956F70`.
 | fromUserCommand | 1 | |
 
 The server clears that slot of `equippeditemspecs`.
+
+## Actions
+
+### 29 RunActionList
+
+Stub `FUN_00A51A10`. Sent for every use of an equipped item: each pickaxe swing (about every
+0.35 s while the button is held), each block placement. Always 345 bits.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| actionList | 32 | full-width u32. Seen: 1731 pickaxe swing; 1719, 1512, 1509 block placement; 1874 no voxel target |
+| entity | 32 | full-width u32, the acting entity (the player) |
+| unknown | 1 or 33 | optional u32 (`FUN_00799710`); constant for a given action within a session |
+| unknown | 1 or 33 | optional u32 |
+| origin | 49 | position (`FUN_00859080`): X 17, Y 15, Z 17 |
+| aim | 24 | direction (`FUN_008621B0`), 3 × 8 bits |
+| unknown | 6 | ranged max 0x20 (`FUN_009C2F80`); always 32 so far |
+| target: hasVoxel | 1 | 1 when a voxel was hit |
+| target: voxel X | 11 | ranged max 0x400, world voxel coordinate (`FUN_00A51340`) |
+| target: voxel Y | 8 | ranged max 0xE0 |
+| target: voxel Z | 11 | ranged max 0x400 |
+| target: entity | 32 | full-width u32, 0 when the target is a voxel |
+| target: hit point | 49 | position |
+| target: normal | 24 | direction; the face that was hit, e.g. (0, 1, 0) for the top |
+
+The target block is written by `FUN_00A51EC0`. A placed block goes to `voxel + normal`. World
+voxel `v` is chunk `v / 32`, local coordinate `v % 32`.
+
+Example, a pickaxe hitting the top of voxel (17, 31, 60):
+
+```
+A3 00 00 06 C3 00 00 00 14 B0 F3 37 D8 4E 5F 90 BA ...
+```
+
+The client shows the cracks itself; the block only disappears when the server sends
+[PartialChunkEditsSync](World-Edits) setting it to air.
 
 ## Settings
 

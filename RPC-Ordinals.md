@@ -23,7 +23,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 11 | `91` | RPCSetConnectionTimeout |
 | 12 | `92` | RPCBeginSync |
 | 13 | `93` | RPCChunkSync |
-| 14 | `94` | RPCPartialChunkEditsSync |
+| 14 | `94` | [RPCPartialChunkEditsSync](World-Edits) |
 | 15 | `95` | [RPCRequestEquipInventoryItem](Client-RPCs#15-requestequipinventoryitem) |
 | 16 | `96` | [RPCRequestUnEquipInventoryItem](Client-RPCs#16-requestunequipinventoryitem) |
 | 17 | `97` | [RPCUISettingsSetGameplayCameraState](Client-RPCs#17-uisettingssetgameplaycamerastate) |
@@ -38,7 +38,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 26 | `A0` | RPCSetMapRotationList |
 | 27 | `A1` | RPCSetUGCIslandListForFTUE |
 | 28 | `A2` | RPCSetSystemCharacterMap |
-| 29 | `A3` | RPCRunActionList |
+| 29 | `A3` | [RPCRunActionList](Client-RPCs#29-runactionlist) |
 | 30 | `A4` | RPCEnteredGameplay |
 | 31 | `A5` | RPCEndInteractionWithEntity |
 | 32 | `A6` | RPCUpdateVoxelDamage |
