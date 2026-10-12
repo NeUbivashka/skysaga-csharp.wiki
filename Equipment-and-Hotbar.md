@@ -29,6 +29,28 @@ Slot names are at `0x013415D4`. The same numbers are the `location` field of the
 With armour in slots 2 to 5 and the camera in third person, the customised character is visible
 in the world.
 
+### Player armour sits at its slot index
+
+The player's armour must sit in `inventoryentitylist` at the index of its equipment slot, as
+for other entities below: head 2, torso 3, legs 4, arms 5. With the arms piece at 4 and the legs
+piece at 5, the first-person view showed the boots and no hands; with each at its own index the
+hands are drawn in their gloves.
+
+Equipping and unequipping armour moves the item, and the client predicts the move, so the server
+has to make the same one:
+
+- [RequestUnEquipInventoryItem](Client-RPCs#16-requestunequipinventoryitem) for an armour slot
+  moves the item to the first empty index from 9. Unequipping torso, arms and legs with 9 to 20
+  full put them at 21, 22 and 23.
+- [RequestEquipInventoryItem](Client-RPCs#15-requestequipinventoryitem) for an armour slot names
+  the item's current index (`inventorySlot`); the item moves to the slot's index.
+
+### Send items before their owner
+
+Every inventory item entity must reach the client before the entity whose
+`inventoryentitylist` holds it. With the Player sent before its own items, the sword and dagger
+did not swing; with the items sent first, they do.
+
 ### Equipped items on other entities
 
 The same component draws the armour and weapons of NPCs and creatures. For an equipped item to

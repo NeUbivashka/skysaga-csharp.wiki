@@ -28,7 +28,8 @@ it is settled.
 | Falling off the island | Respawn at a fixed point |
 | Health, fall damage, regeneration, death, respawn | Working |
 | Chat, server chat commands | Working |
-| Weapons, placeable items (torch, campfire, anvil) | Not working: their abilities never become the hand action |
+| Sword and dagger attacks | Working |
+| Placeable items (torch, campfire, anvil) | Not working |
 | Vault, global shop, profile screens (V, B, C) | Open; the global shop is empty |
 | Airship textures | Working |
 | Sword textures | Wrong materials |
