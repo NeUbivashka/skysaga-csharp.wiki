@@ -138,8 +138,31 @@ the `patternA`, `patternB`, `patternEmissive`, `decalA` and `decalB` textures; t
 feeds `eyeDiffuseMap`, `eyeNormalMap`, `IrisTexture`, `ShapeMaskTexture` and `EyeEnvTexture`;
 the Mouth slot feeds `mouthDiffuseMap`. An empty Eye or Mouth slot leaves that texture unset.
 The mouth texture is an atlas of 12 mouth shapes (for example
-`t_char_Feline_Female_Neutral_Mouth_c`) on a separate mouth mesh. Even with a Mouth slot set,
-NPCs show no mouth: picking a shape from the atlas is not handled yet.
+`t_char_Feline_Female_Neutral_Mouth_c`) on a separate mouth mesh. The shape shown follows the
+face pose.
+
+### Face pose: clientfaceanimationcomponent
+
+Parameters: defaultfacepose, overridefacepose, overridefaceposeactive. The client plays the
+animation `to_expression_<name>` (`FUN_0073AB10`). The current pose is read in `FUN_00853490`:
+the pose at `+0x25` in one state, the override at `+0x28` while one is running, otherwise the
+default at `+0x24`. The ten pose names, table at `0x0140B134`:
+
+| Value | Pose |
+|---:|---|
+| 0 | Neutral |
+| 1 | Angry |
+| 2 | Close |
+| 3 | Dead |
+| 4 | Eat |
+| 5 | Happy |
+| 6 | Hurt |
+| 7 | Sad |
+| 8 | Shock |
+| 9 | Sleep |
+
+In `Entities.json`, creatures default to pose 1 and the Player to pose 0. `HUB_NPC_*` types do
+not have this component.
 
 An entity without customisationdata is drawn without textures. NPC and creature types name
 their GeoData `CharacterCustomisationLists` entry in the customisationlistcrc default in
