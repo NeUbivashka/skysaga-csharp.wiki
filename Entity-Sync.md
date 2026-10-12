@@ -131,6 +131,13 @@ Every index is the GeoData `Index` plus one, 0 meaning empty, and is written as 
 (see [Packet Format](Packet-Format#primitives) for the byte order of 10-bit values). The
 escaped counts carry their extra presence bit (0) because each count equals its escape value.
 
+The emulator stores the block as 29 bytes and sends it with `WriteBits(data, 231, true)`
+(right-aligned). The 7 bits of the last, partial byte must therefore sit in its low bits. With
+them in the high bits, the last 7 bits of the block (the low and high bit of the Mouth index and
+the backstory) arrived shifted by one. Mouths then turned into other entries: Harana's
+`Mouth_Cat_Female01_Neutral` became `Eye_TreasureGoblin` (no mouth drawn), and Eva Icestrider's
+`Mouth_Human_Female01_Neutral` became `Mouth_EvilMonkey_Mal`.
+
 ischaractercustomised is 1 bit and must be set together with the data.
 
 The client applies the customisation slots in `FUN_00839BD0`: the pattern and decal slots feed

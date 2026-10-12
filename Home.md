@@ -22,7 +22,7 @@ it is settled.
 | Client settings (camera, UI options, hotbar) saved per player | Working |
 | Movement, look direction, jump, dodge | Received by the server |
 | Digging and block placement, both hands | Working with the client's mining rules; broken blocks go straight into the inventory |
-| NPCs and creatures | Shown with their armour and weapons; face poses not set by the server; no AI or combat yet |
+| NPCs and creatures | Shown with their armour, weapons, faces and mouths; no AI or combat yet |
 | Test zoo map | Every voxel type and a set of 12 creatures and NPCs on one island |
 | World edits saved to disk | Working |
 | Falling off the island | Respawn at a fixed point |
