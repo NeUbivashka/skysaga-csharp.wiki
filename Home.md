@@ -26,9 +26,10 @@ it is settled.
 | Test zoo map | Every voxel type and a set of 12 creatures and NPCs on one island |
 | World edits saved to disk | Working |
 | Falling off the island | Respawn at a fixed point |
-| Health, death | Not started |
+| Health, fall damage, regeneration, death, respawn | Working |
+| Chat, server chat commands | Working |
 | Weapons, placeable items (torch, campfire, anvil) | Not working: their abilities never become the hand action |
-| Vault, global shop, profile screens (V, B, C) | Do not open |
+| Vault, global shop, profile screens (V, B, C) | Open; the global shop is empty |
 | Sword and airship textures | Wrong materials |
 
 ## Pages
@@ -48,6 +49,8 @@ it is settled.
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD): unlocked feature set, HUD visibility rules
 - [World Edits](World-Edits): changing voxels, digging rules, placement
 - [Test Maps](Test-Maps): loading a map by name, the test zoo
+- [Health and Death](Health-and-Death): health sync, fall damage, regeneration, respawn
+- [Chat](Chat): IRC login, chat permissions, server chat commands
 
 ## Conventions
 

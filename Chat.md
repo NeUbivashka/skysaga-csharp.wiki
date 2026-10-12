@@ -1,0 +1,76 @@
+# Chat
+
+The in-game chat is plain IRC. `ServerInfo` gives the client `ChatHost` and `ChatPort`; the
+emulator runs its IRC server on port 444 in the game server process.
+
+## Login
+
+The chat thread is `FUN_00C6EE80`. After the TCP connection it sends:
+
+```
+HELLO
+NICK <character name>
+USER <character uuid> 8 * :ProjectV-IRC Client
+```
+
+The server answers `001` to finish registration. The chat manager then reports ready
+(`FUN_00C6FF90`) and the client joins `#world_<world uuid>`. Other channel name formats in the
+client: `server%s`, `guild_%s`, `group_%s`.
+
+Messages go out as `PRIVMSG #<channel> :<text>` (`FUN_00C70570`) and whispers as
+`PRIVMSG <nick> :<text>`.
+
+## Opening the input box
+
+The chat window is screen 0x2C (`ui_chat_v3`, constructor `FUN_008FC0F0`). It is opened with the
+other gameplay screens when the client enters GameState_Gameplay (`FUN_0080E730`).
+
+Enter opens the input box (`FUN_0078F030` → `FUN_008FC9E0`) when:
+
+- no open screen has flag bit 3 set (ScreenManager `+0xEBC`),
+- screen 0x2C is open and its input is not already active (`+0x6EE2`),
+- the feature Chat (2) is unlocked.
+
+## Sending needs a permission
+
+When Enter submits the text, `FUN_008FE540` checks the player's permission set for
+`game.default.chat.instance` (`FUN_008FFE70`). Without it the text is dropped silently and
+nothing is sent. Commands typed with a leading `/` go through `FUN_008FD350`, which checks
+`game.default.chat.whisper` for whispers.
+
+The set is the `permissions` binding of `clientplayeraspectscomponent` (reader case 0xF of
+`FUN_00C75410`, list reader `FUN_00C75D90`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| count | 5 | escaped count, escape 16 |
+| per permission | 33 | presence bit, then the full-width UI hash (`FUN_006E4CA0`) of the name |
+
+The client binary-searches the set (`FUN_00C2BFF0`), so the hashes must be sorted ascending,
+as for the [unlocked feature set](Feature-Unlocks-and-HUD).
+
+### Permission names
+
+Table at `0x013569AC`:
+
+| Default | Staff and special |
+|---|---|
+| game.default.item.sell | game.rwstaffmember |
+| game.default.item.buy | game.skysagateam |
+| game.default.friend.add | game.vipmember |
+| game.default.guild.create | game.visitAllIslands |
+| game.default.guild.join | game.visitAllPlayers |
+| game.default.photo.upload | game.gm.gmMode |
+| game.default.island.publish | game.gm.hidePresence |
+| game.default.blueprint.publish | game.gm.travelInvisibly |
+| game.default.chat.instance | game.pvp.access |
+| game.default.chat.whisper | |
+
+The emulator grants the default permissions and `game.pvp.access`.
+
+## Server chat commands
+
+The emulator runs a message that starts with `!` as a command, on the game tick, and replies
+only to the sender. Commands: `!help`, `!heal`, `!kill`, `!tp <x> <y> <z>`,
+`!give <item> [count]`, `!spawn <creature> [count]`. `!spawn` places creatures on the first
+solid voxel along the player's look direction, up to 64 voxels away.
