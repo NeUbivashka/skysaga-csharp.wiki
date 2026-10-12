@@ -62,13 +62,23 @@ hit breaks it. On stone (tier 5) the same tool does nothing.
 Many higher pickaxes have `VoxelStrength` 0 in `PhysicalProperties`, so their real strength
 comes from somewhere else that has not been found yet.
 
-Blocks broken this way go straight into the player's inventory.
+Blocks broken this way go straight into the player's inventory. The item is the first resource
+of the voxel's loot: GeoData `Voxels[].LootTable` → `LootTables[].Entries[].LootTableOrList` →
+`LootLists[].Entries[].ItemSpec.Resource`. Examples: Dirt and Dirt_Path give Dirt, Grass_Lime
+gives Grass, every Stone_* and Rock_* gives Stone, Bark_Brown gives Wooden_Log.
 
 ### Placing
 
 A placement swing arrives as the same RunActionList, with the hit voxel and the hit normal. The
 new block goes at the hit voxel plus the rounded normal. The block type is the one the item in
-hand stands for, found by the item's resource CRC.
+hand stands for: the voxel with the same name as the resource (Dirt is voxel 0, Ice 8), otherwise
+the lowest voxel whose loot is that resource (Stone is Stone_Blue 2, Wood is Wood_Brown 5, Grass is
+Grass_Lime 1).
+
+### Air is 255
+
+Voxel type 0 is Dirt, so a world store must not use 0 for air. The emulator keeps the client's
+encoding everywhere: 255 is air in chunk data, in PartialChunkEditsSync and on disk.
 
 ## UpdateVoxelDamage
 

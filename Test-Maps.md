@@ -27,7 +27,8 @@ one row each for Underking (`Arctic_HumanA_*`), Wasteland (`Arctic_Human_*`), De
 (`Jungle_Lizard_*`), and a last row of others. Number 1 of each row is on the right, seen from
 the spawn point. The script prints the row lists.
 
-Voxel type 0 (Dirt) cannot be placed: the server's world store uses 0 for air.
+Dirt (voxel type 0) stands as the last column of the gallery, so the other columns keep their
+places.
 
 ## Map file
 
