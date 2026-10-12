@@ -86,7 +86,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 74 | `D0` | RPCEntityEvent |
 | 75 | `D1` | RPCAoETriggered |
 | 76 | `D2` | [RPCSetInputMovement](Client-RPCs#76-setinputmovement) |
-| 77 | `D3` | RPCEntityPerformedAbility |
+| 77 | `D3` | [RPCEntityPerformedAbility](Client-RPCs#77-entityperformedability) |
 | 78 | `D4` | RPCEntityStartedSequentialCombo |
 | 79 | `D5` | RPCSetEntityActionState |
 | 80 | `D6` | RPCEntityActionRecovery |

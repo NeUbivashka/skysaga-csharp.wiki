@@ -21,9 +21,10 @@ it is settled.
 | Hotbar, equipping items into the hands | Working |
 | Client settings (camera, UI options, hotbar) saved per player | Working |
 | Movement, look direction, jump, dodge | Received by the server |
-| Digging: blocks break after enough pickaxe hits | Working, no drops yet |
-| Placed blocks kept by the server | Until the server restarts |
-| Health, energy, death, respawn | Not started |
+| Digging and block placement, both hands | Working; broken blocks go straight into the inventory |
+| World edits saved to disk | Working |
+| Falling off the island | Respawn at a fixed point |
+| Health, death | Not started |
 | Weapons, placeable items (torch, campfire, anvil) | Not started |
 | Purple item textures | Not investigated |
 

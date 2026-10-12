@@ -16,6 +16,7 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 |---:|---|---|---:|---:|
 | 15 | `95` | RequestEquipInventoryItem | 46 | 7 |
 | 29 | `A3` | RunActionList | 345 | 45 |
+| 77 | `D3` | EntityPerformedAbility | 383 | 49 |
 | 16 | `96` | RequestUnEquipInventoryItem | 5 | 2 |
 | 17 | `97` | UISettingsSetGameplayCameraState | 2 | 2 |
 | 18 | `98` | UISettingsSetHotbarSlotItemSpec | 5 + item reference | varies |
@@ -95,6 +96,23 @@ Example, a pickaxe hitting the top of voxel (17, 31, 60):
 ```
 A3 00 00 06 C3 00 00 00 14 B0 F3 37 D8 4E 5F 90 BA ...
 ```
+
+### 77 EntityPerformedAbility
+
+Stub `FUN_00A77B10`. Sent about 150 ms before each RunActionList, for the same action.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the acting entity |
+| item | 32 | full-width u32, the inventory item used (seen: the pickaxe, stone, torch) |
+| action context | 281 | the same fields as RunActionList from the first optional u32 to the target normal |
+| unknown | 1 or 33 | optional u32, constant per item |
+| unknown | 1 | |
+| unknown | 4 | ranged max 8; 0 in every capture |
+
+The item field is how the server knows which hand acted: RunActionList itself does not say.
+With an item in each hand, the left mouse button uses the left-hand item and the right button
+the right-hand one. Action list 1719 is a block placement, 1731 a pickaxe swing.
 
 The client shows the cracks itself; the block only disappears when the server sends
 [PartialChunkEditsSync](World-Edits) setting it to air.
