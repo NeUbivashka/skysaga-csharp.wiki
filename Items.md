@@ -24,19 +24,25 @@ hotbar, the equipped items, crafting slots and several RPCs.
 | Field | Bits | Encoding |
 |---|---:|---|
 | kind | 11 | item table index |
-| amounts: count | 3 | escaped count, escape 4 |
-| amounts: each | 1 or 33 | optional u32 |
+| materials: count | 3 | escaped count, escape 4 (`FUN_007E6140`) |
+| materials: each | 1 or 33 | optional u32: material name CRC, as in `materialcompositioncomponent` |
 | quantity | 1 or 33 | optional u32 |
 | item uuid | 1 or 129 | [UUID](Packet-Format#uuids) |
 | detail kind | 2 | ranged max 2 |
 | detail | varies | kind 0: UUID; kind 1: string; kind 2: nothing |
 
-An empty reference (kind 0, no amounts, nothing optional, detail kind 0 with no UUID) is
+An empty reference (kind 0, no materials, nothing optional, detail kind 0 with no UUID) is
 **19 bits**. A reference to an item by its UUID, with detail kind 0 and no detail UUID, is
 **147 bits**.
 
 The client matches equipped and hotbar items to inventory items by UUID, so inventory item UUIDs
 must stay the same across sessions. The server saves them with the inventory.
+
+The material list must match the item's `materialcompositioncomponent`. With an empty list a
+material-based item in hand is not linked to its inventory entity: its actions run without an
+item (EntityPerformedAbility reports the player entity as the item), block placement stalls for
+about a second, tools fall back to a melee swing or the leg action (`kick`), and a placement
+preview can crash with "Force crash: Null GeoRef" at `0x00A3C15E`.
 
 ## Inventory item slot
 
@@ -105,11 +111,7 @@ Without materials the item model renders purple. Each `MaterialCategories` slot
 (Primary, Secondary, Tertiary, Quaternary) gets its `DefaultMaterial`, or the category's
 material with `IsDefaultForCategory` (Metal_Grey, Fabric_White, Stone_Blue, Wood_Brown, ...).
 
-**Known problem:** with materials the Sharp Stone and the pickaxe stop using their own equipped
-action. The client falls back to a melee swing that only digs what it touches, and the real
-pickaxe reports the legs slot (`legactions = kick`) in EntityPerformedAbility. Without
-materials both dig normally. The cause is not known yet, so the server gives tools and weapons
-no materials for now.
+Equipped and hotbar [item references](#item-reference) must carry the same material list.
 
 ## Tags: tagscomponent
 
