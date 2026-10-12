@@ -133,12 +133,32 @@ escaped counts carry their extra presence bit (0) because each count equals its 
 
 ischaractercustomised is 1 bit and must be set together with the data.
 
+The client applies the customisation slots in `FUN_00839BD0`: the pattern and decal slots feed
+the `patternA`, `patternB`, `patternEmissive`, `decalA` and `decalB` textures; the Eye slot
+feeds `eyeDiffuseMap`, `eyeNormalMap`, `IrisTexture`, `ShapeMaskTexture` and `EyeEnvTexture`;
+the Mouth slot feeds `mouthDiffuseMap`. An empty Eye or Mouth slot leaves that texture unset.
+The mouth texture is an atlas of 12 mouth shapes (for example
+`t_char_Feline_Female_Neutral_Mouth_c`) on a separate mouth mesh. Even with a Mouth slot set,
+NPCs show no mouth: picking a shape from the atlas is not handled yet.
+
 An entity without customisationdata is drawn without textures. NPC and creature types name
 their GeoData `CharacterCustomisationLists` entry in the customisationlistcrc default in
 `Entities.json` (for example `HUB_NPC_Explorer_Customisation`,
 `Customisation_Tribe_Arctic_Human`). The emulator builds the 231-bit block from the first entry
 of that list, taking the first valid value of every slot (`Tools/maps/make_customisations.py`
 writes `Data/Customisations.txt`), and sends it with ischaractercustomised set.
+
+The general enemy lists (`Customisation_Tribe_Arctic_Human` and others) leave skin, eyes,
+mouth, decals and hair empty, and such creatures appear as a bare body. The emulator fills an
+empty slot with a choice of its own, made from the entry's tribe:
+
+- skin and eye materials come from `Materials` with that `LockedToTribe`;
+- eye, mouth and decal customisations come from `MaterialCustomisations` with that
+  `LockedToTribe`, picked to match the gender;
+- a HeadTop hairstyle comes from `CharacterAttachments`, with the tribe's `CharacterHair`
+  material.
+
+Which values the original server chose is not known.
 
 ## Creatures: clientenemyaicomponent
 

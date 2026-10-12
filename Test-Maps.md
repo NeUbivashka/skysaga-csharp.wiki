@@ -21,6 +21,12 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
   `HUB_NPC_*`.
 - An airship in the far corner.
 
+With `--broken` the creatures stand in centred rows, one row per group: all `HUB_NPC_*`, then
+one row each for Underking (`Arctic_HumanA_*`), Wasteland (`Arctic_Human_*`), Dervish
+(`Desert_Cat_*`), Outlaw (`Forest_HumanA_*`), Brigand (`Forest_Human_*`) and Ronin
+(`Jungle_Lizard_*`), and a last row of others. Number 1 of each row is on the right, seen from
+the spawn point. The script prints the row lists.
+
 Voxel type 0 (Dirt) cannot be placed: the server's world store uses 0 for air.
 
 ## Map file

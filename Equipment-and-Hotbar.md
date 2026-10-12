@@ -29,6 +29,27 @@ Slot names are at `0x013415D4`. The same numbers are the `location` field of the
 With armour in slots 2 to 5 and the camera in third person, the customised character is visible
 in the world.
 
+### Equipped items on other entities
+
+The same component draws the armour and weapons of NPCs and creatures. For an equipped item to
+be drawn, three things must hold:
+
+- The item is a real inventory item entity, sent to the client before the entity that wears
+  it. An equipped item whose entity the client does not have yet crashed the client with
+  "Force crash: Null ComponentRef" at `0x00709A1C`, while attaching the item to the hand
+  (`FUN_007C03B0`).
+- The item entity sits in the wearer's `inventoryentitylist` **at the index of its equipment
+  slot**: torso armour at index 3, legs at 4, and so on. Items listed from index 0 upwards were
+  drawn in the wrong places: torso armour where the head goes, heads hidden. With weapons the
+  client crashed while drawing, reading freed memory at `0x004AE7E9`.
+- The reference in `equippeditemspecs` carries the item's UUID and its material list.
+
+NPC and creature types name their equipment in the `inventoryloadout` parameter, a GeoData
+`InventoryLoadOuts` entry. Each entry gives one or more slots and an `InventoryLoadOutLists`
+list. Each list entry is an item spec with a biome filter, and the creature's own biome is its
+`nativeto<biome>` tag. The emulator builds the equipment with
+`Tools/maps/make_creature_loadouts.py`.
+
 ### Equip flow
 
 When the player picks a hotbar slot, the client sends, in order:
