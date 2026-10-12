@@ -52,3 +52,5 @@ it is settled.
 - Sizes are given in **bits**, because fields are not byte-aligned. A packet's size in bytes is
   the id bytes plus the payload bits rounded up to whole bytes.
 - Item indices on the wire are the GeoData `Resources` index plus one. Index 0 means "none".
+- Code comments were moved out of the repository. The last commit that still has them is
+  `6bcba85`.
