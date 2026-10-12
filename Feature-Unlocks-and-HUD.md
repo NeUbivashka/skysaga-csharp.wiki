@@ -91,3 +91,46 @@ is `FUN_008C54E0`.
 
 Main HUD screen ids: `0x02` ui_hud_v3a, `0x0D` ui_inventory_v3, `0x44` ui_minimap_v3,
 `0x55` ui_hud_questTracker_v3a, `0x5A` ui_xpBar_v3, `0x5C` ui_hud_reticule.
+
+### Opening a screen
+
+`FUN_00785820(id, …)` opens a screen. It calls the screen's `Enter` (vtable `+0x44`). When
+`Enter` returns false, the screen stays closed and the client sends nothing to the server.
+
+The base screen constructor is `FUN_009A45E0(mgr, nameHash, id, type, priority, …)`. It stores
+the id at `+0x11C`, the type at `+0x120` and the priority at `+0x124`. The screen sees the local
+player at `+0x80`, and the entity it was opened for at `+0x90`.
+
+### HUD menu buttons
+
+The HUD constructor (`FUN_008C3FE0`) creates one button per menu screen. Each button has a
+feature id (the unlock it needs) and a screen id:
+
+| Button | Feature | Screen |
+|---|---:|---:|
+| rucksack | 0 | 0x0D |
+| vault | 1 | 0x69 |
+| crafting | 3 | 0x0A |
+| photo | 6 | 0x32 |
+| social | 0x0D | 0x3D |
+| group | 0x12 | 0x60 |
+| guilds | 0x15 | 0x4C |
+| quests | 0x2A | 0x5F |
+| destinationSelection | 0x2B | 0x47 |
+| globalshop | 0x2E | 0x64 |
+| profile | 0x39 | 0x3C |
+| options | 0x3E | 0x3F |
+
+The button callback (`FUN_008C6690`, or `FUN_008C6700` for the global shop) closes the screen if
+it is already open. Otherwise it opens it. The global shop button passes the local player as the
+entity it was opened for.
+
+### What V, B and C need from the server
+
+| Key | Screen | `Enter` | Needs |
+|---|---|---|---|
+| V | Vault (0x69) | | Player `vaultinventoryentity` set to the id of a `VaultInventory` entity |
+| B | Global Shop (0x64) | `FUN_00930770` | the entity it was opened for has a `ShopComponent` whose `shoplist` has at least one shop |
+| C | Profile (0x3C) | `FUN_00922020` | reads the player's `OwnerComponent` `owner` UUID |
+
+When any of these is missing, pressing the key does nothing.

@@ -80,6 +80,9 @@ equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feat
 | 78 | inputmovementdirection | `FUN_00BF46F0`, `FUN_007D6590` | 3 × 8 bits, `v * 64 + 0x40` |
 | 79 | inputmovementspeed | `FUN_00BF4580` | 7 bits, `v * 8`, ranged max 0x78 |
 | 81 | inventoryentitylist | `FUN_00BC7550` | escaped count, escape 0xF9 (8 bits); full-width u32 entity ids |
+| 129 | owner | `FUN_007EA3B0` | [UUID](Packet-Format#uuids) (ClientOwnerComponent) |
+| 149 | shoplist | writer `FUN_00CE0750` | `List<ShopData,2>`: escaped count, escape 2 (2 bits); per shop the item list (escaped count, escape 0x800, 12 bits; items 0x138 bytes, `FUN_00CE0AD0`), then a u64 |
+| — | vaultinventoryentity | `FUN_00BCB0A0` | full-width u32 entity id of the player's `VaultInventory` entity (inventory binding 6) |
 | 114 | maxinventoryslots | `FUN_00C3F490` | ranged max 0xF0 (8 bits) |
 | 135 | position | `FUN_00BF88F0`, `FUN_007D66A0` | X 17, Y 15, Z 17 bits (see [Packet Format](Packet-Format#fixed-point-values)) |
 | 162 | unlockedfeaturecrcset | `FUN_00C426B0` | see [Feature Unlocks and HUD](Feature-Unlocks-and-HUD) |
