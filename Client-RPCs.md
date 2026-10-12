@@ -15,6 +15,7 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | Ordinal | Wire id | RPC | Size (bits) | Total (bytes) |
 |---:|---|---|---:|---:|
 | 15 | `95` | RequestEquipInventoryItem | 46 | 7 |
+| 40 | `AE` | EntityLanded | 24 | 4 |
 | 29 | `A3` | RunActionList | 345 | 45 |
 | 77 | `D3` | EntityPerformedAbility | 383 | 49 |
 | 16 | `96` | RequestUnEquipInventoryItem | 5 | 2 |
@@ -257,3 +258,18 @@ Stub `FUN_00B2D5C0`, entry writer `FUN_00B2DB60`.
 
 The meaning of the two entry fields has not been identified. The server does not handle this
 RPC yet.
+
+## EntityLanded (40)
+
+Stub `FUN_00B239F0`. Sent when the player lands.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| fall start height | 12 | ranged max 0xEA0 (`FUN_00B238E0`), in 1/16 voxel |
+| landing height | 12 | same |
+
+Example: `27 2F F1` is 0x227 (34.4 voxels) then 0x1FF (31.9 voxels).
+
+The server applies fall damage from `GlobalConstants.FallDamage`: SafeFallHeight 5 and
+DamagePerVoxel 66. The damage is (start − landing − 5) × 66 when that is positive. A fall of
+10.5 voxels does 363 damage.
