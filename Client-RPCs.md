@@ -22,6 +22,7 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | 19 | `99` | UISettingsSelectHotbarSlot | 3 | 2 |
 | 21 | `9B` | UISettingsSetUISettings | 8 | 2 |
 | 22 | `9C` | UISettingsSetControlSettings | 1 | 2 |
+| 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
 | 135 | `FF 0E` | JoinDestinationSelectionWorld | 32 | 6 |
@@ -150,6 +151,13 @@ Seen on the wire: `9B 00` (all defaults) and `9B 08` (DisplayTimeMode = 1).
 Stub `FUN_009C3460`. One bit; its meaning has not been identified.
 
 ## Player state and movement
+
+### 39 IFellTooFar
+
+Stub `FUN_00B24EC0`, no payload. Its only caller is `FUN_00B24B10`, a virtual method (vtable
+entry at `0x01331618`) that sends it only for the local player's entity. The client did not
+send it when the player fell off the island, so falling is detected from
+[EntityMoved](#155-entitymoved) instead.
 
 ### 51 SetPlayerState
 

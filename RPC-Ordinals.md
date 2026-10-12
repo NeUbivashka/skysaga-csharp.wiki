@@ -48,7 +48,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 36 | `AA` | RPCKillOccurred |
 | 37 | `AB` | RPCHitOccurred |
 | 38 | `AC` | RPCHealOccurred |
-| 39 | `AD` | RPCIFellTooFar |
+| 39 | `AD` | [RPCIFellTooFar](Client-RPCs#39-ifelltoofar) |
 | 40 | `AE` | RPCEntityLanded |
 | 41 | `AF` | RPCPlayerJoined |
 | 42 | `B0` | RPCPlayerLeft |

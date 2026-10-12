@@ -94,6 +94,18 @@ Also confirmed:
 - playername is a string.
 - yawdegrees is 15 bits.
 
+### Charge bar: clientchargebarcomponent
+
+The player's energy bar. Reader `FUN_00CEF010` (bindings vtable `0x01355720`).
+
+| Sync | Binding | Parameter | Encoding |
+|---:|---:|---|---|
+| 31 | 0 | currentcharge | value ranged max 40000 (16 bits, `FUN_00BF60A0`); then 1 bit; if set, a second value ranged max 40000 (`FUN_00BF63F0`) |
+| | 1 | currentlockindex | ranged max 3 (2 bits, `FUN_007D6F90`) |
+
+Without this component the bar stays at zero. The `Creature_Player` physical properties give
+`ChargeBar` 70 and `ChargeBarRecoveryRate` -7.
+
 ## World entities
 
 ### TimeOfDay: clienttimeofdaycomponent
