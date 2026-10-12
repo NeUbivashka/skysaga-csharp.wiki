@@ -103,8 +103,10 @@ The player's energy bar. Reader `FUN_00CEF010` (bindings vtable `0x01355720`).
 | 31 | 0 | currentcharge | value ranged max 40000 (16 bits, `FUN_00BF60A0`); then 1 bit; if set, a second value ranged max 40000 (`FUN_00BF63F0`) |
 | | 1 | currentlockindex | ranged max 3 (2 bits, `FUN_007D6F90`) |
 
-Without this component the bar stays at zero. The `Creature_Player` physical properties give
-`ChargeBar` 70 and `ChargeBarRecoveryRate` -7.
+This is the power bar ("Fill it to unleash a deadly power attack"): it starts empty and fills
+while hitting enemies, so the server sends 0. A value of 40000 draws the bar far past the edge
+of the screen. The `Creature_Player` physical properties give `ChargeBar` 70 and
+`ChargeBarRecoveryRate` -7.
 
 ## World entities
 
