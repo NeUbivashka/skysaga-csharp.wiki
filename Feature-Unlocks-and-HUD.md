@@ -131,6 +131,32 @@ entity it was opened for.
 |---|---|---|---|
 | V | Vault (0x69) | | Player `vaultinventoryentity` set to the id of a `VaultInventory` entity |
 | B | Global Shop (0x64) | `FUN_00930770` | the entity it was opened for has a `ShopComponent` whose `shoplist` has at least one shop |
-| C | Profile (0x3C) | `FUN_00922020` | reads the player's `OwnerComponent` `owner` UUID |
+| C | Profile (0x3C) | `FUN_00922020` | the player's `OwnerComponent` `owner` UUID (see below) |
 
 When any of these is missing, pressing the key does nothing.
+
+### Profile contents come from the web API
+
+The Profile tab (`FUN_00A062D0` on open, `FUN_00A06C00` each frame) draws nothing until the
+client's character cache holds a record for the owner UUID (`FUN_009EF770`). The cache is filled
+by `POST /api/social-graph/character/profile/batch` (`FUN_009F7F40`), request body
+`{"requester": <own uuid>, "recipients": [<uuid>, ...]}`.
+
+The response parser (`FUN_00716DA0`) takes the `result` node. For this call it must be an array
+with one record per recipient. Each record is read by `FUN_009EA270`:
+
+- `characterOnlineData`: `characterUuid`, `characterName`, `currentWorld`, `currentWorldBiome`,
+  `currentWorldAdventure`, `currentWorldSingleton`, `instanceUuid`, `playerMaterialCRC`,
+  `sigilList`, `playerAppearance`, `FACTION`, `featureUnlock`, `guildName`, `guildUuid`,
+  `guildRank`, `masteryKey`, `masteryValue`, `groupUuid`, `groupLock`, `worldOwnerUuid`,
+  `worldOwnerType`. These are read only when no entity in the world has that owner UUID.
+- `counts`: `follows`, `followedBy`, `friends` (integers).
+- `accountCreated`: Unix time in seconds, shown as "Hero Since".
+- `systemCharacter`.
+
+The client must also know its own character UUID. It reads it from `result.uuid` of
+`GET /api/persistent-record/characters/_active` (`FUN_007CE240`). Without it `requester` is empty
+and the profile stays filled with `%s` placeholders.
+
+The owner UUID that the game server sends must equal the web character UUID. The client matches
+the two.
