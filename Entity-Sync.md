@@ -136,8 +136,9 @@ escaped counts carry their extra presence bit (0) because each count equals its 
 
 The emulator stores the block as 29 bytes and sends it with `WriteBits(data, 231, true)`
 (right-aligned). The 7 bits of the last, partial byte must therefore sit in its low bits. With
-them in the high bits, the last 7 bits of the block (the low and high bit of the Mouth index and
-the backstory) arrived shifted by one. Mouths then turned into other entries: Harana's
+them in the high bits, the last 7 bits of the block arrived shifted by one. Those 7 bits are
+bit 0 and bit 8 of the 9-bit Mouth index plus the 5-bit backstory, so the Mouth index came out
+wrong and mouths turned into other entries: Harana's
 `Mouth_Cat_Female01_Neutral` became `Eye_TreasureGoblin` (no mouth drawn), and Eva Icestrider's
 `Mouth_Human_Female01_Neutral` became `Mouth_EvilMonkey_Mal`.
 
