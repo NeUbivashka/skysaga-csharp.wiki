@@ -113,6 +113,14 @@ material with `IsDefaultForCategory` (Metal_Grey, Fabric_White, Stone_Blue, Wood
 
 Equipped and hotbar [item references](#item-reference) must carry the same material list.
 
+### Placed devices
+
+A device in the world, such as the Airship, takes its model materials from the
+`inventoryitemspec` binding of `clientpickupcomponent` (reader `FUN_00BFB630`, case 0), an
+[item reference](#item-reference) with the item's kind and material list. Without it the airship is
+drawn with the wrong materials. The other bindings: 1 CanBePickedUp (1 bit), 2
+CanPickUpPopulatedInventories (1 bit), 3 PickUpCondition.
+
 ## Tags: tagscomponent
 
 Reader `FUN_00BD9A40` → `FUN_00BD9C30` (bindings vtable `0x0133BB48`). Both `taglist` and

@@ -30,7 +30,8 @@ it is settled.
 | Chat, server chat commands | Working |
 | Weapons, placeable items (torch, campfire, anvil) | Not working: their abilities never become the hand action |
 | Vault, global shop, profile screens (V, B, C) | Open; the global shop is empty |
-| Sword and airship textures | Wrong materials |
+| Airship textures | Working |
+| Sword textures | Wrong materials |
 
 ## Pages
 
