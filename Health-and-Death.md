@@ -104,7 +104,14 @@ DigLevel (stat 0x34) in place of WeaponLevel + WeaponLevelModifier. The emulator
 substitution in the damage formula: the sharp rock (DigLevel 5) does 15 per hit with
 Dig_NoCancel, Pickaxe 1 (10) 20 and Pickaxe 2 (20) 30.
 
-Creatures get their PhysicalProperties `Health` as maximum health. After the killing hit the
+Creatures get their PhysicalProperties `Health` as maximum health, changed by the StatChange
+effects of the entity's `inherentperklist` (Add, then Multiply, then Override; the order only
+matters when one stat has several kinds). Forest_Skitterling_Fighter_0 has Perk_CreatureScale_075
+(Health × 0.5), so its 500 becomes 250, the value the client shows. The threat perks
+(Perk_CreatureThreat00..) add a negative CreatureLevelModifier (stat 0x33): −10.9 for the
+chicken, −8.7 for the sheep and the skitterling fighter, −6.5 for the spitter. Whether
+CreatureLevel (0x32) and its modifier enter the damage formula is not known yet; the emulator
+leaves them out. After the killing hit the
 server sends KillOccurred and removes the creature and its items 5 seconds later (an emulator
 choice).
 
