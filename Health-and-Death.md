@@ -92,6 +92,14 @@ use, and the armour in the Head, Torso, Legs and Arms slots (`Data/CombatStats.t
 so a sword hit does 142 damage: 2 hits for a chicken (Health 150), 4 for a skitterling (500).
 The Royalist dagger has WeaponLevelModifier −1.5 and does 128.
 
+Damage only comes from the entity actions of the action list in the RunActionList (see
+[RunActionList](Client-RPCs#29-runactionlist)), from `Data/ActionListAttacks.txt`, written by
+`Tools/maps/make_action_list_attacks.py`. Each AttackAction with ForceZeroDamage (Kick,
+PropAttack_SpringTrap_NoDamage) does 0. With OverrideDamageLUT (Dig_NoCancel,
+ProjectileAttack_DartTurret) its own DamageLUT replaces the GlobalConstantsCombat table.
+Dig_NoCancel's table is −20 → 0, 0 → 10, 40 → 50, so the sharp rock (SharpRock_Basic,
+Tool_Explorer_Generic_Pickaxe_0, WeaponLevel −20) does no damage to creatures.
+
 Creatures get their PhysicalProperties `Health` as maximum health. After the killing hit the
 server sends KillOccurred and removes the creature and its items 5 seconds later (an emulator
 choice).

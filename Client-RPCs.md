@@ -89,6 +89,22 @@ Stub `FUN_00A51A10`. Sent for every use of an equipped item: each pickaxe swing 
 | target: hit point | 49 | position |
 | target: normal | 24 | direction; the face that was hit, e.g. (0, 1, 0) for the top |
 
+The actionList id is the `+0x34` field of the list being run (`FUN_00A50EA0`). It equals the
+list's position among all action lists in GeoData (every object with AlwaysActions,
+EntityActions and VoxelActions, in file order) plus 1101. Checked on four ids:
+
+| Id | List |
+|---|---|
+| 1730 | SharpRock_Basic, AreaOfEffect: entity action Dig_NoCancel |
+| 1731 | SharpRock_Basic, OnActiveWindowEntered: voxel action Dig |
+| 1763 | Sword_Basic_1_Blademaster, AreaOfEffect: entity action BasicAttack |
+| 1764 | Sword_Basic_1_Blademaster, OnActiveWindowEntered: voxel action Dig |
+
+A melee swing runs both lists of its equipped action and sends one RunActionList for each, and
+both carry the target entity when one is hit. Only the area of effect list holds entity
+actions. The old note that 1719 is a block placement does not fit this numbering (PlaceVoxel
+comes out as 1722) and has not been checked again.
+
 The target block is written by `FUN_00A51EC0`. A placed block goes to `voxel + normal`. World
 voxel `v` is chunk `v / 32`, local coordinate `v % 32`.
 
