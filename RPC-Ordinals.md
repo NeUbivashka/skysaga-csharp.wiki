@@ -70,7 +70,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 58 | `C0` | RPCNewResourceEncountered |
 | 59 | `C1` | RPCInventoryItemDrop |
 | 60 | `C2` | RPCInventoryItemDestroy |
-| 61 | `C3` | RPCAssignCollectionResourcePickup |
+| 61 | `C3` | RPCAssignCollectionResourcePickup (see [Resource Pickups](Resource-Pickups)) |
 | 62 | `C4` | RPCFinalizeCollectionResourcePickup |
 | 63 | `C5` | RPCInventoryItemTransfer |
 | 64 | `C6` | RPCInventoryItemTransferToSlot |

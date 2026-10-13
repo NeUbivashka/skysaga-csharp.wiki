@@ -1,0 +1,80 @@
+# Resource Pickups
+
+When a voxel is dug out, the dropped resource is a separate `Pickup` entity. The pickup flies out of the block, falls, then flies to its owner. The item reaches the inventory only after the client reports that the pickup arrived.
+
+## Entity
+
+The `Pickup` template has these components: `clientnodecomponent`, `clientresourcepickupcomponent`, `trackercomponent` (`trackerkey` = `resourcepickup`) and `transformcomponent` (no synced bindings).
+
+The pickup carries its item as a separate inventory item entity (`InventoryItemEntity`). The server must send that item entity before the pickup.
+
+## clientresourcepickupcomponent encoding
+
+The table below lists the component fields:
+- **Field** is the field index used by the reader `FUN_00C4A5C0` (bindings vtable `0x013464E8`, slot 2).
+- **Offset** is where the client component stores the field.
+
+| Field | Name | Offset | Encoding |
+|---|---|---|---|
+| 0 | InventoryItemEntity | 0xA4 | u32 entity id |
+| 1 | OwningEntity | 0x98 | u32 entity id (`FUN_00BCCF00`) |
+| 2 | CreatingEntity | 0x9C | u32 entity id |
+| 3 | SourceEntity | 0xA0 | u32 entity id |
+| 4 | ThrowType | 0x94 | ranged, max 7 (3 bits) |
+| 5 | StartPosition | 0x64 | as the transform position: X and Z ranged 0x10000, Y ranged 0x7F80 with offset 0x3FC0, unit 1/64 |
+| 6 | StartVelocity | 0x70 | 3 × ranged 0xFFC0 (16 bits) with offset 0x7FE0, unit 0.03125 |
+| 7 | TargetPosition | 0x7C | as StartPosition |
+| 8 | TargetVelocity | 0x88 | as StartVelocity |
+| 9 | PickupEnabled | | 1 bit (template default true) |
+| 10 | EditMapRequiredToPickup | | 1 bit (template default true) |
+
+`FUN_00C4A020` builds the flight curve from StartPosition, StartVelocity, TargetPosition and TargetVelocity.
+
+## Client behaviour
+
+**Creation (`FUN_0098B1C0`)**
+- If StartPosition is zero, the pickup is placed at TargetPosition and is on the ground at once.
+- Otherwise it is thrown along the curve.
+- ThrowType 6 is a special case that attaches the pickup to the SourceEntity.
+- The sound is `Play_pickup_created` when there is no owner, and `Play_pickup_fly_to_player` when there is one.
+- If CreatingEntity exists, event 0x47 fires on the pickup.
+
+**OwningEntity change (`FUN_0098BAC0`)**
+- A non-zero owner sets flag 2. Unless the pickup is still mid-throw, it starts flying to the owner (`FUN_0098BE30`).
+- A zero owner drops the pickup back to resting.
+
+**Update (`FUN_0098B540`), driven by the state at `+0xE0`**
+
+| State | What happens |
+|---|---|
+| 0, on the ground | Without an owner: if the item's auto-collect style allows it, the client finds the nearest player in range (`FUN_00C49540`). If that is the local player, it sends **AssignCollectionResourcePickup (61)** and sets flag 2. With an owner: it flies to the owner, or shows message 0xB71510B7 when it cannot be collected. |
+| 1, thrown | At the end of the curve: with an owner, it flies to that owner; without one, it falls and settles (`FUN_0098C2A0`). |
+| 2, landing | Plays `Play_pickup_landed`. If flag 2 is set, it sends **FinalizeCollectionResourcePickup (62)**. |
+| 3, flying to the owner | On arrival, if flag 2 is set and the owner is the local player, it sends **FinalizeCollectionResourcePickup (62)** and fires event 0x46. |
+
+**Auto-collect style (`FUN_00BA5C40`)**
+- The style is the resource's `AutoCollectStyleOverride` when set.
+- Otherwise it is a per-object-type default from the table at `0x013382E8`: 1, 0, 0, 0, 0, 3, ...
+- The client only claims an unowned pickup when the style is 3, or 2 with a non-zero ThrowType.
+- Voxel resources use 0, so for voxel pickups the server must set OwningEntity itself.
+
+## RPCs
+
+| RPC | Direction | Payload |
+|---|---|---|
+| AssignCollectionResourcePickup (61) | client → server | pickup entity id, u32 |
+| FinalizeCollectionResourcePickup (62) | client → server | pickup entity id, u32 |
+
+The client has no handlers for these two RPCs: the server never sends them.
+
+## Emulator flow
+
+1. A voxel breaks. The server creates the item entity and a `Pickup` entity, and sends both:
+   - OwningEntity is the digger;
+   - StartPosition is the voxel centre;
+   - TargetPosition is just above the ground under the voxel.
+2. The client throws the pickup out of the block and flies it to the digger. On arrival it sends 62.
+3. On 62 from the owner, the server either adds the count to a matching stack and removes the item entity, or puts the item entity into a free slot. If the inventory is full, it clears OwningEntity instead. Then it removes the pickup.
+4. On 61, the server sets OwningEntity to the sender if the pickup has no owner.
+
+The original server's throw velocities and ThrowType for dug voxels are unknown. The emulator uses an upward velocity of 4 with a small random sideways scatter, and ThrowType 0.
