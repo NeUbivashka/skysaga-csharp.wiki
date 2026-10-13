@@ -14,12 +14,12 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
 - 6 × 4 × 6 chunks with a grass floor at y = 31.
 - A gallery of two-block pillars, one for every diggable voxel type from
   `Data/VoxelStats.txt` except type 0.
-- The player spawns just past the gallery.
+- A `Player` marker just past the gallery. The server ignores it: players arrive at the airship.
 - Creatures and NPCs stand in rows behind the spawn, 6 voxels apart. By default a small set of
   12; with `--all`, one of every enemy type (every entity type with a
   `clientenemyaicomponent`, one per name with its trailing `_N` removed) plus every
   `HUB_NPC_*`.
-- An airship in the far corner.
+- An airship on the ground behind the creature rows.
 
 With `--broken` the creatures stand in centred rows, one row per group: all `HUB_NPC_*`, then
 one row each for Underking (`Arctic_HumanA_*`), Wasteland (`Arctic_Human_*`), Dervish
