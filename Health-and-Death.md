@@ -97,8 +97,12 @@ Damage only comes from the entity actions of the action list in the RunActionLis
 `Tools/maps/make_action_list_attacks.py`. Each AttackAction with ForceZeroDamage (Kick,
 PropAttack_SpringTrap_NoDamage) does 0. With OverrideDamageLUT (Dig_NoCancel,
 ProjectileAttack_DartTurret) its own DamageLUT replaces the GlobalConstantsCombat table.
-Dig_NoCancel's table is −20 → 0, 0 → 10, 40 → 50, so the sharp rock (SharpRock_Basic,
-Tool_Explorer_Generic_Pickaxe_0, WeaponLevel −20) does no damage to creatures.
+Dig_NoCancel's table is −20 → 0, 0 → 10, 40 → 50.
+
+For an item tagged `DiggingTool`, the client's stats panel (`FUN_00881140`) shows strength from
+DigLevel (stat 0x34) in place of WeaponLevel + WeaponLevelModifier. The emulator uses the same
+substitution in the damage formula: the sharp rock (DigLevel 5) does 15 per hit with
+Dig_NoCancel, Pickaxe 1 (10) 20 and Pickaxe 2 (20) 30.
 
 Creatures get their PhysicalProperties `Health` as maximum health. After the killing hit the
 server sends KillOccurred and removes the creature and its items 5 seconds later (an emulator
