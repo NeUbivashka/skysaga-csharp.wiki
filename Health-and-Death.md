@@ -54,3 +54,71 @@ the airship yaw plus `yawoffsetdegrees`. The point is then moved onto the neares
 16 voxels that has a solid voxel with two free voxels above it, searching down from 4 voxels
 above the pad. Treating the offset as local to the entity is an assumption: PVP_Post's
 180° yaw offset only makes sense that way.
+
+## Combat damage
+
+`GlobalConstantsCombat` (reader `FUN_00C56D90`) holds five damage tables plus the strength,
+defence and critical hit settings:
+
+| Offset | Field |
+|---|---|
+| +0x10 | PlayerVersusCreatureDamage |
+| +0x24 | CreatureVersusPlayerDamage |
+| +0x38 | PlayerVersusPlayerDamage |
+| +0x4C | CreatureVersusCreatureDamage |
+| +0x60 | VoxelDamage |
+| +0x78, +0x7C | StrengthCalculation: StrengthMultiplier 7.2, MinStrength 65 |
+| +0x84, +0x88 | DefenceCalculation: ArmourMultiplier 72, MinDefence 37 |
+| +0x8C | CriticalHitMultiplier 2 |
+
+`FUN_00C57130(attacker, attackerValue, target, targetValue)` returns
+table(attackerValue − targetValue). An entity counts as a player when it has a
+PlayerAspectsComponent. The table is PlayerVersusCreature for player on creature,
+PlayerVersusPlayer for player on player, CreatureVersusPlayer for creature on player and
+CreatureVersusCreature otherwise. Nothing in the client calls it: the server ran this code.
+
+PlayerVersusCreatureDamage: −30 → 0, −20 → 20, −10 → 50, 0 → 142, 10 → 290, 20 → 460, 30 → 600,
+40 → 710, 60 → 885, 80 → 975, 100 → 1000.
+
+`FUN_007930A0` turns stats into the numbers the UI shows: WeaponLevel (0x2E) and
+WeaponLevelModifier (0x2F) as 7.2 × x + 65, ArmourLevel (0x30) and ArmourLevelModifier (0x31) as
+72 × x + 37. All four stats are ActionPlusCharPlusEquipment.
+
+The emulator uses the attacker's WeaponLevel + WeaponLevelModifier and the target's ArmourLevel
+\+ ArmourLevelModifier as the two values. That choice is an assumption, since the client never
+calls the function. Each value is the sum over the character's PhysicalProperties, the weapon in
+use, and the armour in the Head, Torso, Legs and Arms slots (`Data/CombatStats.txt`, written by
+`Tools/maps/make_combat_stats.py`). The zoo creatures and the Royalist sword are all at level 0,
+so a sword hit does 142 damage: 2 hits for a chicken (Health 150), 4 for a skitterling (500).
+The Royalist dagger has WeaponLevelModifier −1.5 and does 128.
+
+Creatures get their PhysicalProperties `Health` as maximum health. After the killing hit the
+server sends KillOccurred and removes the creature and its items 5 seconds later (an emulator
+choice).
+
+## HitOccurred (37)
+
+Wire id `AB`, reader `FUN_007F6010`, handler `FUN_007D4DC0`. The handler finds the target
+entity and passes the hit to one of its components (vtable +0x54).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| source entity | 32 | uint32 |
+| target entity | 32 | uint32 |
+| amount | 15 | ranged max 0x7FFF (`FUN_007D69B0`) |
+| kind | 4 | ranged max 9 |
+| unknown | 32 | uint32 |
+| has extra | 1 | if set, a structure read by `FUN_007E8BA0` follows (`FUN_007E7E70`) |
+
+## KillOccurred (36)
+
+Wire id `AA`, reader `FUN_007F6960`, handler `FUN_007D4D00`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| source entity | 32 | uint32 |
+| target entity | 32 | uint32 |
+| item | varies | [InventoryItemRef](Items#item-reference) (`FUN_007E9440`) |
+| kind | 4 | ranged max 9 |
+
+The EDITzDev code wrote the target before the source in both RPCs.

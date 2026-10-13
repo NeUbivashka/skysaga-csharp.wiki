@@ -28,7 +28,7 @@ it is settled.
 | Falling off the island | Respawn at the airship landing pad |
 | Health, fall damage, regeneration, death, respawn | Working |
 | Chat, server chat commands | Working |
-| Sword and dagger attacks | Working |
+| Sword and dagger attacks | Working; creatures take damage and die |
 | Placeable items (torch, campfire, anvil) | Not working |
 | Vault, global shop, profile screens (V, B, C) | Open; the global shop is empty |
 | Airship textures | Working |
