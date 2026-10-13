@@ -9,7 +9,7 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
 
 ## Test zoo
 
-`Tools/maps/make_test_zoo.py` writes `Data/TestZoo.json`:
+`Tools/maps/make_test_zoo.py` writes `Data/TestZoo.json` (floor four voxels deep, y 28..31, see [Health and Death](Health-and-Death#hanging-over-the-void)):
 
 - 6 × 4 × 6 chunks with a grass floor at y = 31.
 - A gallery of two-block pillars, one for every diggable voxel type from

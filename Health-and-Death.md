@@ -141,3 +141,7 @@ Wire id `AA`, reader `FUN_007F6960`, handler `FUN_007D4D00`.
 | kind | 4 | ranged max 9 |
 
 The EDITzDev code wrote the target before the source in both RPCs.
+
+## Hanging over the void
+
+The character controller update (`FUN_00BF1970`) casts a ray 2.5 voxels down from the character every frame (`FUN_00C1A830` / `FUN_00C1AA70`, length at `0x0124E414`). If the ray hits nothing, the client treats the world below as not loaded and freezes the character. The freeze is not re-checked by the ray. It is lifted only by the controller's override paths, which in practice means player input. The same freeze happens wherever the player digs out the last voxel above empty space.
