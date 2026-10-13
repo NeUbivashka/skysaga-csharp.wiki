@@ -78,3 +78,18 @@ The client has no handlers for these two RPCs: the server never sends them.
 4. On 61, the server sets OwningEntity to the sender if the pickup has no owner.
 
 The original server's throw velocities and ThrowType for dug voxels are unknown. The emulator uses an upward velocity of 4 with a small random sideways scatter, and ThrowType 0.
+
+## Creature loot
+
+**What GeoData contains**
+- `LootTables` (640 entries): each entry has a SpawnPercentage chance and a Quantity. Each of the Quantity rolls goes to a nested `LootList` or `LootTable`. Entries carry filters (biome, world type, and others).
+- `LootLists` (665 entries): either `AddAllValidItems`, or one entry picked by weighted `Frequency`. Each entry is an ItemSpec plus a Quantity.
+
+**Per-species tables**
+- Tables such as `Base_Skitterling_LootTable`, `Base_Sheep_LootTable` and `Base_Chicken_LootTable` exist.
+- Their entries are filtered to the `EndGame` world type.
+- Nothing in the client data (GeoData, Entities) references them. The creature → loot table link belonged to server-only entity components, which were never shipped.
+
+**Emulator behaviour (a guess, not confirmed)**
+- The emulator picks `Base_<token>_LootTable` from the first token of the entity name that matches a table name.
+- Each drop is thrown from the corpse as a pickup owned by the killer.
