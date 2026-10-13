@@ -135,6 +135,15 @@ The Airship lists 45 voxels of type 39, x and z from −1 to 1 and y from 0 to 4
 IsPlaceable and CanStandOn false. The emulator writes these voxels into its chunks after the map
 and saved edits load, so they arrive with the chunk data and are not saved as player edits.
 
+#### Airship use prompt
+
+`FUN_00897520` builds the prompt shown when the player targets the airship. If a list it
+gathers is empty, the text is 0x586BB78E, "You cannot return to this Adventure if you leave!
+Continue?". Otherwise the text is 0x5380C405, "This {devicename} requires the following to
+{deviceinteraction}:", followed by the list. With the emulator's current world, the list shows
+unrelated strings (0x59E6B46B "Adjust the music volume.", 0x74BAA021 "a tiger"), so the data it
+reads is not set up yet.
+
 ## Tags: tagscomponent
 
 Reader `FUN_00BD9A40` → `FUN_00BD9C30` (bindings vtable `0x0133BB48`). Both `taglist` and
