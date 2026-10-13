@@ -121,6 +121,20 @@ A device in the world, such as the Airship, takes its model materials from the
 drawn with the wrong materials. The other bindings: 1 CanBePickedUp (1 bit), 2
 CanPickUpPopulatedInventories (1 bit), 3 PickUpCondition.
 
+#### Linked voxels
+
+A device's collision is a set of voxels in the world, listed in the `voxels` parameter of
+`clientvoxellinkcomponent` as `[[x, y, z], type]` offsets from the entity origin. The client
+parses each entry into a 16-byte LinkedVoxel: type byte, then x, y, z ints (`FUN_00B13470`). The
+component's parameter indices (`FUN_00B14C70`): 0 Voxels, 1 VoxelType, 2
+CanReplaceVoxelsOfEntityID, 3 VoxelLinkParams, 4 PopulatedFromMeshData. 791 entity types have
+the component.
+
+The Airship lists 45 voxels of type 39, x and z from −1 to 1 and y from 0 to 4. Voxel 39 is
+`Entity` (SharedVoxelData `Entity`): IsSolid and IsEntity true; IsRendered, IsDiggable,
+IsPlaceable and CanStandOn false. The emulator writes these voxels into its chunks after the map
+and saved edits load, so they arrive with the chunk data and are not saved as player edits.
+
 ## Tags: tagscomponent
 
 Reader `FUN_00BD9A40` → `FUN_00BD9C30` (bindings vtable `0x0133BB48`). Both `taglist` and

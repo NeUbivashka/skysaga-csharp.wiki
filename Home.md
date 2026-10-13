@@ -25,7 +25,7 @@ it is settled.
 | NPCs and creatures | Shown with their armour, weapons, faces and mouths; no AI or combat yet |
 | Test zoo map | Every voxel type and a set of 12 creatures and NPCs on one island |
 | World edits saved to disk | Working |
-| Falling off the island | Respawn at a fixed point |
+| Falling off the island | Respawn at the airship landing pad |
 | Health, fall damage, regeneration, death, respawn | Working |
 | Chat, server chat commands | Working |
 | Sword and dagger attacks | Working |
