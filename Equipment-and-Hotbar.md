@@ -45,6 +45,15 @@ has to make the same one:
 - [RequestEquipInventoryItem](Client-RPCs#15-requestequipinventoryitem) for an armour slot names
   the item's current index (`inventorySlot`); the item moves to the slot's index.
 
+The server applies the same move to its own list but must not send `inventoryentitylist` back.
+Resending it crashed the client on every armour change (access violation at `0x00B43D84` or
+`0x00707B9B`). The crash dumps show the path: RPC_EntitySync_Handler → Entity_ApplySync →
+Entity_ApplySyncEx → `FUN_00B44CD0` → the component's change handler (`FUN_00993890`, run when
+binding 0 or 3 changed) → `FUN_009947F0` → `FUN_00C3DAE0`. That function walks the cached
+per-slot data (`+0xC0`, 0x48-byte entries) and the new list (0x24-byte entries) side by side,
+bounded only by the cached list, and takes the entity pointer from each new entry without
+checking it.
+
 ### Send items before their owner
 
 Every inventory item entity must reach the client before the entity whose
