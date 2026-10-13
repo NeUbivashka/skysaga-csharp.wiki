@@ -1,8 +1,8 @@
 # Test Maps
 
-The emulator loads the map named by `SKYSAGA_MAP` from `Data/` (for example
-`SKYSAGA_MAP=TestZoo.json`). Without it, it loads the default map. Player edits of a named map
-are saved to `world_edits_<map>`, so they do not mix with the default map's edits.
+The emulator loads the map named by `SKYSAGA_MAP` from `Data/`. Without it, it loads the test
+zoo, `TestZoo.json`; `SKYSAGA_MAP=WorldMap.json` loads the old default island. Player edits are
+saved per map to `Data/Saves/voxel_edits_<map>.json`.
 
 The original developers' engine is called **Meandros**. Their own test worlds had names such
 as `w_creature_test_zoo`: flat islands with one of every creature placed on them.

@@ -56,16 +56,26 @@ One hit:
 
 1. If the combined `MiningPowerTier` (stat 5) is below the voxel's `MiningToughnessTier`, the
    hit does nothing.
-2. Otherwise strength = combined `DigLevel` (stat 0x34) × a factor read from the action context
-   (`FUN_00D1D420`, a float at `[ctx+4]+0x30`), and damage = `LUT(strength - Resistance)`
-   (`FUN_00C571A0` → `FUN_00DB9090`). The LUT is the action's `DamageLUT` (`Dig_NoCancel`:
-   −20 → 0, 0 → 10, 40 → 50), linearly interpolated and clamped at the ends.
-   `DigAction.ForceZeroDamage` makes the damage 0.
+2. Otherwise strength = combined `DigLevel` (stat 0x34) × the swing power, and damage =
+   `LUT(strength - Resistance)` (`FUN_00C571A0` → `FUN_00DB9090`).
+   - The swing power is the float at `[ctx+4]+0x30` (`FUN_00D1D420`). For a replicated action
+     the client sets it to the action packet's 0..32 value × 1/32 (`FUN_007D1430`); the
+     player's own RunActionList carries the same field, ranged max 0x20, after the direction.
+     It was 32 on every swing logged. Other action sources set it to 1.0.
+   - The LUT is `GlobalConstantsCombat.VoxelDamage` (`+0x60` of the GlobalConstantsCombat
+     object, reader `FUN_00C56D90`): −20 → 5, −10 → 13, 0 → 38, 10 → 63, 20 → 125, 40 → 500,
+     linearly interpolated and clamped at the ends. `Dig_NoCancel.DamageLUT` is not used here.
+   - `DigAction.ForceZeroDamage` makes the damage 0.
 3. Damage accumulates per voxel. The voxel breaks when the total reaches its Durability.
 
 `VoxelStrength` (stat 7) is not used by this step. The pickaxes' `DigLevel` values: Pickaxe_0
 (`Tool_Basic_SharpRock`) 5, Pickaxe_1 (`Tool_Basic_Pick`) 10, Pickaxe_2 (`Tool_Light_Pick`) 20;
-the player's own (`Creature_Player`) is 0. Where the context factor comes from is not yet known.
+the player's own (`Creature_Player`) is 0. The pickaxe actions add 0 to `DigLevel` and multiply
+the tier by 1.
+
+Example: the sharp rock (DigLevel 5) on Dirt (resistance 5, durability 160): `LUT(0)` = 38, so
+the fifth hit breaks it, which matches the client's crack animation. The emulator builds
+`Data/ToolStats.txt` (combined DigLevel and tier per tool) with `Tools/maps/make_tool_stats.py`.
 
 `FUN_00A7EC50` and `FUN_00D2FD90` use the same damage rule for the volume build tool
 (`Tool_Settler_Generic_VolumeBuild`, `FUN_00D2F4D0`).
