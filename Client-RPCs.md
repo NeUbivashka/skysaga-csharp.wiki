@@ -118,6 +118,31 @@ Example, a pickaxe hitting the top of voxel (17, 31, 60):
 A3 00 00 06 C3 00 00 00 14 B0 F3 37 D8 4E 5F 90 BA ...
 ```
 
+#### Beta 1 (38328)
+
+Ordinal 33, stub `FUN_00B0A3C0`; the body is written by `FUN_00B0A7D0`. 335 bits.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| actionList | 32 | full-width u32 |
+| entity | 32 | full-width u32, the acting entity (no presence bit) |
+| item | 32 | full-width u32, the inventory item used (no presence bit) |
+| origin | 49 | position |
+| aim | 24 | direction |
+| swing | 6 | ranged max 0x20 |
+| target | 193 | as in Alpha 10 (`FUN_00B0A870`), followed by one more direction (24 bits) |
+
+**Action list ids.** Every action list takes its id from the global counter `DAT_015DEC38` when it is resolved (`FUN_00D09630`; list vtable `0x014FFD08`, id at `+0x14`). EquippedActions are resolved in ascending order of the CRC of their name, three lists each:
+
+id = 26693 + 3 × rank + slot
+
+- rank: the position of the EquippedAction when sorted by name CRC.
+- slot: 0 AreaOfEffect, 1 OnActiveWindowEntered, 2 OnActiveWindowExited.
+
+All 241 EquippedActions match the lists found in the running client's memory. For example, 26822 is the AreaOfEffect list of `Pick_Basic_1` (`Pick_Basic_1_Attack`) and 26823 its OnActiveWindowEntered list (`Pick_Basic_1_ActiveEntered_Dig`). Each list entry is 0x14 bytes and holds the CRC of the action name.
+
+**Lists the client sends.** The run function (`FUN_00DA9FC0`, overridden by `FUN_00B09950` to send the RPC) sends a list only if at least one of its actions has a client handler (`FUN_00D09C30`). AttackAction has none, so attack lists never arrive. A melee swing sends only its OnActiveWindowEntered dig list, and that list's target carries the entity under the swing.
+
 ### 77 EntityPerformedAbility
 
 Stub `FUN_00A77B10`. Sent about 150 ms before each RunActionList, for the same action.
@@ -137,6 +162,17 @@ the right-hand one. Action list 1719 is a block placement, 1731 a pickaxe swing.
 
 The client shows the cracks itself; the block only disappears when the server sends
 [PartialChunkEditsSync](World-Edits) setting it to air.
+
+#### Beta 1 (38328)
+
+Ordinal 85, stub `FUN_00B35EF0`:
+- the RunActionList body (`FUN_00B0A7D0`);
+- two optional u32 (`FUN_007E7780`); the second is the CRC of the EquippedAction name (e.g. `Pick_Basic_1`);
+- one bit;
+- a small ranged value;
+- a u64.
+
+The target entity is always 0, because the packet is sent when the swing starts.
 
 ## Settings
 
