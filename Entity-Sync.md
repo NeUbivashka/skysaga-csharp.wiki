@@ -268,9 +268,12 @@ Reader `FUN_00D462E0`, bindings vtable `0x0135DCC8`.
 `Timer_GetFraction` (`FUN_00D45E60`) divides by daynightcycleduration, so a duration of zero
 crashes the client.
 
-In 36731 realworldstarttime goes out with its 8 bytes in little-endian order (the emulator's
-`WriteUInt64`). With the bytes reversed, as 38328 needs, the player fell through the terrain
-after every respawn at the airship.
+realworldstarttime is a server RakNet time in milliseconds, written in network byte order: the
+64-bit reader `FUN_00C715B0` swaps the 8 bytes and converts the value to the client's clock.
+The client timer (`FUN_00D459B0`) computes the fraction (now - realworldstarttime) /
+(daynightcycleduration * 60000 / timestretch) and only moves forward: a fraction lower than the
+last one is ignored, so a garbled start time freezes the sky. The time of day is
+frac(timeofdayoffset + fraction); starttimeofday is not used while the cycle runs.
 
 ### WorldComposition
 
