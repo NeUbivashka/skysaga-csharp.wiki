@@ -92,7 +92,15 @@ The original server's throw velocities and ThrowType for dug voxels are unknown.
 
 **Emulator behaviour (a guess, not confirmed)**
 - The emulator picks `Base_<token>_LootTable` from the first token of the entity name that matches a table name.
-- Each drop is thrown from the corpse as a pickup owned by the killer.
+- Each drop is thrown from the corpse as an unowned pickup and rests on the ground.
+
+**Meat material**
+- Loot list entries give each material slot a `MaterialOrDefault` type. `MeatLoot` gives `Animal_Meat_Raw` the type `Entity`: the material comes from the creature. Without it the item falls back to its default, `Lamb_Meat`, and shows as Raw Lamb Meat.
+- The client's loot component (`FUN_00C95360`) lists `LootTables`, `InventoryLootTables`, `AddInventoryLoot`, `OnlyAddInventoryLootOnce`, `MeatMaterialName` and `IgnoreRecipe`. Creature types in `Entities.json` carry no loot component, so each creature's `MeatMaterialName` is not in the client data.
+- The emulator (a guess) picks the `Meat` category material named after the species: `Chicken_Meat`, `Wolf_Meat`, `Beetle_Meat`, with Sheep → `Lamb_Meat` and Boar → `Pig_Meat`.
+
+**Picking up (Alpha 10)**
+- Pressing interact on a resting pickup sends [ExecuteEntityAction](RPC-Ordinals) (`D7`): full-width u32 acting entity, full-width u32 target entity, then an optional u32 action CRC, here `ResourcePickupAction` (`0x88BBE4AE`). The server sets the pickup's owner to the player, and the client then sends FinalizeCollectionResourcePickup.
 
 ## Beta 1 (38328)
 
