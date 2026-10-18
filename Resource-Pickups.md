@@ -93,3 +93,29 @@ The original server's throw velocities and ThrowType for dug voxels are unknown.
 **Emulator behaviour (a guess, not confirmed)**
 - The emulator picks `Base_<token>_LootTable` from the first token of the entity name that matches a table name.
 - Each drop is thrown from the corpse as a pickup owned by the killer.
+
+## Beta 1 (38328)
+
+**Auto-collect style**
+- The style comes from `FUN_00CA33C0`: the item's override, or the per-ObjectType default table at `0x014FBA80` (1, 0, 0, 0, 0, 3, ...).
+- The style names in the beta data are None, OnPickupCreated, OnPickupNearby and OnNonDiscardedPickupNearby.
+- As in Alpha 10, an unowned pickup on the ground is claimed automatically only for style 3, or style 2 with a non-zero ThrowType (`FUN_00D537C0`).
+
+**Collecting by hand**
+- Interacting with a resting pickup runs the `GlobalConstantsUI.InteractionActions.OnResourcePickup` list (action `ResourcePickup`). The client sends it as [RunActionList](Client-RPCs#29-runactionlist) with the pickup as the target entity.
+- The ids of the interaction lists, read from the running client:
+
+| Id | List | Action |
+|---|---|---|
+| 27499 | OnResourcePickup | ResourcePickup |
+| 27500 | OnEntityPickup | Pickup |
+| 27501 | OnInteract | Interact |
+
+**Emulator flow**
+- Creature loot is spawned without an owner, so it rests on the ground.
+- On RunActionList 27499, the server sets the pickup's OwningEntity to the player. The client then flies the pickup to the player and sends FinalizeCollectionResourcePickup (ordinal 67).
+
+**Loot tables**
+- Beta has no `Base_Chicken_LootTable`.
+- `Base_Bird_LootTable` holds a 60% raw meat and a 60% feather entry.
+- The emulator uses it for chickens and penguins, and `Base_Fennec_LootTable` for fennec foxes. This mapping is a guess, like the rest of the creature-to-table link.
