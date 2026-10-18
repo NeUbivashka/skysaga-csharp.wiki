@@ -268,6 +268,10 @@ Reader `FUN_00D462E0`, bindings vtable `0x0135DCC8`.
 `Timer_GetFraction` (`FUN_00D45E60`) divides by daynightcycleduration, so a duration of zero
 crashes the client.
 
+In 36731 realworldstarttime goes out with its 8 bytes in little-endian order (the emulator's
+`WriteUInt64`). With the bytes reversed, as 38328 needs, the player fell through the terrain
+after every respawn at the airship.
+
 ### WorldComposition
 
 Sync indices: activeeventlist 0, eventcalendar 1, minwalkableyposition 2, palettecrc 3,
