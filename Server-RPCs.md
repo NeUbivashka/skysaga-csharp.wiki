@@ -79,6 +79,19 @@ The handler needs net `+0x1C` bits 5 and 6 and plays the effect through `FUN_007
 (position, direction, magnitude). Effects 0x1D, 0x29, 0x31, 0x40, 0x60 and 0x7D take their own
 paths in the handler; 0x2C to 0x2E are ignored.
 
+### 44 AlterActivePhaseByFactor
+
+Reader `FUN_007EB3E0`, handler `FUN_007D49A0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| factor | 6 | ranged max 0x20 (`FUN_00CC1740`), applied as value × 0.03125 |
+| entity | 32 | full-width u32 |
+
+The handler needs net `+0x1C` bits 5 and 6, takes the entity's ActionComponent and, for each of
+its current actions, multiplies phase 2 (`+0x28`, the active phase) by the factor
+(`FUN_00B46A10` / `FUN_00B469D0`).
+
 ## Crafting
 
 ### 56 CraftingFailed

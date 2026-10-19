@@ -5,7 +5,9 @@ string `RPC-CALL` and is not an RPC, so the wire ordinal is the table index minu
 uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
-RPCs with a decoded payload link to the page that describes them.
+RPCs with a decoded payload link to the page that describes them. RPC 35 TeleportBegins has no
+handler and RPCs 45 DebugRequestBasicGearLoadout and 47 DebugRequestPVPLoadout have no sender in
+the 36731 client: only their names are left in the table.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -53,7 +55,7 @@ RPCs with a decoded payload link to the page that describes them.
 | 41 | `AF` | [RPCPlayerJoined](Server-RPCs#41-playerjoined-and-42-playerleft) |
 | 42 | `B0` | [RPCPlayerLeft](Server-RPCs#41-playerjoined-and-42-playerleft) |
 | 43 | `B1` | [RPCPlayerJoinedPvP](Server-RPCs#43-playerjoinedpvp) |
-| 44 | `B2` | RPCAlterActivePhaseByFactor |
+| 44 | `B2` | [RPCAlterActivePhaseByFactor](Server-RPCs#44-alteractivephasebyfactor) |
 | 45 | `B3` | RPCDebugRequestBasicGearLoadout |
 | 46 | `B4` | [RPCDebugRequestFinishTutorial](Client-RPCs#46-debugrequestfinishtutorial) |
 | 47 | `B5` | RPCDebugRequestPVPLoadout |

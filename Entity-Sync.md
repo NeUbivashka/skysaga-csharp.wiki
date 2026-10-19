@@ -320,3 +320,21 @@ Reader `FUN_00B4AF50`, bindings vtable `0x01334E6C`, name-to-binding lookup `FUN
 | 0 | 22 | characterstateid | ranged max 10 (`FUN_00CBBB00`), movement state of [SetPlayerState](Client-RPCs#51-setplayerstate) |
 | 1 | 20 | charactermentalstateid | ranged max 7 (`FUN_00B4AB00`), mental state of [SetPlayerMentalState](Client-RPCs#52-setplayermentalstate) |
 | 2 | 70 | hitbyresource | item table index (`FUN_007D8110`), then 1 bit |
+
+## clientknowledgecomponent
+
+Reader `FUN_00C4FEC0`, bindings vtable `0x013465FC`. Binding 0 is `resourceknowledgelist`
+(`FUN_00C50340`); binding 1 is not read.
+
+| Field | Encoding |
+|---|---|
+| entry count | ranged max 0x1000 (`FUN_00C4F870`); at 0x1000 a bit, and if set a u32 count |
+| per entry | a presence bit and a full-width u32, then the material list |
+| material count | ranged max 0x100 (`FUN_00B47760`); at 0x100 a bit, and if set a u32 count |
+| per material | a presence bit and a full-width u32 (`FUN_007EA4B0`), then a list, then 1 bit (`FUN_00C50620`) |
+| list count | ranged max 0x40 (`FUN_00BB9940`); at 0x40 a bit, and if set a u32 count |
+| per list item | a presence bit and a full-width u32 |
+
+The client type names are `ResourceKnowledgeEntry` (up to 0x1000 per player) and
+`MaterialKnowledgeEntry` (up to 0x100 per resource). What the u32 values identify has not been
+confirmed.
