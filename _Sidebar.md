@@ -13,6 +13,7 @@
 - [World Edits](World-Edits)
 - [Resource Pickups](Resource-Pickups)
 - [Devices and Interaction](Devices-and-Interaction)
+- [Jobs and XP](Jobs-and-XP)
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
 - [Chat](Chat)
