@@ -5,7 +5,7 @@ string `RPC-CALL` and is not an RPC, so the wire ordinal is the table index minu
 uses the same numbering in `Servers/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
-RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
+RPCs with a decoded payload link to the page that describes them.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -40,16 +40,16 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 28 | `A2` | RPCSetSystemCharacterMap |
 | 29 | `A3` | [RPCRunActionList](Client-RPCs#29-runactionlist) |
 | 30 | `A4` | RPCEnteredGameplay |
-| 31 | `A5` | RPCEndInteractionWithEntity |
-| 32 | `A6` | RPCUpdateVoxelDamage |
-| 33 | `A7` | RPCRemoveVoxelDamage |
+| 31 | `A5` | [RPCEndInteractionWithEntity](Devices-and-Interaction#interacting) |
+| 32 | `A6` | [RPCUpdateVoxelDamage](World-Edits#updatevoxeldamage) |
+| 33 | `A7` | [RPCRemoveVoxelDamage](World-Edits#updatevoxeldamage) |
 | 34 | `A8` | RPCSetCurrentEmote |
 | 35 | `A9` | RPCTeleportBegins |
-| 36 | `AA` | RPCKillOccurred |
-| 37 | `AB` | RPCHitOccurred |
+| 36 | `AA` | [RPCKillOccurred](Health-and-Death#killoccurred-36) |
+| 37 | `AB` | [RPCHitOccurred](Health-and-Death#hitoccurred-37) |
 | 38 | `AC` | RPCHealOccurred |
 | 39 | `AD` | [RPCIFellTooFar](Client-RPCs#39-ifelltoofar) |
-| 40 | `AE` | RPCEntityLanded |
+| 40 | `AE` | [RPCEntityLanded](Client-RPCs#entitylanded-40) |
 | 41 | `AF` | RPCPlayerJoined |
 | 42 | `B0` | RPCPlayerLeft |
 | 43 | `B1` | RPCPlayerJoinedPvP |
@@ -57,7 +57,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 45 | `B3` | RPCDebugRequestBasicGearLoadout |
 | 46 | `B4` | RPCDebugRequestFinishTutorial |
 | 47 | `B5` | RPCDebugRequestPVPLoadout |
-| 48 | `B6` | RPCCombatResult |
+| 48 | `B6` | [RPCCombatResult](Health-and-Death#combatresult-48) |
 | 49 | `B7` | RPCStopCharge |
 | 50 | `B8` | RPCEventEffect |
 | 51 | `B9` | [RPCSetPlayerState](Client-RPCs#51-setplayerstate) |
@@ -70,15 +70,15 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 58 | `C0` | RPCNewResourceEncountered |
 | 59 | `C1` | RPCInventoryItemDrop |
 | 60 | `C2` | RPCInventoryItemDestroy |
-| 61 | `C3` | RPCAssignCollectionResourcePickup (see [Resource Pickups](Resource-Pickups)) |
-| 62 | `C4` | RPCFinalizeCollectionResourcePickup |
-| 63 | `C5` | RPCInventoryItemTransfer |
-| 64 | `C6` | RPCInventoryItemTransferToSlot |
+| 61 | `C3` | [RPCAssignCollectionResourcePickup](Resource-Pickups#rpcs) |
+| 62 | `C4` | [RPCFinalizeCollectionResourcePickup](Resource-Pickups#rpcs) |
+| 63 | `C5` | [RPCInventoryItemTransfer](Devices-and-Interaction#inventoryitemtransfer) |
+| 64 | `C6` | [RPCInventoryItemTransferToSlot](Devices-and-Interaction#inventoryitemtransfer) |
 | 65 | `C7` | RPCInventoryItemTransferAll |
 | 66 | `C8` | RPCInventoryCompact |
 | 67 | `C9` | RPCInventorySort |
 | 68 | `CA` | RPCInventoryArrange |
-| 69 | `CB` | RPCInventoryItemSwap |
+| 69 | `CB` | [RPCInventoryItemSwap](Devices-and-Interaction#inventoryitemtransfer) |
 | 70 | `CC` | RPCStorageItemSell |
 | 71 | `CD` | RPCStorageItemBuy |
 | 72 | `CE` | RPCTimeSync |
@@ -90,17 +90,17 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 78 | `D4` | RPCEntityStartedSequentialCombo |
 | 79 | `D5` | RPCSetEntityActionState |
 | 80 | `D6` | RPCEntityActionRecovery |
-| 81 | `D7` | RPCExecuteEntityAction |
+| 81 | `D7` | [RPCExecuteEntityAction](Devices-and-Interaction#interacting) |
 | 82 | `D8` | RPCSendBroadcastMessage |
 | 83 | `D9` | RPCCraftingNotification |
 | 84 | `DA` | RPCCraftedItem |
 | 85 | `DB` | RPCGetUserToken |
 | 86 | `DC` | RPCSetUserToken |
-| 87 | `DD` | RPCApplyImpulse |
+| 87 | `DD` | [RPCApplyImpulse](Health-and-Death#knockback-and-stun) |
 | 88 | `DE` | RPCTemperaturePing |
 | 89 | `DF` | RPCCoreTemperatureAdjustment |
 | 90 | `E0` | RPCAllowFriendToEditHomeIsland |
-| 91 | `E1` | RPCXPGained |
+| 91 | `E1` | [RPCXPGained](Jobs-and-XP#xpgained-91) |
 | 92 | `E2` | RPCInputStateChanged |
 | 93 | `E3` | RPCMarkChallengeComplete |
 | 94 | `E4` | RPCHandInCQItems |
@@ -151,7 +151,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 139 | `FF 12` | RPCRequestCharacterServerTeleport |
 | 140 | `FF 13` | RPCTransferToServer |
 | 141 | `FF 14` | RPCDebugSetTeleporterTarget |
-| 142 | `FF 15` | RPCRequestRespawn |
+| 142 | `FF 15` | [RPCRequestRespawn](Health-and-Death#respawn) |
 | 143 | `FF 16` | RPCNewMailRecieved |
 | 144 | `FF 17` | RPCMailRead |
 | 145 | `FF 18` | RPCMailCheck |
@@ -162,13 +162,13 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 150 | `FF 1D` | RPCRequestMOTD |
 | 151 | `FF 1E` | RPCMessageOfTheDay |
 | 152 | `FF 1F` | RPCUpdateDailyInfo |
-| 153 | `FF 20` | RPCEntityAdd |
-| 154 | `FF 21` | RPCEntitySync |
+| 153 | `FF 20` | [RPCEntityAdd](Entity-Sync#entityadd) |
+| 154 | `FF 21` | [RPCEntitySync](Entity-Sync#sync-block) |
 | 155 | `FF 22` | [RPCEntityMoved](Client-RPCs#155-entitymoved) |
 | 156 | `FF 23` | RPCEntityRemoved |
 | 157 | `FF 24` | RPCUnlockPosition |
 | 158 | `FF 25` | RPCSetClientLocalPlayerEntity |
-| 159 | `FF 26` | RPCPlayerSpawned |
+| 159 | `FF 26` | [RPCPlayerSpawned](Health-and-Death#respawn) |
 | 160 | `FF 27` | [RPCSetLookAtDirection](Client-RPCs#160-setlookatdirection) |
 | 161 | `FF 28` | RPCSetDefaultFacePose |
 | 162 | `FF 29` | RPCSaveCharacterName |
@@ -180,7 +180,7 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 168 | `FF 2F` | RPCMysteryBoxOpenedNotification |
 | 169 | `FF 30` | RPCSealedDoorOpenedNotification |
 | 170 | `FF 31` | [RPCTouchedVoxelTrackingSyncUp](Client-RPCs#170-touchedvoxeltrackingsyncup) |
-| 171 | `FF 32` | RPCActivateJobChallenge |
+| 171 | `FF 32` | [RPCActivateJobChallenge](Jobs-and-XP#activatejobchallenge-171) |
 | 172 | `FF 33` | RPCActivateCommunityQuest |
 | 173 | `FF 34` | RPCQuestContinueChoice |
 | 174 | `FF 35` | RPCEnableGMPower |
@@ -270,10 +270,10 @@ RPCs with a decoded payload link to [Client RPCs](Client-RPCs).
 | 258 | `FF 89` | RPCBuildingGridActivated |
 | 259 | `FF 8A` | RPCSetBuildOffScores |
 | 260 | `FF 8B` | RPCEquipmentMaterialChanged |
-| 261 | `FF 8C` | RPCTodoListTaskErase |
-| 262 | `FF 8D` | RPCTodoListTaskAdd |
-| 263 | `FF 8E` | RPCTodoListTaskRemove |
-| 264 | `FF 8F` | RPCTodoListSetTaskTimestamp |
+| 261 | `FF 8C` | [RPCTodoListTaskErase](Jobs-and-XP#todolistsettasktimestamp-264) |
+| 262 | `FF 8D` | [RPCTodoListTaskAdd](Jobs-and-XP#todolistsettasktimestamp-264) |
+| 263 | `FF 8E` | [RPCTodoListTaskRemove](Jobs-and-XP#todolistsettasktimestamp-264) |
+| 264 | `FF 8F` | [RPCTodoListSetTaskTimestamp](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 265 | `FF 90` | RPCNotifyPhotoCaptured |
 | 266 | `FF 91` | RPCPhotoDelete |
 | 267 | `FF 92` | RPCPhotoValidated |
