@@ -8,7 +8,7 @@ client's own.
 **Size** is the payload in bits, after the packet id. **Total** is the whole packet in bytes,
 id included. Field encodings are described in [Packet Format](Packet-Format).
 
-Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
+Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RPC.
 
 ## Summary
 

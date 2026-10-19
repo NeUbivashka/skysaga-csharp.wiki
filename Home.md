@@ -1,68 +1,69 @@
 # SkySaga Server Emulator
 
-Server emulator for the **SkySaga Alpha v10 client, build 36731**, written in C# (.NET 10).
+A server emulator for **SkySaga: Infinite Isles**, written in C# (.NET 10). It targets the
+**Alpha 10 client, build 36731**.
 
-This wiki documents the network protocol and the client behaviour the server relies on, as
-recovered from the client binary. The repository code carries no explanatory comments. The
-reasoning, the wire formats and the client addresses are documented here.
+- Code: [v1k1ng31/skysaga-csharp](https://github.com/v1k1ng31/skysaga-csharp). The Alpha 10
+  server is in `Servers/Alpha10`.
+- This wiki: the network protocol and the client behaviour the server depends on, recovered
+  from the client binary.
 
-Pages on this wiki cover only what has been confirmed, either against the client's own reader
-code or against a running client. Anything still being worked out stays out of the wiki until
-it is settled.
+The wiki records only what has been confirmed, either in the client's own code or with a
+running client. The repository code has no explanatory comments; the reasoning, wire formats
+and client addresses are kept here.
 
-## Status
+## What works
 
 | Area | State |
 |---|---|
-| Login, character select, world join | Working |
-| Character creator, appearance sync | Working |
-| HUD, feature unlocks, sigils | Working |
-| Inventory with real items | Working, items carry their materials |
-| Hotbar, equipping items into the hands | Working |
-| Client settings (camera, UI options, hotbar) saved per player | Working |
-| Movement, look direction, jump, dodge | Received by the server |
-| Digging and block placement, both hands | Working with the client's mining rules; broken blocks go straight into the inventory |
-| NPCs and creatures | Shown with their armour, weapons, faces and mouths; no AI or combat yet |
-| Test zoo map | Every voxel type and a set of 12 creatures and NPCs on one island |
-| World edits saved to disk | Working |
-| Falling off the island | Respawn at the airship landing pad |
+| Login, character creation, world join | Working |
+| Movement, digging, block placement, world edits saved | Working, with the client's mining rules |
+| Inventory, hotbar, equipment, chests | Working: stacking, drop, destroy, sort, arrange |
 | Health, fall damage, regeneration, death, respawn | Working |
-| Chat, server chat commands | Working |
-| Sword and dagger attacks | Working; creatures take damage and die |
-| Placeable items (torch, campfire, anvil) | Not working |
-| Vault, global shop, profile screens (V, B, C) | Open; the global shop is empty |
-| Airship textures | Working |
-| Sword textures | Wrong materials |
+| Combat | Player attacks with damage numbers and knockback; creatures die and drop loot. Creatures do not attack yet |
+| Resource pickups | Dug voxels and creature loot drop as pickups |
+| Placeable devices | Campfire, chests and the other `Create_*` items: placed, used, picked up, destroyed |
+| Jobs and quests | Job ranks and XP; job challenges taken from vendors, tracked, handed in, discarded and rewarded; daily refresh |
+| Global shop, vault, profile | Working; the shop sells items for wallet currencies |
+| Settings | Camera, UI, hotbar and minimap settings saved per player |
+| Emotes | Available list, key bindings and playback saved per player |
+| Chat | IRC chat with server commands |
+| Time of day | Runs on a 30-minute cycle |
+| Torch placement | Not working |
+| Island owner name, Player Content → Mine | Not working: the client rejects the world record |
 
 ## Pages
 
 **Protocol**
 
-- [Packet Format](Packet-Format): packet id byte, bit stream primitives, how to compute sizes
-- [RPC Ordinals](RPC-Ordinals): all 341 RPC names with their wire ids
-- [Client RPCs](Client-RPCs): payloads the client sends, field by field, with sizes
-- [Entity Sync](Entity-Sync): EntityAdd and EntitySync, dirty mask, parameter encodings,
-  character customisation, creatures
+- [Packet Format](Packet-Format): packet ids and bit stream primitives
+- [Connection](Connection): session start and end, map sync (RPCs 0–13)
+- [RPC Ordinals](RPC-Ordinals): every RPC with its wire id, linked to its payload
+- [Client RPCs](Client-RPCs): what the client sends, field by field
+- [Server RPCs](Server-RPCs): server messages that have no topic page
+- [Entity Sync](Entity-Sync): EntityAdd and EntitySync, parameter encodings
 
-**Gameplay data**
+**Gameplay**
 
-- [Items](Items): item table, item reference, inventory item slot
+- [Items](Items): item table, item reference, inventory slots
 - [Equipment and Hotbar](Equipment-and-Hotbar): equipped items, hotbar, client settings
-- [Feature Unlocks and HUD](Feature-Unlocks-and-HUD): unlocked feature set, HUD visibility rules
-- [World Edits](World-Edits): changing voxels, digging rules, placement
-- [Test Maps](Test-Maps): loading a map by name, the test zoo
-- [Health and Death](Health-and-Death): health sync, fall damage, regeneration, respawn
-- [Chat](Chat): IRC login, chat permissions, server chat commands
+- [Feature Unlocks and HUD](Feature-Unlocks-and-HUD): unlocked features, HUD rules
+- [World Edits](World-Edits): voxel changes, digging rules, placement
+- [Resource Pickups](Resource-Pickups): dropped items and how they reach the inventory
+- [Devices and Interaction](Devices-and-Interaction): placeable devices, chests, stack rules
+- [Jobs and XP](Jobs-and-XP): job ranks, XP, job challenges
+- [Health and Death](Health-and-Death): health, damage, heals, combat results, respawn
+- [Chat](Chat): IRC login, permissions, chat commands
+- [Test Maps](Test-Maps): loading a map, the test zoo
 
 ## Conventions
 
 - Addresses (`FUN_00XXXXXX`, `0x01XXXXXX`) are in `SkySagaU.exe` build 36731. The binary has no
   ASLR, so they match a running client.
-- **ranged max M** means the value is written in `32 - clz32(M)` bits, the number of bits
-  needed to hold `M`. Examples: max 5 is 3 bits, max 9 is 4 bits, max 0xF9 is 8 bits.
-- **full-width u32** means 32 bits in network (big-endian) byte order.
-- Sizes are given in **bits**, because fields are not byte-aligned. A packet's size in bytes is
-  the id bytes plus the payload bits rounded up to whole bytes.
-- Item indices on the wire are the GeoData `Resources` index plus one. Index 0 means "none".
-- Code comments were moved out of the repository. The last commit that still has them is
-  `6bcba85`.
+- **ranged max M**: the value takes `32 - clz32(M)` bits, enough to hold `M`. Max 5 is 3 bits,
+  max 9 is 4 bits, max 0xF9 is 8 bits.
+- **full-width u32**: 32 bits in network (big-endian) byte order.
+- Sizes are in **bits**, because fields are not byte-aligned. A packet's size in bytes is the id
+  bytes plus the payload bits rounded up.
+- Item indices on the wire are the GeoData `Resources` index plus one; 0 means none.
+- The last commit with the old code comments is `6bcba85`.

@@ -2,7 +2,7 @@
 
 Read from the client's RPC name table at `0x01409524`. The table has 342 entries; entry 0 is the
 string `RPC-CALL` and is not an RPC, so the wire ordinal is the table index minus one. The server
-uses the same numbering in `Servers/SkySaga.Game/PacketId.cs`.
+uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
 RPCs with a decoded payload link to the page that describes them.
