@@ -94,8 +94,8 @@ the 36731 client: only their names are left in the table.
 | 80 | `D6` | RPCEntityActionRecovery |
 | 81 | `D7` | [RPCExecuteEntityAction](Devices-and-Interaction#interacting) |
 | 82 | `D8` | RPCSendBroadcastMessage |
-| 83 | `D9` | RPCCraftingNotification |
-| 84 | `DA` | RPCCraftedItem |
+| 83 | `D9` | [RPCCraftingNotification](Crafting#83-craftingnotification) |
+| 84 | `DA` | [RPCCraftedItem](Crafting#84-crafteditem) |
 | 85 | `DB` | RPCGetUserToken |
 | 86 | `DC` | RPCSetUserToken |
 | 87 | `DD` | [RPCApplyImpulse](Health-and-Death#knockback-and-stun) |

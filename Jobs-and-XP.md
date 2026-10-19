@@ -178,6 +178,10 @@ Wire id `E1`. Reader object vtable `0x012C08FC` (registered by `FUN_007DE0B0`), 
 The client shows the gain on the XP bar. The server updates `joblist` itself; the client does not
 add the XP to it.
 
+The handler (`FUN_007D31A0`) posts a UI event; its only listener (`FUN_008CD060`, registered by
+`FUN_008CCCD0`) shows the "+N XP" number only when JobChallenge is not 0. XP without a job
+challenge (crafting) only moves the bar.
+
 ## Where XP comes from
 
 In 36731 XP comes almost entirely from job challenges (`JobChallenges[].Awards.Experience`,

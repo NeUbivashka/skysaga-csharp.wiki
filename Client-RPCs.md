@@ -445,30 +445,30 @@ World", `FUN_00854220`).
 
 ### 54 QueueRecipeOnEntity
 
-Stub `FUN_009531C0`, called from `FUN_00951E72`.
+Stub `FUN_009531C0`, called from `FUN_00951DD0`. See [Crafting](Crafting).
 
 | Field | Bits | Encoding |
 |---|---:|---|
-| entity | 32 | full-width u32, the crafting device |
-| recipe | 13 | recipe variant index, ranged by the table at `+0x1EFC` (`FUN_009542F0`) |
-| unknown | 32 | full-width u32, the first field of the same structure as the recipe |
-| unknown | 8 | one byte |
+| entity | 32 | full-width u32, the player (owner of its `clientcraftingcomponent`) |
+| recipe | 13 | recipe variant wire index, ranged by the table at `+0x1EFC` (`FUN_009542F0`) |
+| colour scheme | 32 | full-width u32, index into the variant's `ColourSchemes` |
+| count | 8 | how many times to craft; multiplies the input quantities (`FUN_00C3B840`) |
 | input count | 3 | ranged max 6; at 6, a bit set when the count is not 6, then a u32 (`FUN_00954190`) |
-| inputs | varies | one [item reference](Items#item-reference) each (`FUN_0085A490`) |
+| inputs | varies | one [item reference](Items#item-reference) each (`FUN_0085A490`), with materials and the item UUID |
 
 The table at `+0x1EFC` has 6748 entries in a running client: the 6747 GeoData `RecipeVariants`
 after a null entry 0, so the index is the variant's GeoData `Index` plus one.
 
 ### 55 CollectCraftedItemInSlot
 
-Stub `FUN_00952D30`, called from `FUN_00951F50`.
+Stub `FUN_00952D30`, called from `FUN_00951E90`. See [Crafting](Crafting).
 
 | Field | Bits | Encoding |
 |---|---:|---|
-| entity | 32 | full-width u32, the crafting device |
-| slot | 4 | ranged max 12 (`FUN_007B8290`) |
-| flag | 1 | |
-| flag | 1 | |
+| entity | 32 | full-width u32, the player |
+| slot | 4 | ranged max 12, index into `craftingslots` (`FUN_007B8290`) |
+| flag | 1 | set by the automatic collect (`FUN_009521C0`) |
+| flag | 1 | set by the automatic collect |
 
 ## World
 

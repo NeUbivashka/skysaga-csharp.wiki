@@ -51,6 +51,7 @@ and client addresses are kept here.
 - [World Edits](World-Edits): voxel changes, digging rules, placement
 - [Resource Pickups](Resource-Pickups): dropped items and how they reach the inventory
 - [Devices and Interaction](Devices-and-Interaction): placeable devices, chests, stack rules
+- [Crafting](Crafting): recipe book, crafting queue, collecting, crafting XP
 - [Jobs and XP](Jobs-and-XP): job ranks, XP, job challenges
 - [Health and Death](Health-and-Death): health, damage, heals, combat results, respawn
 - [Chat](Chat): IRC login, permissions, chat commands

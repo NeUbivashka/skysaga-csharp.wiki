@@ -96,8 +96,9 @@ its current actions, multiplies phase 2 (`+0x28`, the active phase) by the facto
 
 ### 56 CraftingFailed
 
-Reader `FUN_007EF4C0`, handler `FUN_007D2FF0`: one full-width u32 entity. The handler calls
-`FUN_00951F70` on the entity's ClientCraftingComponent.
+Reader `FUN_007EF4C0`, handler `FUN_007D2FF0`: one full-width u32 entity, the player. The handler
+calls `FUN_00951F70` on the player's ClientCraftingComponent, which ends the wait started by
+[QueueRecipeOnEntity](Client-RPCs#54-queuerecipeonentity). See [Crafting](Crafting).
 
 ### 57 DismantleFailed
 

@@ -76,11 +76,15 @@ equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feat
 |---:|---|---|---|
 | 12 | availableplayersigillist | `FUN_00C535D0`, `FUN_00C53760` | escaped count, escape 0x100 (9 bits); per entry a sigil index (5 bits) and 2 full-width u32 |
 | 28 | craftingdropslots | `FUN_00D18620` | escaped count, escape 2 (2 bits); then exactly 2 item references |
+| 29 | craftingslots | `FUN_00C03F70` | see [Crafting](Crafting#clientcraftingcomponent) |
 | 36 | currentsigil | `FUN_00C53190` | ranged index into the 27-entry sigil table (5 bits) |
 | 78 | inputmovementdirection | `FUN_00BF46F0`, `FUN_007D6590` | 3 × 8 bits, `v * 64 + 0x40` |
 | 79 | inputmovementspeed | `FUN_00BF4580` | 7 bits, `v * 8`, ranged max 0x78 |
 | 81 | inventoryentitylist | `FUN_00BC7550` | escaped count, escape 0xF9 (8 bits); full-width u32 entity ids |
+| 113 | maxcraftingslots | `FUN_00C03230` | ranged max 12 (4 bits) |
+| 125 | numberofrecipescrollsused | `FUN_00BEE6B0` | ranged max 1000 (10 bits) |
 | 129 | owner | `FUN_007EA3B0` | [UUID](Packet-Format#uuids) (ClientOwnerComponent) |
+| 140 | recipelist | `FUN_00C4D9C0` | see [Crafting](Crafting#recipebookcomponent) |
 | 149 | shoplist | writer `FUN_00CE0750` | `List<ShopData,2>`: escaped count, escape 2 (2 bits); per shop the item list (escaped count, escape 0x800, 12 bits; items 0x138 bytes, `FUN_00CE0AD0`), then a u64 |
 | 150 | syncedfullhpvalues | writer `FUN_00BEE960` | current HP: ranged max 0x7FFF (15 bits), then 1 bit; if set, a second value ranged max 0x7FFF. Not sent until the first damage: the client computes full HP itself from PhysicalProperties `Health` (Creature_Player 1000), and sending a value overrides it |
 | 165 | vaultinventoryentity | `FUN_00BCB0A0` | full-width u32 entity id of the player's `VaultInventory` entity (inventory binding 6) |
