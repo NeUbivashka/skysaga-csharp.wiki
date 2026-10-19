@@ -102,7 +102,7 @@ RPCs with a decoded payload link to the page that describes them.
 | 90 | `E0` | RPCAllowFriendToEditHomeIsland |
 | 91 | `E1` | [RPCXPGained](Jobs-and-XP#xpgained-91) |
 | 92 | `E2` | RPCInputStateChanged |
-| 93 | `E3` | RPCMarkChallengeComplete |
+| 93 | `E3` | [RPCMarkChallengeComplete](Jobs-and-XP#markchallengecomplete-93) |
 | 94 | `E4` | RPCHandInCQItems |
 | 95 | `E5` | RPCPvPPlayerChangedTeam |
 | 96 | `E6` | RPCPvPPlayerRequestJoinTeam |
@@ -272,7 +272,7 @@ RPCs with a decoded payload link to the page that describes them.
 | 260 | `FF 8B` | RPCEquipmentMaterialChanged |
 | 261 | `FF 8C` | [RPCTodoListTaskErase](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 262 | `FF 8D` | [RPCTodoListTaskAdd](Jobs-and-XP#todolistsettasktimestamp-264) |
-| 263 | `FF 8E` | [RPCTodoListTaskRemove](Jobs-and-XP#todolistsettasktimestamp-264) |
+| 263 | `FF 8E` | [RPCTodoListTaskRemove](Jobs-and-XP#todolisttaskremove-263) |
 | 264 | `FF 8F` | [RPCTodoListSetTaskTimestamp](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 265 | `FF 90` | RPCNotifyPhotoCaptured |
 | 266 | `FF 91` | RPCPhotoDelete |

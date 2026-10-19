@@ -66,6 +66,20 @@ Count ranged max 0x400 (at 0x400 a bit and a u32). Each entry (`FUN_00BBE2E0`):
 | FromEntity | 1+32 | presence bit, full-width u32 CRC |
 | RewardClaimed | 1 | bit |
 
+### normaljobchallengerefreshdata and masterjobchallengerefreshdata
+
+Both use the same reader (`FUN_00BBEC70`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| ActiveTime | 64 | time (`FUN_00C71680`) |
+| LastRefreshIndex | 32 | full-width u32 |
+| ActiveRefreshIndex | 32 | full-width u32 |
+
+The vendor's "Time until quests refresh" (`FUN_00A00F40`) shows `(ActiveTime - now) * 0.001`
+seconds. `FUN_00BB7940` returns ActiveTime (component `+0x80` normal, `+0x90` master). With
+ActiveTime 0 the timer reads 00s.
+
 ### completedjobchallengelist
 
 Count ranged max 0x4000, then a presence bit and a u32 CRC per entry, sorted by CRC.
@@ -85,6 +99,33 @@ Client to server, sent by the Accept button of the quest page (`FUN_0092F950`, s
 `FUN_0092FC60`). Payload: two CRC values (presence bit and u32 each), the challenge and the entity
 it came from. The client waits for no reply: the vendor window and the quest log update from the
 synced lists.
+
+## Quest page buttons
+
+The quest page handler (`FUN_0092D0E0`) checks four button events:
+
+| Event | Action |
+|---|---|
+| AcceptQuest | `FUN_0092F950`: ActivateJobChallenge (171) |
+| SubmitQuest | `FUN_0092FA00`: MarkChallengeComplete (93) with bits 0, 1 |
+| DiscardQuest | confirmation dialog, then the todo component's vtable `+0x48` with the task ID and 1: TodoListTaskRemove (263) |
+
+A second screen (`FUN_00B20530`, event GetReward) sends MarkChallengeComplete with bits 1, 0.
+
+## MarkChallengeComplete (93)
+
+Client to server (stub `FUN_00930010`). Payload: the challenge as a CRC value (presence bit and
+u32), then two bits. SubmitQuest sends 0, 1; GetReward sends 1, 0. The field names of the bits are
+not known.
+
+## Challenge awards
+
+`JobChallenges[].Awards` holds Experience, LootTable, LearnRecipeVariant, MailReward, EnableSigil,
+LearnEmote and EventScore. In 36731, 1152 challenges have a LootTable, and every one of them has
+`PutAwardsInInventory` set. 31 have LearnRecipeVariant, 16 MailReward, 46 EnableSigil, none
+LearnEmote. Item removals have a reason enum that includes QuestHandIn.
+
+`CompleteWhenProgressReached` is false for 468 of the 476 daily challenges.
 
 ## The quest log is the todo list
 
@@ -111,6 +152,11 @@ Client to server, sent by the quest log tick box (stub `FUN_009D3080`): task ID 
 optional timestamp (bit, 64 bits). Present when the task is ticked, absent when unticked. The other
 todo RPCs, also client to server, are TodoListTaskErase (261), TodoListTaskAdd (262) and
 TodoListTaskRemove (263).
+
+### TodoListTaskRemove (263)
+
+Client to server (stub `FUN_009D3BA0`): task ID (8 bits), then a reason ranged max 11 (4 bits).
+DiscardQuest sends reason 1.
 
 ## XPGained (91)
 
