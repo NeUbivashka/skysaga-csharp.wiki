@@ -329,3 +329,20 @@ Example: `27 2F F1` is 0x227 (34.4 voxels) then 0x1FF (31.9 voxels).
 The server applies fall damage from `GlobalConstants.FallDamage`: SafeFallHeight 5 and
 DamagePerVoxel 66. The damage is (start − landing − 5) × 66 when that is positive. A fall of
 10.5 voxels does 363 damage.
+
+## Session
+
+### 300 PlayerKickConfirmed
+
+Stub `FUN_007E5460`. No fields. It answers PlayerKicked (299, server to client, wire id `FF B2`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| reason | 2 | ranged max 2 |
+
+Reader vtable `0x012C0DF8` (`FUN_007FA160`), handler `FUN_007D3530`. The handler takes the
+message for the reason from the table at `0x012C120C`, opens a dialog and sends
+PlayerKickConfirmed when the dialog is closed, or at once if the dialog cannot open. These two
+RPCs remove a player from the session; the kick attack is unrelated
+([legactions](Equipment-and-Hotbar#equipped-items)).
+

@@ -308,8 +308,8 @@ RPCs with a decoded payload link to the page that describes them.
 | 296 | `FF AF` | RPCEntityJumped |
 | 297 | `FF B0` | RPCPlayerAcceptedFriendInvite |
 | 298 | `FF B1` | RPCPlayerUnfriended |
-| 299 | `FF B2` | RPCPlayerKicked |
-| 300 | `FF B3` | RPCPlayerKickConfirmed |
+| 299 | `FF B2` | [RPCPlayerKicked](Client-RPCs#300-playerkickconfirmed) |
+| 300 | `FF B3` | [RPCPlayerKickConfirmed](Client-RPCs#300-playerkickconfirmed) |
 | 301 | `FF B4` | RPCPlayerRankedUp |
 | 302 | `FF B5` | RPCDisplayPlayerJobRankUp |
 | 303 | `FF B6` | RPCAddPerk |
