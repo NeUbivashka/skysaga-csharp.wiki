@@ -68,8 +68,8 @@ RPCs with a decoded payload link to the page that describes them.
 | 56 | `BE` | RPCCraftingFailed |
 | 57 | `BF` | RPCDismantleFailed |
 | 58 | `C0` | RPCNewResourceEncountered |
-| 59 | `C1` | RPCInventoryItemDrop |
-| 60 | `C2` | RPCInventoryItemDestroy |
+| 59 | `C1` | [RPCInventoryItemDrop](Client-RPCs#59-inventoryitemdrop-and-60-inventoryitemdestroy) |
+| 60 | `C2` | [RPCInventoryItemDestroy](Client-RPCs#59-inventoryitemdrop-and-60-inventoryitemdestroy) |
 | 61 | `C3` | [RPCAssignCollectionResourcePickup](Resource-Pickups#rpcs) |
 | 62 | `C4` | [RPCFinalizeCollectionResourcePickup](Resource-Pickups#rpcs) |
 | 63 | `C5` | [RPCInventoryItemTransfer](Devices-and-Interaction#inventoryitemtransfer) |

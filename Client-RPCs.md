@@ -26,6 +26,8 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | 22 | `9C` | UISettingsSetControlSettings | 1 | 2 |
 | 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
+| 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
+| 60 | `C2` | InventoryItemDestroy | 48 or 73 | 7 or 11 |
 | 67 | `C9` | InventorySort | 36 | 6 |
 | 68 | `CA` | InventoryArrange | 40 + 8 per slot | varies |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
@@ -84,6 +86,24 @@ Stub `FUN_00997030`.
 
 Seen: `C9 00 00 06 A6 00` (mode 0) and `C9 00 00 06 A6 20` (mode 1), entity 1702.
 
+The client's comparator for the same sort (`FUN_00DD8960`, entries built by `FUN_00994170`) puts
+empty slots last, then swaps the two items when the flag is set, then by mode:
+
+| Mode | Order |
+|---:|---|
+| 0 | entry `+0xC` definition's `+0x20` ascending (none = 16, sorts last), then its name string (`+4`, `+0x24`) |
+| 1 | entry `+4` descending, then entry `+8` × `+4` descending, then mode 0 |
+| 2 | entry `+8` × `+4` descending, then mode 0 |
+| 3 | display name |
+
+Entry `+4` is `FUN_00BA79D0` plus 6 when `FUN_00BA8E80` holds. `FUN_00BA79D0` takes the resource
+value at `+0xCC` and raises it with a value that depends on the item kind. Entry `+8` is the item
+component's `+0x48`. The `+0x20` field has 16 values, as ObjectType does; the server uses
+ObjectType for it. ObjectType order (name table `0x01404B60`): Voxel, Generic, Generated, Tool,
+CraftingDevice, Currency, Clothing, Consumable, Furniture, PortalStone, MysteryBox, Key,
+SpawnCreature, LogicNetworkDevice, InteractableDevice, VoxelProp. RarityLevel order (`0x01404B2C`):
+Common, Uncommon, Rare, Epic, Legendary, Unknown.
+
 ### 68 InventoryArrange
 
 Stub `FUN_00995080`, list writer `FUN_00997F70`.
@@ -95,9 +115,22 @@ Stub `FUN_00995080`, list writer `FUN_00997F70`.
 | slots | 8 each | ranged max 0xF9 |
 
 The client builds the order with `FUN_00C3F1B0` and the comparator `FUN_00DD8960` (mode 3
-compares the item names). Seen with 35 backpack slots: the list is a permutation of slots 9 to
-43, and entry *i* is the slot whose item moves to slot 9 + *i*: equal items end up next to each
-other.
+compares the item names). The list holds the occupied backpack slots only, in the new order:
+entry *i* is the slot whose item moves to the *i*-th backpack slot (slot 9 + *i*). With 33 items
+and one of them moved to slot 42, the list was `2A 0A 0B ... 29`: the backpack is packed from
+slot 9 and the slots after the last item are empty.
+
+### 59 InventoryItemDrop and 60 InventoryItemDestroy
+
+Stubs `FUN_00857880` (drop) and `FUN_00995800` (destroy), same fields:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the inventory owner |
+| slot | 8 | ranged max 0xF9 (`FUN_008575B0`) |
+| quantity | 1+7 or 1+32 | bit clear: ranged max 0x40; bit set: full-width u32 (`FUN_00857520`) |
+
+Seen: drop `C1 00 00 06 A6 0D 01` (slot 13, 1), destroy `C2 00 00 06 A6 09 03` (slot 9, 3).
 
 ## Actions
 
