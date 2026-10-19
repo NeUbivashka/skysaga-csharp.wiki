@@ -16,18 +16,46 @@ The voxels a device occupies are the mesh's `VoxelOccupancy` in GeoData
 (`ExportedEntityInfos[entity].Mesh` → `ExportedMeshInfos[mesh].VoxelOccupancy`). Camp_Fire
 occupies X −1..0, Z −1..0; Chest_Generic_Major X −1..0.
 
-The server has to set two things or the device is wrong in the client:
+The server has to set three things or the device is wrong in the client:
 
 | What | Where | Without it |
 |---|---|---|
 | Materials | `clientpickupcomponent.inventoryitemspec`: the item's table index and materials, the same as the airship | the mesh is drawn purple (untextured) |
-| Collision | the entity's `clientvoxellinkcomponent.voxels` (from `Entities.json`, voxel type 39) written into the world and sent as [PartialChunkEditsSync](World-Edits) | no collision |
+| Collision | the device's linked voxels written into the world and sent as [PartialChunkEditsSync](World-Edits) | no collision |
+| Hitbox | the same voxels sent in `clientvoxellinkcomponent.voxels` | hits and digging pass through the device and break the block behind |
 
-The client does not read `clientvoxellinkcomponent` from the network: its sync reader is the base
-no-op (`FUN_0043AEF0`, slot 2 of vtable `0x0135318C`). Collision comes only from the voxels in
-the world. 410 device types have an empty `voxels` list in `Entities.json` but a `voxeltype`; for
-those the voxels are the mesh's `VoxelOccupancy` cells with that type. Without them Coffer_Tudor
-had no collision; with its two cells written the player can stand on it.
+Voxel type 39 is GeoData voxel `Entity` (`VoxelIndex` 39, shared data `Entity`: solid, not
+rendered, not diggable, `IsEntity`). 410 device types have an empty `voxels` list in
+`Entities.json` but a `voxeltype`; for those the voxels are the mesh's `VoxelOccupancy` cells with
+that type.
+
+### clientvoxellinkcomponent
+
+The client reads it from entity sync. SyncData vtable `0x0135310C`, reader `FUN_00CB9A10`.
+Bindings in order (`FUN_00B14C70`):
+
+| Binding | Parameter | Encoding |
+|---:|---|---|
+| 0 | voxels | count ranged max 200 (8 bits), at 200 a bit and a full-width u32 count (`FUN_00BB9AF0`); then per voxel X, Y, Z each ranged max 30 storing offset + 15 (5 bits, `FUN_00CB9430`), and the voxel type (8 bits) |
+| 1 | voxeltype | 8 bits |
+| 2 | canreplacevoxelsofentityid | u32 (`FUN_00BCCF00`) |
+| 3 | voxellinkparams | GeoData `VoxelLinkComponentData` reference (`FUN_00CB9520`) |
+| 4 | populatedfrommeshdata | 1 bit |
+
+When the list arrives the client maps each voxel (offset from the entity's voxel) to the entity
+(`FUN_00CB8210`); a hit on such a voxel targets the entity. Camp_Fire has its list in the client's
+own entity defaults, so it was hit even before the server sent the list; Christmas_Snowman and
+Coffer_Tudor (empty defaults) were not.
+
+## Destroying and picking up
+
+Hitting a device with a tool sends RunActionList with the device as target; the device takes
+damage like a creature. Devices have `clienthealthcomponent`; their health and armour come from
+the entity's `physicalproperties` (Camp_Fire 250 HP armour 10, Coffer_Tudor 175 HP armour 5,
+Christmas_Snowman 125 HP armour 1).
+
+Holding interact on a device sends ExecuteEntityAction with action `PickupAction` and the device
+as target. The emulator then removes the device and returns its item.
 
 ## Interacting
 
