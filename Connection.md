@@ -1,6 +1,6 @@
 # Connection
 
-RPCs 0 to 4 open and close a game session. Handlers are registered in
+RPCs 0 to 13 open and close a game session and carry the initial map sync. Handlers are registered in
 `ClientNet_RegisterRpcHandlers`: each `FUN_007Dxxxx(handler, 0, net)` call pairs a reader object
 with a handler.
 
@@ -11,6 +11,22 @@ with a handler.
 | 2 | `88` | ShutdownMessage | server to client |
 | 3 | `89` | ClientConnected | client to server |
 | 4 | `8A` | ClientReadyToSync | client to server |
+| 5 | `8B` | ClientReadyToPlay | client to server |
+| 6 | `8C` | ClientInitialSyncFinished | client to server |
+| 7 | `8D` | ClientEntitiesSyncFinished | server to client |
+| 8 | `8E` | MapDefinition | server to client |
+| 9 | `8F` | FrameTimeSyncCheck | unused in 36731 |
+| 10 | `90` | ResourceCheck | client to server |
+| 11 | `91` | SetConnectionTimeout | server to client |
+| 12 | `92` | BeginSync | server to client |
+| 13 | `93` | ChunkSync | server to client |
+
+## Handshake order
+
+As the server runs it: the client sends ClientConnected; the server answers with ServerInfo,
+MapDefinition and SetConnectionTimeout. The client sends ClientReadyToSync; the server sends
+BeginSync and the ChunkSyncs. The client sends ClientInitialSyncFinished; the server sends the
+EntityAdds and ClientEntitiesSyncFinished. The client sends ClientReadyToPlay.
 
 ## QuitGame (0)
 
@@ -23,7 +39,10 @@ Client to server (stub `RPC_QuitGame_Send`, `FUN_00717B40`), sent from two place
   frees the net client, unless a fatal network error has already occurred (app `+0x1045`).
 
 Server to client: reader `FUN_007FBCF0` (vtable `0x012C0254`), handler `RPC_QuitGame_Handler`
-(`FUN_007D26E0`), which only sets the byte at net `+0xE8` to 1.
+(`FUN_007D26E0`), which sets the byte at net `+0xE8` to 1. `ClientNet_Tick`
+then counts time at net `+0xEC`; once it reaches net `+0xF0` it sets the shutdown flag
+(`DAT_01440E98 + 0x70`, stat ShuttingDown). The app tick then sends QuitGame and frees the net
+client, so the server's QuitGame closes the game.
 
 ## SentErrorToClient (1)
 
@@ -94,3 +113,84 @@ GameState InitialSync"), after the Loading screen is shown.
 | text | | string at app `+0x1048` |
 
 In our sessions the packet is `8A 00`: the string is empty.
+
+## ClientReadyToPlay (5)
+
+Stub `FUN_0080FF20`, no payload. Sent by `FUN_0080FD70` on entering the ReadyToPlay game state
+("Entered GameState ReadyToPlay").
+
+## ClientInitialSyncFinished (6)
+
+Stub `FUN_0080D950`, no payload. The InitialSync game state's update (`FUN_0080D750`) sends it
+once net `+0x1C` bit 3 is set. `ClientNet_Tick` sets that bit when the map stage counter
+(`+0x1C8`, `FUN_00829970`) reaches 5; `FUN_00829450` advances the counter, among others from
+ChunkSync when the last expected chunk arrives.
+
+## ClientEntitiesSyncFinished (7)
+
+Reader `FUN_007EE6C0` (vtable `0x012C02D0`), no payload. Handler `FUN_007D12F0` sets net `+0x1C`
+bit 6 and selects the local player entity (net `+0x204`).
+
+## MapDefinition (8)
+
+Reader `FUN_007F7280` (vtable `0x012C02FC`), payload reader `FUN_007E9E80`, handler
+`FUN_007D0B00` (sets net `+0x1C` bit 7, logs the biome and other names).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| map spec | | `FUN_007E9810` |
+| text 1 | | string (`FUN_007EA530`) |
+| text 2 | | string |
+| UUID | 1+128 | optional (`FUN_007EA3B0`) |
+| CRC | 1+32 | optional (`FUN_007EA4B0`) |
+| game mode | 4 | ranged max 0x10 |
+| value | 32 | full-width u32 |
+
+The server names the two strings AdventureType and MapFileName, the UUID GroupLock and the CRC
+GameQueueCRC; the field layout of the map spec is the server's `MapSpec`, not re-checked here.
+
+## FrameTimeSyncCheck (9)
+
+No send stub and no handler registration in 36731.
+
+## ResourceCheck (10)
+
+Stub `FUN_008260D0`, sent by `FUN_00825710` only while its queues hold data. Not seen in our
+sessions.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| header length | 32 | full-width u32 (0x1C from the sender) |
+| header | 8 each | bytes |
+| count | 5 | ranged max 0x10; at 0x10 a bit, then a u32 when set (`FUN_00825BE0`) |
+| entries | | per entry: optional u64 (bit, 64 bits; `FUN_00826A20`), u32 length, bytes |
+
+## SetConnectionTimeout (11)
+
+Reader `FUN_007FE6C0` (vtable `0x012C0328`), field reader `FUN_007D75A0`: milliseconds, ranged
+max 30000 (15 bits). Handler `FUN_007D0EB0` passes it to `FUN_00C0C910`, which sets the RakNet
+timeout, or 120000 ms while a debugger is attached.
+
+## BeginSync (12)
+
+Reader `FUN_007EC550` (vtable `0x012C033C`), field reader `FUN_007D72F0`: number of chunks to
+expect, ranged max 0x1C00 (13 bits). `RPC_BeginSync_Handler` stores it at net `+0x18`, sets net
+`+0x1C` bit 2 and logs "Expecting %d chunks to be sent".
+
+## ChunkSync (13)
+
+Reader `FUN_007EE220` (vtable `0x012C0368`), handler `RPC_ChunkSync_Handler`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| chunk X | 6 | ranged max 32 (`FUN_007D6A30`) |
+| chunk Y | 3 | ranged max 7 |
+| chunk Z | 6 | ranged max 32 |
+| data 1 | 1+ | optional; u32 length then bytes (`FUN_007E7DB0`) |
+| data 2 | 1+ | optional; same |
+| adjacent | 1+7 | optional; ranged max 0x40 (`FUN_007D6DF0`); absent = 0x100 |
+
+While BeginSync's count is pending, each chunk decrements it, and the last one calls
+`FUN_00829450`. Data 1 and data 2 go to `Chunk_StoreArray` with index 0 and 1. When the adjacent
+value is present, its bits 0 to 5 mark neighbouring chunks to rebuild.
+
