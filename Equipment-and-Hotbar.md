@@ -96,6 +96,20 @@ slot again unequips both hands.
 The right mouse button uses the item in the right hand. With the pickaxe held, the client sends
 EntityPerformedAbility (77) and RunActionList (29, action list 1731) about every 0.35 s.
 
+### Two-handed items
+
+Resources with `IsTwoHanded` (resource `+0x10E`, 788 items in 36731, among them windows, doors
+and benches) take both hands. `FUN_00BFD680` equips such an item into LeftHand and RightHand
+together. The server has to mirror it:
+
+- equipping a two-handed item puts it in slots 0 and 1, in `equippeditemspecs` and in the
+  hotbar slot's two hands;
+- equipping a one-handed item into one hand clears the other hand if it holds a two-handed item;
+- unequipping a two-handed item clears both hands.
+
+With the item in the left hand only, it was drawn in one hand and only the left mouse button
+used it.
+
 ## Client settings
 
 `clientsettingscomponent` on the Player. Bindings vtable `0x013456C0`, reader `FUN_00C265A0`.

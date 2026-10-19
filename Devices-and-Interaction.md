@@ -23,6 +23,12 @@ The server has to set two things or the device is wrong in the client:
 | Materials | `clientpickupcomponent.inventoryitemspec`: the item's table index and materials, the same as the airship | the mesh is drawn purple (untextured) |
 | Collision | the entity's `clientvoxellinkcomponent.voxels` (from `Entities.json`, voxel type 39) written into the world and sent as [PartialChunkEditsSync](World-Edits) | no collision |
 
+The client does not read `clientvoxellinkcomponent` from the network: its sync reader is the base
+no-op (`FUN_0043AEF0`, slot 2 of vtable `0x0135318C`). Collision comes only from the voxels in
+the world. 410 device types have an empty `voxels` list in `Entities.json` but a `voxeltype`; for
+those the voxels are the mesh's `VoxelOccupancy` cells with that type. Without them Coffer_Tudor
+had no collision; with its two cells written the player can stand on it.
+
 ## Interacting
 
 Pressing interact on an entity sends [ExecuteEntityAction](RPC-Ordinals) (`D7`) with action
@@ -129,3 +135,12 @@ disappears until the window is reopened.
 The player's `maxinventoryslots` in `Entities.json` is 42 (6 × 7 cells). The emulator keeps the
 equipment in inventory positions 0–8 ([Equipment and Hotbar](Equipment-and-Hotbar)), so it sends
 51; with 45 the window had only 6 rows.
+
+## Inventory windows start at slot 9
+
+The client's inventory window shows `inventoryentitylist` from index 9, for chests as well as for
+the player: a chest with `maxinventoryslots` 55 shows 46 cells. Items at indices 0–8 of a chest
+are not shown. A reference chest filled from index 0 showed 23 of its 32 items, the first nine
+missing. The client's transfer RPCs number the first visible chest cell as slot 9.
+
+A server filling a chest, or looking for a free cell in one, starts at index 9.
