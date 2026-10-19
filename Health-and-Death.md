@@ -168,6 +168,32 @@ Wire id `AA`, reader `FUN_007F6960`, handler `FUN_007D4D00`.
 
 The EDITzDev code wrote the target before the source in both RPCs.
 
+## Knockback and stun
+
+The client applies knockback only to entities it simulates. `ApplyImpulse` (87, handler
+`FUN_007D17C0`) takes an entity, a vector in 1/64 units and a strength multiplied by 0.25, and adds
+the product to the entity's physics velocity (`FUN_00C6ABA0`). Creatures are moved by the server, so
+their knockback is computed there.
+
+The inputs in 36731 GeoData:
+
+- `PhysicalProperties` stats `KnockbackDistance`, `KnockbackStrength`, `KnockbackResistance` on
+  creatures, tools, armour and actions. `GlobalConstantsPhysicalProperties` sums them as
+  `CharPlusEquipment`, tools only during use. Actions carry values near 1 (`Action_Kick`:
+  distance 1.5, strength 2). The player has distance 4, strength 18, resistance 20; the chicken has
+  resistance 0.
+- `GlobalConstants.Combat.KnockbackFormula`: CurveFactor 1, MaxKnockbackStrength 100.
+- `EntityActions[].AttackAction`: `UseKnockbackOffset`, `KnockbackOffsetPitch` (Kick: 20),
+  `KnockbackOffsetYaw`, `KnockbackPitchWithActionDirection`.
+
+The client does not contain the server formula that combines them.
+
+Player falls in the server logs accelerate at 20 m/s² (per-frame velocity step at 60 Hz, and real
+time over a 49 m fall).
+
+Stun comes with CombatResult: `StunStrength` (6 bits, max 40) times 0.25 is applied by the handler
+(`FUN_007D2240`) when it reaches 1.0.
+
 ## Hanging over the void
 
 The character controller update (`FUN_00BF1970`) casts a ray 2.5 voxels down from the character every frame (`FUN_00C1A830` / `FUN_00C1AA70`, length at `0x0124E414`). If the ray hits nothing, the client treats the world below as not loaded and freezes the character. The freeze is not re-checked by the ray. It is lifted only by the controller's override paths, which in practice means player input. The same freeze happens wherever the player digs out the last voxel above empty space.

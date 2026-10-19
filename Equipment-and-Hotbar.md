@@ -8,7 +8,10 @@
 |---:|---|---|
 | 9 | autoequip | 1 bit |
 | 50 | equippeditemspecs | escaped count, escape 9 (4 bits), then one [item reference](Items#item-reference) per slot |
-| 102 | legactions | optional u32 |
+| 102 | legactions | CRC value: presence bit, full-width u32 |
+
+`legactions` is the equipped action bound to the kick key (Tab). The Player entity defines it as
+`kick`, the EquippedAction `Kick`. Sent empty, the key does nothing and the client sends nothing.
 
 ### Equipment slots
 

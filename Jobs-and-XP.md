@@ -1,6 +1,7 @@
 # Jobs and XP
 
-Alpha 10 (client 36731). The HUD XP bar, job ranks and the XP notification.
+Alpha 10 (client 36731). The HUD XP bar, job ranks, job challenges (quests) and the XP
+notification.
 
 ## The HUD XP bar shows the Unified job
 
@@ -37,6 +38,79 @@ Each entry (`FUN_00BBED30`, 0x30 bytes in memory):
 | NormalAvailableJobChallengeList | 4+ | ranged max 10 count (`FUN_007D71D0`), at 10 a bit and a u32; then per entry a presence bit and a u32 CRC |
 | MasterAvailableJobChallengeList | 4+ | same |
 | PrestigeRank | 32 | full-width u32 |
+
+## clientjobrankcomponent bindings
+
+| Binding | Sync | Parameter | Reader case |
+|---:|---:|---|---|
+| 0 | 90 | joblist | `FUN_00BBDFE0` |
+| 1 | 4 | activejobchallengelist | `FUN_00BBCDF0` |
+| 2 | 26 | completedjobchallengelist | `FUN_00BBC880` |
+| 4 | | normaljobchallengerefreshdata | `FUN_00BBEC70` |
+| 5 | | masterjobchallengerefreshdata | `FUN_00BBEC70` |
+| 13 | 138 | questsforentitylist | `FUN_00BBD590` |
+| 14 | 104 | locationspecificquestsready | 1 bit |
+
+### activejobchallengelist
+
+Count ranged max 0x400 (at 0x400 a bit and a u32). Each entry (`FUN_00BBE2E0`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| JobChallengeCRC | 1+32 | presence bit, full-width u32 |
+| Progress | 32 | full-width u32 |
+| CRCCollection | 1+ | optional; clear bit = absent |
+| ExpiryDeadlineTime | 64 | time (`FUN_00C71680`) |
+| ResetProgressDeadlineTime | 64 | time |
+| AutoReactivateTime | 64 | u64 |
+| FromEntity | 1+32 | presence bit, full-width u32 CRC |
+| RewardClaimed | 1 | bit |
+
+### completedjobchallengelist
+
+Count ranged max 0x4000, then a presence bit and a u32 CRC per entry, sorted by CRC.
+
+### questsforentitylist
+
+What the quest vendor's "Available Quests" window lists. Count ranged max 8. Each entry is the
+vendor entity id (u32) and a list of offers, count ranged max 10. Each offer: StaticJobChallengeCRC
+(presence bit, u32), an optional UUID (bit, then four u32), one bit.
+
+Quest vendors are NPCs with the parameter `questvendorcomponentdata` = `dailyfactionquests` and a
+`faction` (explorer, crafter, gladiator).
+
+## ActivateJobChallenge (171)
+
+Client to server, sent by the Accept button of the quest page (`FUN_0092F950`, stub
+`FUN_0092FC60`). Payload: two CRC values (presence bit and u32 each), the challenge and the entity
+it came from. The client waits for no reply: the vendor window and the quest log update from the
+synced lists.
+
+## The quest log is the todo list
+
+The quest log (`ui_questLog_v3`, builder `FUN_0092A040`) does not read `activejobchallengelist`. It
+lists `clienttodolistcomponent.todotasklist` (component handle at window `+0x2F40`, set by
+`FUN_00929A20`). With that list empty the quest log is empty, however many challenges are active.
+
+`todotasklist` (sync 159) is a list with count ranged max 64. Each task (`FUN_00CE6FB0`):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| ID | 8 | ranged max 255 |
+| Complete | 1 | bit |
+| CollectionTaskData | 1+ | optional; clear bit = absent |
+| JobChallengeTaskData | 1+33 | optional; then JobChallengeCRC as presence bit and u32 |
+| Timestamp | 64 | time (`FUN_00C71680`) |
+| IsSubTask | 1 | bit |
+
+A task with a non-zero timestamp is marked as tracked.
+
+### TodoListSetTaskTimestamp (264)
+
+Client to server, sent by the quest log tick box (stub `FUN_009D3080`): task ID (8 bits), then an
+optional timestamp (bit, 64 bits). Present when the task is ticked, absent when unticked. The other
+todo RPCs, also client to server, are TodoListTaskErase (261), TodoListTaskAdd (262) and
+TodoListTaskRemove (263).
 
 ## XPGained (91)
 
