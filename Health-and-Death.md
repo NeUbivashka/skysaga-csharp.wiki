@@ -129,6 +129,32 @@ entity and passes the hit to one of its components (vtable +0x54).
 | unknown | 32 | uint32 |
 | has extra | 1 | if set, a structure read by `FUN_007E8BA0` follows (`FUN_007E7E70`) |
 
+HitOccurred does not show damage numbers; CombatResult does.
+
+## CombatResult (48)
+
+Wire id `B6`, reader `FUN_007EE9C0`, handler `FUN_007D2240`. The payload is one combat result
+(reader `FUN_007E8BA0`, field names from `FUN_00804DC0`). The handler plays block effects and
+stun, then passes the result to the damage number widget (`FUN_00779750` → `FUN_00702CB0`,
+`DamageNumber.%02u`), which shows each entry of DamageValuesList over the victim.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| AttackerEntityID | 32 | uint32 |
+| AttackWeaponEntityID | 32 | uint32 |
+| AttackingItemSpec | varies | [InventoryItemRef](Items#item-reference) |
+| Position | 49 | X 17, Y 15, Z 17 bits (`FUN_007D66A0`) |
+| Direction | 24 | three values, each ranged max 0x80 storing value + 0x40 (`FUN_007D6590`) |
+| IsVoxel | 1 | when clear, the victim entity is used |
+| Victim | 32 + varies | uint32 entity, then the defending InventoryItemRef (`FUN_007E8FB0`) |
+| Voxel | 8 + 30 + 3 | 8-bit type, position ranged 0x400 / 0xE0 / 0x400 (`FUN_007D6C10`), face ranged max 7 (`FUN_007E90B0`) |
+| BlockResult | 3 | ranged max 4 |
+| StunStrength | 6 | ranged max 0x28 (`FUN_007D6290`) |
+| Flags | 3 | three bits |
+| DamageValuesList | 4 + 30 each | count ranged max 10 (at 10 a bit and a uint32); each entry two values ranged max 0x7FFF: the damage shown, then its type (`FUN_007E6F40`) |
+| AttackerConditionalPerkEffectList | 4+ | count ranged max 10; each a presence bit and a uint32 CRC (`FUN_007E64C0`) |
+| VictimConditionalPerkEffectList | 4+ | same |
+
 ## KillOccurred (36)
 
 Wire id `AA`, reader `FUN_007F6960`, handler `FUN_007D4D00`.
