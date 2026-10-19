@@ -136,6 +136,8 @@ HitOccurred does not show damage numbers; CombatResult does.
 Wire id `AC`, reader `FUN_007F5A60`, handler `FUN_007D4E50`. The handler needs net `+0x1C` bit 5,
 finds the entity in the second field and calls its HealthComponent's vtable `+0x58` with the
 amount as a float, the first field, the kind and the last u32.
+Heals show no number: the damage number widget (`FUN_00702CB0`, called only from `FUN_00779750`) is
+reached only from the CombatResult handler.
 
 | Field | Bits | Encoding |
 |---|---:|---|
