@@ -2,6 +2,7 @@
 
 **Protocol**
 - [Packet Format](Packet-Format)
+- [Connection](Connection)
 - [RPC Ordinals](RPC-Ordinals)
 - [Client RPCs](Client-RPCs)
 - [Entity Sync](Entity-Sync)

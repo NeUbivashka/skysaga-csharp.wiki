@@ -9,11 +9,11 @@ RPCs with a decoded payload link to the page that describes them.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
-| 0 | `86` | RPCQuitGame |
-| 1 | `87` | RPCSentErrorToClient |
-| 2 | `88` | RPCShutdownMessage |
-| 3 | `89` | RPCClientConnected |
-| 4 | `8A` | RPCClientReadyToSync |
+| 0 | `86` | [RPCQuitGame](Connection#quitgame-0) |
+| 1 | `87` | [RPCSentErrorToClient](Connection#senterrortoclient-1) |
+| 2 | `88` | [RPCShutdownMessage](Connection#shutdownmessage-2) |
+| 3 | `89` | [RPCClientConnected](Connection#clientconnected-3) |
+| 4 | `8A` | [RPCClientReadyToSync](Connection#clientreadytosync-4) |
 | 5 | `8B` | RPCClientReadyToPlay |
 | 6 | `8C` | RPCClientInitialSyncFinished |
 | 7 | `8D` | RPCClientEntitiesSyncFinished |
@@ -76,8 +76,8 @@ RPCs with a decoded payload link to the page that describes them.
 | 64 | `C6` | [RPCInventoryItemTransferToSlot](Devices-and-Interaction#inventoryitemtransfer) |
 | 65 | `C7` | RPCInventoryItemTransferAll |
 | 66 | `C8` | RPCInventoryCompact |
-| 67 | `C9` | RPCInventorySort |
-| 68 | `CA` | RPCInventoryArrange |
+| 67 | `C9` | [RPCInventorySort](Client-RPCs#67-inventorysort) |
+| 68 | `CA` | [RPCInventoryArrange](Client-RPCs#68-inventoryarrange) |
 | 69 | `CB` | [RPCInventoryItemSwap](Devices-and-Interaction#inventoryitemtransfer) |
 | 70 | `CC` | RPCStorageItemSell |
 | 71 | `CD` | RPCStorageItemBuy |

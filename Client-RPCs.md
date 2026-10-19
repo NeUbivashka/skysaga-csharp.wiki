@@ -26,6 +26,8 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | 22 | `9C` | UISettingsSetControlSettings | 1 | 2 |
 | 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
+| 67 | `C9` | InventorySort | 36 | 6 |
+| 68 | `CA` | InventoryArrange | 40 + 8 per slot | varies |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
 | 135 | `FF 0E` | JoinDestinationSelectionWorld | 32 | 6 |
 | 155 | `FF 22` | EntityMoved | 64 | 10 |
@@ -64,6 +66,38 @@ Stub `FUN_00956F70`.
 | fromUserCommand | 1 | |
 
 The server clears that slot of `equippeditemspecs`.
+
+## Inventory
+
+Both are sent by the backpack sort handler `FUN_00994170(mode, flag)`. Modes 0 to 2 send
+InventorySort; mode 3 sorts on the client and sends InventoryArrange.
+
+### 67 InventorySort
+
+Stub `FUN_00997030`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the inventory owner |
+| mode | 3 | ranged max 4 |
+| flag | 1 | bit |
+
+Seen: `C9 00 00 06 A6 00` (mode 0) and `C9 00 00 06 A6 20` (mode 1), entity 1702.
+
+### 68 InventoryArrange
+
+Stub `FUN_00995080`, list writer `FUN_00997F70`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the inventory owner |
+| count | 8 | ranged max 0xF0; at 0xF0 a bit, then a u32 when set |
+| slots | 8 each | ranged max 0xF9 |
+
+The client builds the order with `FUN_00C3F1B0` and the comparator `FUN_00DD8960` (mode 3
+compares the item names). Seen with 35 backpack slots: the list is a permutation of slots 9 to
+43, and entry *i* is the slot whose item moves to slot 9 + *i*: equal items end up next to each
+other.
 
 ## Actions
 
