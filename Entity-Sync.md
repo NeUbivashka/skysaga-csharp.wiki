@@ -310,3 +310,13 @@ Tables hang off `[0x01487BCC]`. A ranged index into a table of N entries takes
 | `0x1F2C` | items | 1810 | 11 |
 | `0x201C` | tribes | 36 | 6 |
 | `0x3E70` | material customisations | 266 | 9 |
+
+## clientcharacterstatecomponent
+
+Reader `FUN_00B4AF50`, bindings vtable `0x01334E6C`, name-to-binding lookup `FUN_00A9EBD0`.
+
+| Binding | Sync (Player) | Parameter | Encoding |
+|---:|---:|---|---|
+| 0 | 22 | characterstateid | ranged max 10 (`FUN_00CBBB00`), movement state of [SetPlayerState](Client-RPCs#51-setplayerstate) |
+| 1 | 20 | charactermentalstateid | ranged max 7 (`FUN_00B4AB00`), mental state of [SetPlayerMentalState](Client-RPCs#52-setplayermentalstate) |
+| 2 | 70 | hitbyresource | item table index (`FUN_007D8110`), then 1 bit |

@@ -30,6 +30,9 @@ Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RP
 | 34 | `A8` | SetCurrentEmote | 37 | 6 |
 | 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
+| 52 | `BA` | SetPlayerMentalState | 3 | 2 |
+| 54 | `BC` | QueueRecipeOnEntity | 88 + item references | varies |
+| 55 | `BD` | CollectCraftedItemInSlot | 38 | 6 |
 | 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
 | 60 | `C2` | InventoryItemDestroy | 48 or 73 | 7 or 11 |
 | 67 | `C9` | InventorySort | 36 | 6 |
@@ -365,8 +368,23 @@ Stub `FUN_00B25D10`, called from `FUN_00B24BB0` whenever the local character's s
 |---|---:|---|
 | state | 4 | ranged max 10 |
 
-Values seen: 0, 2, 3, 4, 5. The state names have not been found. When the state is 7, the
-client also sends PlayerDodged.
+The value is a movement state. Names from the client's table at `0x013F83B8`: 0 Idle,
+1 TurnLeft, 2 TurnRight, 3 Walk, 4 Run, 5 Sprint, 6 Swim, 7 Dodge, 8 Climb, 9 FreeFly. When the
+state is 7 (Dodge), the client also sends PlayerDodged. The server stores it in
+[clientcharacterstatecomponent](Entity-Sync#clientcharacterstatecomponent) `characterstateid`.
+
+### 52 SetPlayerMentalState
+
+Stub `FUN_00B25950`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| state | 3 | ranged max 7 |
+
+Mental states, from the client's table at `0x013F83E0`: 0 Normal, 1 Stun, 2 Dazed, 3 Sleep,
+4 Resting, 5 Immobilised, 6 Vulnerable. The client sends it while resting at a campfire (see
+[Devices and Interaction](Devices-and-Interaction)). The server stores it in [clientcharacterstatecomponent](Entity-Sync#clientcharacterstatecomponent)
+`charactermentalstateid`.
 
 ### 76 SetInputMovement
 
@@ -422,6 +440,35 @@ Stub `FUN_0080F1B0`, no payload. Sent by `FUN_0080E730` on entering the Gameplay
 
 Stub `FUN_00854700`, no payload. Sent only from the client test state ("Entered TestState
 World", `FUN_00854220`).
+
+## Crafting
+
+### 54 QueueRecipeOnEntity
+
+Stub `FUN_009531C0`, called from `FUN_00951E72`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the crafting device |
+| recipe | 13 | recipe variant index, ranged by the table at `+0x1EFC` (`FUN_009542F0`) |
+| unknown | 32 | full-width u32, the first field of the same structure as the recipe |
+| unknown | 8 | one byte |
+| input count | 3 | ranged max 6; at 6, a bit set when the count is not 6, then a u32 (`FUN_00954190`) |
+| inputs | varies | one [item reference](Items#item-reference) each (`FUN_0085A490`) |
+
+The table at `+0x1EFC` has 6748 entries in a running client: the 6747 GeoData `RecipeVariants`
+after a null entry 0, so the index is the variant's GeoData `Index` plus one.
+
+### 55 CollectCraftedItemInSlot
+
+Stub `FUN_00952D30`, called from `FUN_00951F50`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the crafting device |
+| slot | 4 | ranged max 12 (`FUN_007B8290`) |
+| flag | 1 | |
+| flag | 1 | |
 
 ## World
 
