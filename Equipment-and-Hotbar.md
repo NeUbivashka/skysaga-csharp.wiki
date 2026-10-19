@@ -124,7 +124,7 @@ server stores it and syncs it back. The server also saves these per player.
 | 0 | 74 | hotbarslotresources | see below |
 | 1 | 94 | lastactivatedslot | ranged max 5 (3 bits), `FUN_00C25D30` |
 | 2 | 33 | currentgameplaycamerastate | 2 bits, see below |
-| 3 | 116 | minimapsettings | not decoded |
+| 3 | 116 | minimapsettings | `FUN_00C26F60`: the fields of [RPC 20](Client-RPCs#20-uisettingssetminimapsettings) |
 | 4 | 161 | uisettings | the 8 bits of [RPC 21](Client-RPCs#21-uisettingssetuisettings), `FUN_00C27030` |
 | 5 | 27 | controlsettings | 1 bit (`+0xBE`) |
 

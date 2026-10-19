@@ -22,8 +22,12 @@ Server handlers live in `Servers/SkySaga.Game/Packets`, one class per RPC.
 | 17 | `97` | UISettingsSetGameplayCameraState | 2 | 2 |
 | 18 | `98` | UISettingsSetHotbarSlotItemSpec | 5 + item reference | varies |
 | 19 | `99` | UISettingsSelectHotbarSlot | 3 | 2 |
+| 20 | `9A` | UISettingsSetMiniMapSettings | 13 + 1 per toggle | varies |
 | 21 | `9B` | UISettingsSetUISettings | 8 | 2 |
 | 22 | `9C` | UISettingsSetControlSettings | 1 | 2 |
+| 23 | `9D` | SetEmoteBinding | 9 | 3 |
+| 30 | `A4` | EnteredGameplay | 0 | 1 |
+| 34 | `A8` | SetCurrentEmote | 37 | 6 |
 | 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
 | 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
@@ -274,6 +278,21 @@ Stub `FUN_009C30B0`.
 |---|---:|---|
 | slot | 3 | ranged max 5 |
 
+### 20 UISettingsSetMiniMapSettings
+
+Stub `FUN_009C4080`. The same fields as the `minimapsettings` sync (see
+[Client settings](Equipment-and-Hotbar#client-settings)):
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| first | 1 | bit (`+0x14` bit 0) |
+| second | 1 | bit (`+0x14` bit 1) |
+| toggle count | 5 | ranged max 0x19; at 0x19 a bit, then a u32 when set (`FUN_009C4C90`) |
+| toggles | 1 each | bit |
+| value | 6 | ranged max 0x20 (`FUN_009C2F80`) |
+
+Seen: `9A 00 00` (no toggles) and `9A 32 FF DF FF 80` (25 toggles).
+
 ### 21 UISettingsSetUISettings
 
 Stub `FUN_009C4420`, writer `FUN_009C4DE0`, JSON printer `FUN_009C4AF0`.
@@ -291,6 +310,42 @@ Seen on the wire: `9B 00` (all defaults) and `9B 08` (DisplayTimeMode = 1).
 ### 22 UISettingsSetControlSettings
 
 Stub `FUN_009C3460`. One bit; its meaning has not been identified.
+
+## Emotes
+
+`clientemotecomponent` on the Player, reader switch `FUN_00B47BB0`, writer `FUN_00B47DB0`.
+Emote values are ranged with max = the client's emote table count − 1 (`DAT_01487BCC + 0x1B60`),
+0 = none. The server sends GeoData `Emotes` index + 1, as for other GeoData tables.
+
+| Binding | Sync | Parameter | Encoding |
+|---:|---:|---|---|
+| 0 | 45 | emoteid | emote (`FUN_00B477F0`) |
+| 1 | 46 | emotetriggered | 8 bits |
+| 2 | 11 | availableemotes | count ranged max 0x100 with escape, then emotes (`FUN_00B480F0`) |
+| 3 | 122 | numberofemotescrollsused | ranged max 0x100 (`FUN_00B47760`) |
+| 4 | 91 | keyboundemotes | count ranged max 8 with escape, then emotes (`FUN_00B47E90`) |
+
+The entity default of `keyboundemotes` is thanks, yes, no, shrug, empty, cheer, dance, taunt.
+GeoData marks 13 of the 29 emotes `MakeAvailableToNewPlayers`.
+
+### 23 SetEmoteBinding
+
+Stub `FUN_007C2490`, sent by `FUN_007C1BB0` after it changes the local `keyboundemotes` entry.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 4 | ranged max 8 (`FUN_007C1F90`) |
+| emote | 5 | ranged emote (`FUN_007B8200`) |
+
+### 34 SetCurrentEmote
+
+Stub `FUN_007C2060`, sent by `FUN_007C18B0`. The client first sets its own `emoteid`; choosing
+the emote that is already playing sends 0.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the player |
+| emote | 5 | ranged emote |
 
 ## Player state and movement
 
@@ -358,6 +413,15 @@ Stub `FUN_00B25580`.
 ### 295 PerformJump
 
 Stub `FUN_00B23E30`. No payload.
+
+### 30 EnteredGameplay
+
+Stub `FUN_0080F1B0`, no payload. Sent by `FUN_0080E730` on entering the Gameplay game state.
+
+### 46 DebugRequestFinishTutorial
+
+Stub `FUN_00854700`, no payload. Sent only from the client test state ("Entered TestState
+World", `FUN_00854220`).
 
 ## World
 

@@ -5,6 +5,7 @@
 - [Connection](Connection)
 - [RPC Ordinals](RPC-Ordinals)
 - [Client RPCs](Client-RPCs)
+- [Server RPCs](Server-RPCs)
 - [Entity Sync](Entity-Sync)
 
 **Gameplay data**

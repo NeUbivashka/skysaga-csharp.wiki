@@ -131,6 +131,20 @@ entity and passes the hit to one of its components (vtable +0x54).
 
 HitOccurred does not show damage numbers; CombatResult does.
 
+## HealOccurred (38)
+
+Wire id `AC`, reader `FUN_007F5A60`, handler `FUN_007D4E50`. The handler needs net `+0x1C` bit 5,
+finds the entity in the second field and calls its HealthComponent's vtable `+0x58` with the
+amount as a float, the first field, the kind and the last u32.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| source entity | 32 | uint32 |
+| target entity | 32 | uint32 |
+| amount | 15 | ranged max 0x7FFF (`FUN_007D69B0`) |
+| kind | 4 | ranged max 9 |
+| unknown | 32 | uint32 |
+
 ## CombatResult (48)
 
 Wire id `B6`, reader `FUN_007EE9C0`, handler `FUN_007D2240`. The payload is one combat result
