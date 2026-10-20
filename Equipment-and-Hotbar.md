@@ -113,6 +113,13 @@ together. The server has to mirror it:
 With the item in the left hand only, it was drawn in one hand and only the left mouse button
 used it.
 
+### Moving an item between hands
+
+Dragging an item from one hand of a hotbar slot to the other sends
+UISettingsSetHotbarSlotItemSpec only for the new hand, then the unequip and equip requests; the
+old hand is not cleared. The emulator clears the other hand when it holds the same item instance
+(same item UUID); without that the slot showed the item in both hands. Tested in game.
+
 ## Client settings
 
 `clientsettingscomponent` on the Player. Bindings vtable `0x013456C0`, reader `FUN_00C265A0`.
