@@ -114,3 +114,31 @@ on [Client RPCs](Client-RPCs#77-entityperformedability). Readers of
 78, 79 and 80: `FUN_007F2A70`, `FUN_007FEDC0`, `FUN_007F0C60`.
 
 Not yet decoded: the field meanings of 78 to 80.
+
+## Projectiles
+
+Ranged abilities (`ActionProjectile`) run an AlwaysAction of category `LaunchProjectileAction`
+(for example `Launch_Rock`: `Projectile_NPC_Generic_Rock`, `MaxProjectileSpeed` 20,
+`GravityFactor` 1.15, inaccuracy 1 to 10 degrees). The projectile is its own entity with
+`clientprojectilecomponent` and `movingtransformcomponent`. The selection table decides when a
+creature throws: `Biped_Fighter` uses `HasMeleeAttacks` while `Condition_AiCanPathToTarget`
+holds and `HasRangedAttack` (projectiles) only when it does not.
+
+`clientprojectilecomponent` (reader `FUN_00CF1340`, SyncData vtable `0x0135621C`, name lookup
+`FUN_00B012E0`, registration `FUN_00AF4BC0`):
+
+| Binding | Parameter | Encoding |
+|---:|---|---|
+| 0 | gravity | ranged max 0x10000 (17 bits), `v * 32 + 0x8000` |
+| 1 | owningentityid | full-width u32 (`FUN_00BCCF00`) |
+| 2 | launcherentityid | full-width u32 |
+| 3 | projectilecomponentdata | index into `ProjectileComponentData`, `16 - lzcnt16(count - 1)` bits (`FUN_00CF1150`) |
+| 4 | homingprojectilemaxangle | ranged max 0x6400 (15 bits), `v * 32 + 0x3200` (`FUN_007D6510`) |
+
+`movingtransformcomponent` binding lookup `FUN_00C99E90`: Velocity 4, the rest from the transform
+lookup `FUN_00C9A270` (Position 0, YawDegrees 1, PitchDegrees 2, Scale 3). Velocity is a float
+Vector3 (default check `FUN_00C989E0`). Its reader is not found yet.
+
+RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
+the client calls the projectile's impact (virtual `+0x48`) there.
+
