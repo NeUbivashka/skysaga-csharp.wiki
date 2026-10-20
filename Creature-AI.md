@@ -25,6 +25,8 @@ chickens flee when hit.
 | Back off | Creatures whose movement trait has `BackOffAfterAttack` (bears, wolves, some bipeds) move away after a melee attack, turned by `MinAngleOffset` to `MaxAngleOffset` to a random side, until `NearRangeMin` or the next attack. `LookAtTarget` keeps them facing the target. |
 | Low health | Below `RunFromTargetHealthThreshold` × max health a creature with a target flees (chickens 0.9). |
 | Sleep | Without a target, a creature whose time slot's sleep trait `CanSleep` falls asleep after `MinTimeIdleToSleepInSeconds` to `Max…` and sleeps `MinTimeToSleepInSeconds` to `Max…` (mental state Sleep). The slot is `TimeSegmentDefault`, or a `TimeSegment` covering the time of day (`StartTime` 0.75 to `EndTime` 0.25 is night). It wakes on timeout, a player within `WakeFromSleepDistance`, a hit, or a sound within the `Sleep*Range`. Asleep it does not see. Tested: a zoo chicken slept 5 minutes. Creatures given a mental state by the map never sleep. |
+| Wander | Without a target, awake, a creature waits `MinTimeToIdleInSeconds` to `Max…` of its time slot's restlessness trait (`Default_Restlessness`, 3 to 16 s), then walks at `WalkSpeed` to a random point within `MaxDistanceFromSpawnPosition` of its spawn point. |
+| Home range | A creature with a target further than `HomeRange` from its spawn point drops the target and returns at its `ToTarget` speed until within `MaxDistanceFromSpawnPosition`. |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`, following the ground; a step higher than `JumpHeight` stops it. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
@@ -33,9 +35,14 @@ chickens flee when hit.
 Only bipeds (40 ability sets) have alert, lost and victory emotes. Tested with
 `Forest_Human_Fighter_0`: alert, two sword attacks, lost after the player ran away.
 
-Wandering is not implemented: the idle times are in `Default_Restlessness` (3 to 16 s), but
-walkabouts happen inside the spawner's flock zone (`CanWalkaboutInFlockZone`), which the
-emulator's maps do not have. Nothing in the data sends a creature back to its spawn point.
+In the game, creatures come from spawners (`TerrainSpawnerMax2` to `4`, `GenericFeatureSpawner`
+and others) whose GeoData `SpawnParams` hold `HomeRange` (20 for the terrain spawners) and
+`MaxDistanceFromSpawnPosition` (5). The emulator places creatures one by one from the map, so
+each map entity names its spawn params (`spawnParams`, default `GenericFeatureSpawner`) and the
+spawn point stands in for the spawner. Reading `MaxDistanceFromSpawnPosition` as the wander
+radius and `HomeRange` as the chase limit is the emulator's interpretation of the names; the
+original server code is not available. The flock zones (`CanWalkaboutInFlockZone` is false for
+`Default_Restlessness`) do not exist on emulator maps.
 
 Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: action `Reach` ×
 creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
@@ -44,7 +51,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, wandering, squads, dodging, `InstantResponseToHearingEventList`.
+Not implemented: the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, squads, dodging, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
