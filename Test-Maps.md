@@ -19,6 +19,9 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
   12; with `--all`, one of every enemy type (every entity type with a
   `clientenemyaicomponent`, one per name with its trailing `_N` removed) plus every
   `HUB_NPC_*`.
+- In the small set, `Forest_Chicken` stands two voxels from `Forest_Skitterling_Fighter_0`,
+  with six more chickens in a row towards the NPCs, one voxel apart, one per mental state from
+  Stun to Vulnerable. All creatures and NPCs of the small set face the spawn (yaw 180).
 - An airship on the ground behind the creature rows.
 
 With `--broken` the creatures stand in centred rows, one row per group: all `HUB_NPC_*`, then
@@ -37,4 +40,4 @@ places.
 | `mapSizeChunks` | size in 32-voxel chunks |
 | `biomeName`, `gameMode` | world settings |
 | `voxels` | `x`, `y`, `z`, `block` (voxel type), `meta` |
-| `entities` | `name` (entity type from `Entities.json`), `x`, `y`, `z` |
+| `entities` | `name` (entity type from `Entities.json`), `x`, `y`, `z`; optional `items` (container contents), `yaw` (degrees, 0 faces +z, 180 faces -z) and `mentalState` (Normal, Stun, Dazed, Sleep, Resting, Immobilised, Vulnerable) |

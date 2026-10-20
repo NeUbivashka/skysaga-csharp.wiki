@@ -325,6 +325,15 @@ Reader `FUN_00B4AF50`, bindings vtable `0x01334E6C`, name-to-binding lookup `FUN
 | 1 | 20 | charactermentalstateid | ranged max 7 (`FUN_00B4AB00`), mental state of [SetPlayerMentalState](Client-RPCs#52-setplayermentalstate) |
 | 2 | 70 | hitbyresource | item table index (`FUN_007D8110`), then 1 bit |
 
+Creatures carry the same sync data under the name `characterstatecomponent` with only
+characterstateid and charactermentalstateid. The client registers `CharacterStateComponent`
+with the same name-to-binding lookup (`FUN_00DF4A50`).
+
+`CharacterAnimationBehaviour` (event handler `FUN_0070CBF0`) turns state changes into anim
+graph events: event 0x2B (mental state) sends the hash of "To " + the state name, from the
+tables built in `FUN_0070C0C0`. In the test zoo, chickens show no change for any mental state,
+set at spawn or changed later with `!mental`.
+
 ## clientknowledgecomponent
 
 Reader `FUN_00C4FEC0`, bindings vtable `0x013465FC`. Binding 0 is `resourceknowledgelist`
