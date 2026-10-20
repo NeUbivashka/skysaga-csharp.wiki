@@ -178,9 +178,45 @@ Wire id `E1`. Reader object vtable `0x012C08FC` (registered by `FUN_007DE0B0`), 
 The client shows the gain on the XP bar. The server updates `joblist` itself; the client does not
 add the XP to it.
 
-The handler (`FUN_007D31A0`) posts a UI event; its only listener (`FUN_008CD060`, registered by
-`FUN_008CCCD0`) shows the "+N XP" number only when JobChallenge is not 0. XP without a job
-challenge (crafting) only moves the bar.
+The handler (`FUN_007D31A0`) needs Job to be non-zero and posts a UI event. Its only listener
+(`FUN_008CD060`, registered by `FUN_008CCCD0`) queues the gain only when JobChallenge is not 0.
+XP without a job challenge (crafting) only moves the bar.
+
+### XP popup
+
+The XP bar widget (`FUN_008CD090`) takes queued gains one at a time. A gain whose Job is not
+`Unified` (the handle at `0x014883F0`, set from the name by the initialiser at `0x0042B800`) stays
+at the head of the queue and is not shown. The text is the string `0x630D71A5`,
+"{xpmessage} +{xpgained} XP". `FUN_00C39CA0` classifies the challenge by its Job CRC (`+0x158`):
+
+| Challenge | xpmessage |
+|---|---|
+| Job empty (the `Grinder_*` challenges) | the challenge's `MeandrosInfo.Name` string, with `targetname` |
+| any other | string `0x35026DA7`, "Quest Completed!" |
+
+For a grinder the kind of the challenge's parameters (`+0x554`, virtual `+0x30`) picks the
+target name:
+
+| Kind | targetname |
+|---|---|
+| 0 (Kill and similar) | TargetCRC as a string key; otherwise the LandmarkEntityID entity's name; otherwise PlayerName |
+| 1 (Harvest and similar) | the ItemSpec item's name with its materials ("Brown Iron Chunks") |
+| other | none |
+
+Grinder strings in 36731: Harvest "Gathered {targetname}", Kill and KillAssist "Killed
+{targetname}", DiscoverLandmark "Discovered {targetname}", FindChest "Found Chest", LearnRecipe
+"Learned {targetname} Recipe", Repair "Repaired {targetname}", CompleteAdventure "Completed
+Adventure!". The string table also has "Crafted {targetname}" for
+`CHALLENGE_NAME_GRINDER_CRAFT`, but 36731 has no `Grinder_Craft` challenge, so crafting XP cannot
+show a text.
+
+Creature names are string keys: GeoData `Tags[].QuestString` (`CREATURETAG_WOLF` "Wolf",
+`CREATURE_NAME_FOREST_WOLF_LEADER` and so on). The emulator sends the QuestString of the first
+tag of the creature that has one as TargetCRC.
+
+In the extracted string tables (`Extracted/ResBank_0000/StringTables`) each text is listed
+next to the key of the following entry: the text for hash `H` is the entry before the one
+labelled `H`.
 
 ## Where XP comes from
 
@@ -188,4 +224,8 @@ In 36731 XP comes almost entirely from job challenges (`JobChallenges[].Awards.E
 1989 entries). The 21 `Grinder_*` challenges give XP on every occurrence
 (`GrinderAwards.Experience`), but in PvE only `Grinder_FindChest` (15) is non-zero; kills,
 harvesting and discovering landmarks give 0. `Resources[].XPForHarvesting` is 0 for all but two
-items.
+items (`Metal_Ore` and `Keystone_Fragment`, 1 each). `Jobs[].GrinderXPMultipliers` is 5, 4, 3,
+2, 1 for Crafter, Explorer and Unified. A screenshot of the original game shows "Gathered Brown
+Iron Chunks +4XP" at Unified rank 2; what selects the multiplier is not known
+([issue #3](https://github.com/v1k1ng31/skysaga-csharp/issues/3)). Until then the emulator gives
+1 XP for every gathered pickup (`Grinder_Harvest`) and every kill (`Grinder_Kill`).
