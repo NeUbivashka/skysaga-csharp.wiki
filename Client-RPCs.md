@@ -382,8 +382,8 @@ Stub `FUN_00B25950`.
 | state | 3 | ranged max 7 |
 
 Mental states, from the client's table at `0x013F83E0`: 0 Normal, 1 Stun, 2 Dazed, 3 Sleep,
-4 Resting, 5 Immobilised, 6 Vulnerable. The client sends it while resting at a campfire (see
-[Devices and Interaction](Devices-and-Interaction)). The server stores it in [clientcharacterstatecomponent](Entity-Sync#clientcharacterstatecomponent)
+4 Resting, 5 Immobilised, 6 Vulnerable. Resting at a campfire (see [Devices and Interaction](Devices-and-Interaction))
+sends 3 (Sleep), standing up sends 0 (Normal); tested in game. The server stores it in [clientcharacterstatecomponent](Entity-Sync#clientcharacterstatecomponent)
 `charactermentalstateid`.
 
 ### 76 SetInputMovement
