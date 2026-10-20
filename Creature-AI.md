@@ -5,9 +5,58 @@ players and attack. The server decides everything; the client only plays what it
 
 ## Status in the emulator
 
-Creatures stand still. They take damage, are knocked back, die, drop loot and respawn. They do
-not notice players, chase or attack. The old chicken wander and flee code in `AiManager` is
-inherited and never runs: it checks an `AiCapabilities` value that no creature has.
+Every creature with a `clientenemyaicomponent` runs a server-side brain, driven only by the data
+below (`Tools/maps/make_creature_ai.py` → `Data/CreatureAi.txt`). Tested in the zoo: the
+skitterling notices the player, runs to them and bites (125 damage on an unarmoured player);
+chickens flee when hit.
+
+| Step | What the server does |
+|---|---|
+| Notice | A player within `AggroCloseRangeDistance` inside `AggroCloseRangeAngle`, or within `AggroSeenDistance` inside `AggroSeenMinAngle`, angles centred on the creature's yaw. The reaction is the relationship description's `OnCloseRange` or `OnSight`. |
+| Hit | The `OnHit` reaction, and the target is kept for `HuntTimeAfterHitInSeconds`. |
+| Keep target | While inside `AggroSeenDistance` or the hunt time. |
+| Aggressive | Run at `RunSpeed` until within the melee ability's reach, then attack. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Scared | Run away from the target at `RunSpeed`. |
+| Friendly, Ignore | Nothing. |
+| Movement | Position and yaw on `smoothedtransformcomponent`, following the ground; a step higher than `JumpHeight` stops it. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
+| Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
+| Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature WeaponLevel + action WeaponLevelModifier − player armour. |
+
+Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: action `Reach` ×
+creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
+
+Relationship to a player: the table's row with `BlueprintName` `Player`, else its row with no
+blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
+FightOnSight-like (Aggressive on sight and close range).
+
+Not implemented: hearing, ability selection rules (the first `ActionMelee` ability is used),
+ranged attacks, near/far range zones, wandering, sleep and time slots, squads, dodging.
+Whether the creature animates from `inputmovement*` or from the position updates is not yet
+known.
+
+## Performers
+
+An entity's ActionComponent keeps its performers in a sorted map (keys at `+0x40`, values at
+`+0x54`, lookup `FUN_00B4CAB0`, insert `FUN_00B4C2F0`). The performer constructor
+`FUN_00C72C50` takes the key; RPC 77 names the performer by that key in the first optional u32 of
+the action context. Keys are `CalculateHash` of a name:
+
+| Created in | Name | Key |
+|---|---|---|
+| `FUN_00B4BB50` (ActionComponent setup) | `Default Performer` | `0x29485EFC` |
+| `FUN_00CEF9B0` | `Projectile Performer` | `0xC370169B` |
+| `FUN_00D19550` (equip location) | `%s Equip Location Performer` | LeftHand `0x159EA33C`, RightHand `0x61E66FB0`, Legs `0x3C15640D` |
+
+Location names come from the table at `0x0140C63C`: LeftHand, RightHand, Head, Torso, Legs,
+Arms, Special, Backpack. The player's sword and dagger swings use the hand performers, its kick
+the Legs one. Creatures use `Default Performer`.
+
+For a creature attack the server sends: entity = the creature, item = 0, performer = Default
+Performer, properties = CRC of the action's PhysicalProperties, position and direction of the
+creature towards its target, power 32, target flag 1 with zeros, action = CRC of the
+EquippedAction name, the bit 1, slot 0. The client plays the attack animation.
+
+The client ignores RPC 77 while the performer is still busy (`FUN_00C73780`).
 
 ## Data
 
@@ -46,9 +95,8 @@ All of them need net `+0x1C` bits 5 and 6 and look the entity up, then its Actio
 The server-to-client payload of 77 (reader `FUN_007F21E0`) has the same fields as the
 client's own [EntityPerformedAbility](Client-RPCs#77-entityperformedability): entity, a second
 u32 (the handler looks it up as an entity, `FUN_00C73080`), the action context
-(`FUN_007E80E0`), an optional u32 (the action), one bit and a value ranged max 8. Readers of
+(`FUN_007E80E0`), an optional u32 (the action), one bit and a value ranged max 8; field meanings
+on [Client RPCs](Client-RPCs#77-entityperformedability). Readers of
 78, 79 and 80: `FUN_007F2A70`, `FUN_007FEDC0`, `FUN_007F0C60`.
 
-Not yet decoded: the field meanings of 78 to 80, how the attack's hit reaches the player
-(damage is the server's: `GlobalConstantsCombat.CreatureVersusPlayerDamage`), and what the client
-needs to animate a creature walking.
+Not yet decoded: the field meanings of 78 to 80.

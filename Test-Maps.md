@@ -19,8 +19,11 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
   12; with `--all`, one of every enemy type (every entity type with a
   `clientenemyaicomponent`, one per name with its trailing `_N` removed) plus every
   `HUB_NPC_*`.
-- In the small set, `Forest_Chicken` stands two voxels from `Forest_Skitterling_Fighter_0`,
-  with six more chickens in a row towards the NPCs, one voxel apart, one per mental state from
+- The small set for 36731 is the four hub NPCs, `Forest_Chicken` and
+  `Forest_Skitterling_Fighter_0`, the only hostile creature. With [creature AI](Creature-AI) on,
+  the skitterling stands 20 voxels further from the spawn than the rest.
+- In the small set, `Forest_Chicken` stands two voxels from where the skitterling's column
+  starts, with six more chickens in a row towards the NPCs, one voxel apart, one per mental state from
   Stun to Vulnerable. All creatures and NPCs of the small set face the spawn (yaw 180).
 - An airship on the ground behind the creature rows.
 

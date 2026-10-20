@@ -225,10 +225,24 @@ Stub `FUN_00A77B10`. Sent about 150 ms before each RunActionList, for the same a
 |---|---:|---|
 | entity | 32 | full-width u32, the acting entity |
 | item | 32 | full-width u32, the inventory item used (seen: the pickaxe, stone, torch) |
-| action context | 281 | the same fields as RunActionList from the first optional u32 to the target normal |
-| unknown | 1 or 33 | optional u32, constant per item |
-| unknown | 1 | |
+| action context | 281 | `FUN_007E80E0`, see below |
+| action | 1 or 33 | optional u32: CRC32 of the EquippedAction name (e.g. `Sword_Basic_1`, `Dagger_Basic_2`) |
+| unknown | 1 | 1 in every capture |
 | unknown | 4 | ranged max 8; 0 in every capture |
+
+Action context, in stream order:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| performer | 1 or 33 | optional u32: the key of the ActionComponent performer that runs the action, see [Creature AI](Creature-AI#performers) |
+| properties | 1 or 33 | optional u32: CRC32 of the action's PhysicalProperties name (e.g. `Action_Dagger_Basic_2`) |
+| position | 49 | X 17, Y 15, Z 17 bits (`FUN_007D66A0`) |
+| direction | 24 | 3 × 8 bits, `v * 64 + 0x40` (`FUN_007D6590`) |
+| power | 6 | ranged max 0x20; the client uses value / 32; 32 in every capture |
+| target | 137 | flag bit, extents (11, 8, 11 bits), entity u32, position 49, direction 24 (`FUN_007E8220`) |
+
+All CRCs are the lower-cased CRC32 of `CalculateHash`. The layout was checked bit for bit on
+captured packets: the action CRC starts at bit 354 of the 392-bit message.
 
 The item field is how the server knows which hand acted: RunActionList itself does not say.
 With an item in each hand, the left mouse button uses the left-hand item and the right button
