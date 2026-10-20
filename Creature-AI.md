@@ -20,6 +20,11 @@ chickens flee when hit.
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
+| Hearing | Players make sensory events: footsteps from their `characterstateid` (Walk → WalkingFootsteps, Run → RunningFootsteps, Sprint → SprintingFootsteps, Swim), Attack (an action list with an attack), Dig, Build (block or device placed), Land. `GlobalConstants.SensoryEventLoudness` gives each event's loudness; the hearing trait gives the range per loudness (`Awake1QuietRange` 4, `Awake2NormalRange` 8, `Awake3LoudRange` 20 for the skitterling). An event in the `OnHearing` event list within range triggers the `OnHearing` reaction. |
+| Movement type | Chasing uses the movement trait's `ToAttack` type when an attack is ready and `ToTarget` otherwise (Walk, Run or Sprint speed; Run when the trait has no such state). |
+| Back off | Creatures whose movement trait has `BackOffAfterAttack` (bears, wolves, some bipeds) move away after a melee attack, turned by `MinAngleOffset` to `MaxAngleOffset` to a random side, until `NearRangeMin` or the next attack. `LookAtTarget` keeps them facing the target. |
+| Low health | Below `RunFromTargetHealthThreshold` × max health a creature with a target flees (chickens 0.9). |
+| Sleep | Without a target, a creature whose time slot's sleep trait `CanSleep` falls asleep after `MinTimeIdleToSleepInSeconds` to `Max…` and sleeps `MinTimeToSleepInSeconds` to `Max…` (mental state Sleep). The slot is `TimeSegmentDefault`, or a `TimeSegment` covering the time of day (`StartTime` 0.75 to `EndTime` 0.25 is night). It wakes on timeout, a player within `WakeFromSleepDistance`, a hit, or a sound within the `Sleep*Range`. Asleep it does not see. Tested: a zoo chicken slept 5 minutes. Creatures given a mental state by the map never sleep. |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`, following the ground; a step higher than `JumpHeight` stops it. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
@@ -39,7 +44,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: hearing, the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, wandering, sleep and time slots, squads, dodging.
+Not implemented: the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, wandering, squads, dodging, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
