@@ -28,7 +28,7 @@ chickens flee when hit.
 | Wander | Without a target, awake, a creature waits `MinTimeToIdleInSeconds` to `Max…` of its time slot's restlessness trait (`Default_Restlessness`, 3 to 16 s), then walks at `WalkSpeed` to a random point within `MaxDistanceFromSpawnPosition` of its spawn point. |
 | Home range | A creature with a target further than `HomeRange` from its spawn point drops the target and returns at its `ToTarget` speed until within `MaxDistanceFromSpawnPosition`. |
 | Friendly, Ignore | Nothing. |
-| Movement | Position and yaw on `smoothedtransformcomponent`, following the ground; a step higher than `JumpHeight` stops it. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
+| Movement | Position and yaw on `smoothedtransformcomponent`. The ground is the first solid voxel below the creature (searched from `JumpHeight` above it when stepping); a step higher than `JumpHeight` stops it. Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
 | Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature WeaponLevel + action WeaponLevelModifier − player armour. |
 
@@ -142,9 +142,35 @@ holds and `HasRangedAttack` (projectiles) only when it does not.
 | 3 | projectilecomponentdata | index into `ProjectileComponentData`, `16 - lzcnt16(count - 1)` bits (`FUN_00CF1150`) |
 | 4 | homingprojectilemaxangle | ranged max 0x6400 (15 bits), `v * 32 + 0x3200` (`FUN_007D6510`) |
 
-`movingtransformcomponent` binding lookup `FUN_00C99E90`: Velocity 4, the rest from the transform
-lookup `FUN_00C9A270` (Position 0, YawDegrees 1, PitchDegrees 2, Scale 3). Velocity is a float
-Vector3 (default check `FUN_00C989E0`). Its reader is not found yet.
+Encoding note: the ProjectileComponentData ref is written as table index + 1 in a range of
+count + 1 (0 is the null ref; `FUN_00CF0650` force-crashes with "Null GeoRef" on 0).
+
+`movingtransformcomponent` (constructor `FUN_00DDF8C0`, SyncData vtable `0x01374B8C`, reader
+`FUN_00DDFC40`, binding lookup `FUN_00C99E90`):
+
+| Binding | Parameter | Encoding |
+|---:|---|---|
+| 0 | position | the transform reader (`FUN_00BF88F0`): X 17, Y 15, Z 17 bits |
+| 4 | velocity | `FUN_00C4A1D0`: 3 × ranged 0xFFC0, `v * 32 + 0x7FE0` (as resource pickup velocities) |
+
+Indices 1 to 3 (YawDegrees, PitchDegrees, Scale) belong to the transform base
+(`FUN_00C9A270`); the projectile blueprints bind only position and velocity.
+
+### In the emulator
+
+When a creature uses an `ActionProjectile` ability (only when it cannot reach its target, see
+above), the server creates the projectile entity at the ability's hit time (charge time plus
+`BeginFactor` × active time): position = the creature plus the transform offsets
+(`OffsetX` sideways, `OffsetY`, `OffsetZ`), direction = towards the target turned by
+`OffsetYaw`/`OffsetPitch` and scattered by `MinInaccuracyAngle` to `MaxInaccuracyAngle`, speed
+`MaxProjectileSpeed`. The item name and materials (`Data/Materials.txt`) go into
+`inventoryitemcomponent` and `materialcompositioncomponent`; without materials the rock is drawn
+purple. `gravity` is sent as the `GravityFactor`. The server flies the projectile with
+`GravityFactor` × 20 m/s²; it hits a player inside a 1 × 2 × 1 box above the player's position
+(aimed at its middle) or a solid voxel, then sends ProjectileImpacted and EntityRemoved. Damage
+uses `CreatureVersusPlayerDamage` with the impact PhysicalProperties' `WeaponLevelModifier`.
+Lifetime from `ProjectileComponentData.Lifetime`. The box, the aim height and the gravity
+meaning are the emulator's assumptions. Tested: the bandit throws rocks that hit for 125.
 
 RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
 the client calls the projectile's impact (virtual `+0x48`) there.
