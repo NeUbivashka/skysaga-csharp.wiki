@@ -170,7 +170,7 @@ purple. `gravity` is sent as the `GravityFactor`. The server flies the projectil
 (aimed at its middle) or a solid voxel, then sends ProjectileImpacted and EntityRemoved. Damage
 uses `CreatureVersusPlayerDamage` with the impact PhysicalProperties' `WeaponLevelModifier`.
 Lifetime from `ProjectileComponentData.Lifetime`. The box, the aim height and the gravity
-meaning are the emulator's assumptions. Tested: the bandit throws rocks that hit for 125.
+meaning are the emulator's assumptions. Tested: the bandit throws stone-coloured rocks that hit for 125.
 
 RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
 the client calls the projectile's impact (virtual `+0x48`) there.
