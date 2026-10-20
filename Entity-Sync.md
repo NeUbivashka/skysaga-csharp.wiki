@@ -131,9 +131,26 @@ weapons 1, others 0.76 to 2).
 The emulator adds action × player × held item for every hit on a creature (an empty hand counts
 as 1, an item without a value as 0), and after 7 seconds without a hit takes 7 points a second
 off, synced once a second. `Tools/maps/make_charge_bar.py` writes the values to
-`Data/ChargeBar.txt`. Filling and draining were tested in game with sword hits. Where
-DecreaseMultiplier applies and how a power attack consumes the bar (`ConsumeChargeBarAction`)
-is not known yet.
+`Data/ChargeBar.txt`. Filling and draining were tested in game with sword hits.
+
+#### Power attack
+
+With a full bar, holding the attack button starts the weapon's `Power` combo (`SwordCombo`:
+`Sword_Super_1`, then `Sword_Super_2` and `Sword_Super_3`). The client decides this itself:
+`FUN_00DCD1F0` checks the combo prerequisites, and for `ChargeBar` with `IsFull` compares the
+bar's smoothed value (`FUN_00CEECB0`) with the `ChargeBar` stat (`FUN_00CEEE00`, stat 0x28). The
+prerequisite tests are ActionIndex 0, ActionType 1, NoAction 2, ChargeBar 3 (table
+`0x01408DBC`). The client then sends EntityStartedSequentialCombo (78) and RunActionList for each
+hit.
+
+`Sword_Super_1` (and `Dagger_Super`, `Mace_Super`, `Spear_Super`, `TwoHanded_Super`) runs the
+`ConsumeChargeBar` always-action (ConsumeAll) when its active window is entered; the emulator
+empties the bar when the client runs one of these action lists. The super actions' physical
+properties carry a `WeaponLevelModifier` (sword 6, 6, 12; dagger 10; mace 12; spear 14;
+two-handed 12); the emulator adds it to the weapon level for the damage lookup (sword level 0:
+142 basic, 231 for Super 1 and 2, 324 for Super 3). Both tested in game. Not handled yet:
+`SuperAttack_Stun` (perk `Perk_Vulnerable_Shield` for 1 second on the target), and where
+DecreaseMultiplier applies (the game's hint says getting hit lowers the bar).
 
 ## Character customisation: clientcharactercustomisationcomponent
 
