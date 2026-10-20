@@ -199,8 +199,8 @@ target name:
 
 | Kind | targetname |
 |---|---|
-| 0 (Kill and similar) | TargetCRC as a string key; otherwise the LandmarkEntityID entity's name; otherwise PlayerName |
-| 1 (Harvest and similar) | the ItemSpec item's name with its materials ("Brown Iron Chunks") |
+| 0 (Kill and similar) | PlayerName; otherwise the LandmarkEntityID entity's name; otherwise the entity blueprint whose name CRC is TargetCRC (`FUN_00BE36B0`, name through `FUN_00788E10`) |
+| 1 (Harvest and similar) | the ItemSpec item's name with its materials ("Brown Iron Chunks"); without ItemSpec, the item whose name CRC is TargetCRC |
 | other | none |
 
 Grinder strings in 36731: Harvest "Gathered {targetname}", Kill and KillAssist "Killed
@@ -210,9 +210,8 @@ Adventure!". The string table also has "Crafted {targetname}" for
 `CHALLENGE_NAME_GRINDER_CRAFT`, but 36731 has no `Grinder_Craft` challenge, so crafting XP cannot
 show a text.
 
-Creature names are string keys: GeoData `Tags[].QuestString` (`CREATURETAG_WOLF` "Wolf",
-`CREATURE_NAME_FOREST_WOLF_LEADER` and so on). The emulator sends the QuestString of the first
-tag of the creature that has one as TargetCRC.
+For a kill the emulator sends the CRC of the creature's entity name (`Forest_Chicken`) as
+TargetCRC; the client shows "Killed Chicken". Tested in game.
 
 In the extracted string tables (`Extracted/ResBank_0000/StringTables`) each text is listed
 next to the key of the following entry: the text for hash `H` is the entry before the one
