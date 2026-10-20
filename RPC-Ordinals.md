@@ -352,3 +352,109 @@ the 36731 client: only their names are left in the table.
 | 338 | `FF D9` | RPCBuyIslandPromotions |
 | 339 | `FF DA` | RPCJoinBuildCompetition |
 | 340 | `FF DB` | RPCRequestBuildVolume |
+
+## Client handlers
+
+`ClientNet_RegisterRpcHandlers` (`FUN_007CF5A0`) registers the handlers for the RPCs the client
+receives. Each register function allocates the RPC's reader object and stores it under the
+ordinal; the reader's second virtual function decodes the payload and calls the handler. An
+ordinal missing here has no handler in 36731: the client ignores it when the server sends it.
+
+| Ordinal | RPC | Handler | Registered by |
+|---:|---|---|---|
+| 0 | RPCQuitGame | `FUN_007D26E0` | `FUN_007DC910` |
+| 1 | RPCSentErrorToClient | `FUN_007D26F0` | `FUN_007DD0F0` |
+| 2 | RPCShutdownMessage | `FUN_007D29A0` | `FUN_007DDA90` |
+| 7 | RPCClientEntitiesSyncFinished | `FUN_007D12F0` | `FUN_007D9AB0` |
+| 8 | RPCMapDefinition | `FUN_007D0B00` | `FUN_007DB870` |
+| 11 | RPCSetConnectionTimeout | `FUN_007D0EB0` | `FUN_007DD390` |
+| 12 | RPCBeginSync | `FUN_007D0ED0` | `FUN_007D93B0` |
+| 13 | RPCChunkSync | `FUN_007D0F00` | `FUN_007D99D0` |
+| 14 | RPCPartialChunkEditsSync | `FUN_007D1060` | `FUN_007DBDB0` |
+| 24 | RPCSetReportUrl | `FUN_007D4670` | `FUN_007DD710` |
+| 25 | RPCSetEndGameList | `FUN_007D41F0` | `FUN_007DD470` |
+| 26 | RPCSetMapRotationList | `FUN_007D4250` | `FUN_007DD630` |
+| 27 | RPCSetUGCIslandListForFTUE | `FUN_007D4310` | `FUN_007DD8D0` |
+| 28 | RPCSetSystemCharacterMap | `FUN_007D43B0` | `FUN_007DD7F0` |
+| 32 | RPCUpdateVoxelDamage | `FUN_007D3310` | `FUN_007DDFD0` |
+| 33 | RPCRemoveVoxelDamage | `FUN_007D33F0` | `FUN_007DCC90` |
+| 36 | RPCKillOccurred | `FUN_007D4D00` | `FUN_007DB6B0` |
+| 37 | RPCHitOccurred | `FUN_007D4DC0` | `FUN_007DB4F0` |
+| 38 | RPCHealOccurred | `FUN_007D4E50` | `FUN_007DB410` |
+| 41 | RPCPlayerJoined | `FUN_007D4ED0` | `FUN_007DC130` |
+| 42 | RPCPlayerLeft | `FUN_007D4EE0` | `FUN_007DC3D0` |
+| 43 | RPCPlayerJoinedPvP | `FUN_007D4EF0` | `FUN_007DC210` |
+| 44 | RPCAlterActivePhaseByFactor | `FUN_007D49A0` | `FUN_007D9030` |
+| 48 | RPCCombatResult | `FUN_007D2240` | `FUN_007D9B90` |
+| 49 | RPCStopCharge | `FUN_007D2500` | `FUN_007DDB70` |
+| 50 | RPCEventEffect | `FUN_007D1970` | `FUN_007DAB50` |
+| 56 | RPCCraftingFailed | `FUN_007D2FF0` | `FUN_007D9E30` |
+| 57 | RPCDismantleFailed | `FUN_007D3050` | `FUN_007DA0D0` |
+| 58 | RPCNewResourceEncountered | `FUN_007D30B0` | `FUN_007DBCD0` |
+| 72 | RPCTimeSync | `FUN_007D2B00` | `FUN_007DDE10` |
+| 73 | RPCServerInfo | `FUN_007D2B30` | `FUN_007DD1D0` |
+| 74 | RPCEntityEvent | `FUN_007D13D0` | `FUN_007DA610` |
+| 75 | RPCAoETriggered | `FUN_007D2710` | `FUN_007D91F0` |
+| 77 | RPCEntityPerformedAbility | `FUN_007D1430` | `FUN_007DA7D0` |
+| 78 | RPCEntityStartedSequentialCombo | `FUN_007D1730` | `FUN_007DA990` |
+| 79 | RPCSetEntityActionState | `FUN_007D1610` | `FUN_007DD550` |
+| 80 | RPCEntityActionRecovery | `FUN_007D16A0` | `FUN_007DA370` |
+| 82 | RPCSendBroadcastMessage | `FUN_007D29D0` | `FUN_007DD010` |
+| 83 | RPCCraftingNotification | `FUN_007D2E50` | `FUN_007D9F10` |
+| 84 | RPCCraftedItem | `FUN_007D2F80` | `FUN_007D9D50` |
+| 85 | RPCGetUserToken | `FUN_007D2D70` | `FUN_007DB090` |
+| 87 | RPCApplyImpulse | `FUN_007D17C0` | `FUN_007D92D0` |
+| 88 | RPCTemperaturePing | `FUN_007D1DD0` | `FUN_007DDD30` |
+| 89 | RPCCoreTemperatureAdjustment | `FUN_007D1E50` | `FUN_007D9C70` |
+| 91 | RPCXPGained | `FUN_007D31A0` | `FUN_007DE0B0` |
+| 95 | RPCPvPPlayerChangedTeam | `FUN_007D4AE0` | `FUN_007DC830` |
+| 100 | RPCEndRace | `FUN_007D34A0` | `FUN_007DA290` |
+| 101 | RPCPlacedVoxel | `FUN_007D5780` | `FUN_007DBF70` |
+| 103 | RPCDailyRewardSentToMailbox | `FUN_007D3680` | `FUN_007D9FF0` |
+| 104 | RPCShopItemsSentToMailbox | `FUN_007D36C0` | `FUN_007DD9B0` |
+| 106 | RPCLocomotionMovementTypeChanged | `FUN_007D2670` | `FUN_007DB790` |
+| 107 | RPCPlayFullScreenVideo | `FUN_007D5C40` | `FUN_007DC050` |
+| 111 | RPCActionShowDialog | `FUN_007D2960` | `FUN_007D8D90` |
+| 118 | RPCBlueprintSubmissionNotification | `FUN_007D3710` | `FUN_007D9810` |
+| 125 | RPCBlueprintShopPurchaseFailed | `FUN_007D3750` | `FUN_007D9650` |
+| 127 | RPCBlueprintRevokeResult | `FUN_007D3950` | `FUN_007D9490` |
+| 129 | RPCBlueprintSourceDataRequested | `FUN_007D3B10` | `FUN_007D9730` |
+| 131 | RPCBlueprintSaleClaimResult | `FUN_007D3C80` | `FUN_007D9570` |
+| 140 | RPCTransferToServer | `FUN_007D2E20` | `FUN_007DDEF0` |
+| 143 | RPCNewMailRecieved | `FUN_007D2A40` | `FUN_007DBBF0` |
+| 148 | RPCRemoteMailSynced | `FUN_007D2AA0` | `FUN_007DCAD0` |
+| 153 | RPCEntityAdd | `FUN_007D4BD0` | `FUN_007DA450` |
+| 154 | RPCEntitySync | `FUN_007D4C80` | `FUN_007DAA70` |
+| 156 | RPCEntityRemoved | `FUN_007D4CC0` | `FUN_007DA8B0` |
+| 158 | RPCSetClientLocalPlayerEntity | `FUN_007D10A0` | `FUN_007DD2B0` |
+| 159 | RPCPlayerSpawned | `FUN_007D5200` | `FUN_007DC590` |
+| 163 | RPCCharacterCreationResponse | `FUN_007D3140` | `FUN_007D98F0` |
+| 166 | RPCMysteryBoxPrizesDetermined | `FUN_007D3DF0` | `FUN_007DBA30` |
+| 168 | RPCMysteryBoxOpenedNotification | `FUN_007D3EA0` | `FUN_007DB950` |
+| 169 | RPCSealedDoorOpenedNotification | `FUN_007D4720` | `FUN_007DCF30` |
+| 234 | RPCRunMeandrosActions | `FUN_007D2910` | `FUN_007DCE50` |
+| 255 | RPCForcePhotoCapture | `FUN_007D4120` | `FUN_007DAED0` |
+| 256 | RPCRefreshPhotoMetadata | `FUN_007D4180` | `FUN_007DC9F0` |
+| 267 | RPCPhotoValidated | `FUN_007D3100` | `FUN_007DBE90` |
+| 272 | RPCAnimationSequenceStarting | `FUN_007D5BD0` | `FUN_007D9110` |
+| 281 | RPCEntityDodged | `FUN_007D3230` | `FUN_007DA530` |
+| 282 | RPCNarrativeDidNotComplete | `FUN_007D32C0` | `FUN_007DBB10` |
+| 286 | RPCProjectileImpacted | `FUN_007D25B0` | `FUN_007DC670` |
+| 290 | RPCAiStateAudioEvent | `FUN_007D3440` | `FUN_007D8F50` |
+| 293 | RPCExtraHomeIslandCreated | `FUN_007D1F90` | `FUN_007DADF0` |
+| 294 | RPCExtraBlueprintStudioCreated | `FUN_007D2050` | `FUN_007DAC30` |
+| 296 | RPCEntityJumped | `FUN_007D1EC0` | `FUN_007DA6F0` |
+| 299 | RPCPlayerKicked | `FUN_007D3530` | `FUN_007DC2F0` |
+| 301 | RPCPlayerRankedUp | `FUN_007D5490` | `FUN_007DC4B0` |
+| 302 | RPCDisplayPlayerJobRankUp | `FUN_007D5510` | `FUN_007DA1B0` |
+| 307 | RPCReportPublishWorldError | `FUN_007D4B60` | `FUN_007DCD70` |
+| 313 | RPCGuildOperationResult | `FUN_007D44C0` | `FUN_007DB330` |
+| 314 | RPCGuildNotification | `FUN_007D4610` | `FUN_007DB250` |
+| 316 | RPCExtraGuildIslandCreated | `FUN_007D2110` | `FUN_007DAD10` |
+| 323 | RPCGroupNotification | `FUN_007D43E0` | `FUN_007DB170` |
+| 324 | RPCInstanceOpenForMatchmakingNewPlayersState | `FUN_007D2D50` | `FUN_007DB5D0` |
+| 328 | RPCGameQueueInviteFailed | `FUN_007D47B0` | `FUN_007DAFB0` |
+| 330 | RPCAddLogicNetworkConnection | `FUN_007D5860` | `FUN_007D8E70` |
+| 331 | RPCRemoveLogicNetworkConnection | `FUN_007D5910` | `FUN_007DCBB0` |
+| 333 | RPCSyncLogicNetwork | `FUN_007D59C0` | `FUN_007DDC50` |
+| 337 | RPCPromotionAddedToIsland | `FUN_007D5A50` | `FUN_007DC750` |

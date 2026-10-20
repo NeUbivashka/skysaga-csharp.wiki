@@ -20,7 +20,7 @@ and client addresses are kept here.
 | Movement, digging, block placement, world edits saved | Working, with the client's mining rules |
 | Inventory, hotbar, equipment, chests | Working: stacking, drop, destroy, sort, arrange |
 | Health, fall damage, regeneration, death, respawn | Working |
-| Combat | Player attacks with damage numbers and knockback; creatures die and drop loot. Creatures do not attack yet |
+| Combat | Player attacks with damage numbers and knockback, charge bar and power attacks; creatures die and drop loot. Creatures do not attack yet |
 | Resource pickups | Dug voxels and creature loot drop as pickups |
 | Placeable devices | Campfire, chests and the other `Create_*` items: placed, used, picked up, destroyed |
 | Jobs and quests | Job ranks and XP; job challenges taken from vendors, tracked, handed in, discarded and rewarded; daily refresh |
@@ -54,6 +54,7 @@ and client addresses are kept here.
 - [Crafting](Crafting): recipe book, crafting queue, collecting, crafting XP
 - [Jobs and XP](Jobs-and-XP): job ranks, XP, job challenges
 - [Health and Death](Health-and-Death): health, damage, heals, combat results, respawn
+- [Creature AI](Creature-AI): creature AI data and the RPCs for creature actions
 - [Chat](Chat): IRC login, permissions, chat commands
 - [Test Maps](Test-Maps): loading a map, the test zoo
 
