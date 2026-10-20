@@ -15,12 +15,22 @@ chickens flee when hit.
 | Notice | A player within `AggroCloseRangeDistance` inside `AggroCloseRangeAngle`, or within `AggroSeenDistance` inside `AggroSeenMinAngle`, angles centred on the creature's yaw. The reaction is the relationship description's `OnCloseRange` or `OnSight`. |
 | Hit | The `OnHit` reaction, and the target is kept for `HuntTimeAfterHitInSeconds`. |
 | Keep target | While inside `AggroSeenDistance` or the hunt time. |
-| Aggressive | Run at `RunSpeed` until within the melee ability's reach, then attack. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Alert | On noticing a player as Aggressive, an ability tagged `EmoteAlert` plays first, for the `AIAnimStates` `AlertTime` of the capability's `AnimState`. |
+| Aggressive | Run at `RunSpeed` until an `ActionMelee` ability's reach covers the target, then use one of those at random (rule `Condition_AiHasMeleeActionInRange` of `HasMeleeAttacks`). Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
+| Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`, following the ground; a step higher than `JumpHeight` stops it. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
 | Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature WeaponLevel + action WeaponLevelModifier − player armour. |
+
+Only bipeds (40 ability sets) have alert, lost and victory emotes. Tested with
+`Forest_Human_Fighter_0`: alert, two sword attacks, lost after the player ran away.
+
+Wandering is not implemented: the idle times are in `Default_Restlessness` (3 to 16 s), but
+walkabouts happen inside the spawner's flock zone (`CanWalkaboutInFlockZone`), which the
+emulator's maps do not have. Nothing in the data sends a creature back to its spawn point.
 
 Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: action `Reach` ×
 creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
@@ -29,8 +39,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: hearing, ability selection rules (the first `ActionMelee` ability is used),
-ranged attacks, near/far range zones, wandering, sleep and time slots, squads, dodging.
+Not implemented: hearing, the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, wandering, sleep and time slots, squads, dodging.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
