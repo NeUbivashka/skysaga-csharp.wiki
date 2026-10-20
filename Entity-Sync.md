@@ -111,10 +111,29 @@ The player's energy bar. Reader `FUN_00CEF010` (bindings vtable `0x01355720`).
 | 31 | 0 | currentcharge | value ranged max 40000 (16 bits, `FUN_00BF60A0`); then 1 bit; if set, a second value ranged max 40000 (`FUN_00BF63F0`) |
 | | 1 | currentlockindex | ranged max 3 (2 bits, `FUN_007D6F90`) |
 
-This is the power bar ("Fill it to unleash a deadly power attack"): it starts empty and fills
-while hitting enemies, so the server sends 0. A value of 40000 draws the bar far past the edge
-of the screen. The `Creature_Player` physical properties give `ChargeBar` 70 and
-`ChargeBarRecoveryRate` -7.
+This is the power bar ("Fill it to unleash a deadly power attack"). currentcharge counts
+eighths of a point: the player's `ChargeBar` stat is 70 and the bar is full at 560 (tested in
+game; 40000 draws it far past the edge of the screen).
+
+| Data | Value |
+|---|---|
+| `Creature_Player` `ChargeBar` | 70, the bar's size |
+| `Creature_Player` `ChargeBarBoost` | 1 |
+| `Creature_Player` `ChargeBarRecoveryRate` | -7 per second |
+| `GlobalConstants.ChargeBar` | PauseTime 7, DecreaseMultiplier 2, LockPoints 0 |
+| `ChargeBarBoost` calculation | ActionTimesCharTimesEquipment |
+
+The action's value comes from the physical properties of its `EquippedActions` entry
+(`Action_Generic_Basic_1`, `Action_Sword_Basic_2` and the other basic attacks 10, quick lunges
+12, `Action_Shield_Block` 2); the equipment value from the item's physical properties (most
+weapons 1, others 0.76 to 2).
+
+The emulator adds action × player × held item for every hit on a creature (an empty hand counts
+as 1, an item without a value as 0), and after 7 seconds without a hit takes 7 points a second
+off, synced once a second. `Tools/maps/make_charge_bar.py` writes the values to
+`Data/ChargeBar.txt`. Filling and draining were tested in game with sword hits. Where
+DecreaseMultiplier applies and how a power attack consumes the bar (`ConsumeChargeBarAction`)
+is not known yet.
 
 ## Character customisation: clientcharactercustomisationcomponent
 
