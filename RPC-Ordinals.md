@@ -297,7 +297,7 @@ the 36731 client: only their names are left in the table.
 | 283 | `FF A2` | RPCShopPurchaseWithCurrency |
 | 284 | `FF A3` | RPCShopPurchaseWithInventoryItem |
 | 285 | `FF A4` | RPCNPCShopSell |
-| 286 | `FF A5` | RPCProjectileImpacted |
+| 286 | `FF A5` | [RPCProjectileImpacted](Creature-AI#projectiles) |
 | 287 | `FF A6` | RPCBatch |
 | 288 | `FF A7` | RPCDeleteNotification |
 | 289 | `FF A8` | RPCDebugAddNotification |
