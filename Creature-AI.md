@@ -16,7 +16,7 @@ chickens flee when hit.
 | Hit | The `OnHit` reaction, and the target is kept for `HuntTimeAfterHitInSeconds`. |
 | Keep target | While inside `AggroSeenDistance` or the hunt time. |
 | Alert | On noticing a player as Aggressive, an ability tagged `EmoteAlert` plays first, for the `AIAnimStates` `AlertTime` of the capability's `AnimState`. |
-| Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its attack range (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. Attacks are abilities tagged `ActionMelee`, `ActionShieldBreaker` (super attacks, claws, slams, stampedes), `ActionKick` or `ActionProjectile`; the first three are resolved as melee hits. See [Attack motion and hit area](#attack-motion-and-hit-area). |
 | Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
 | Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
 | Block | Defenders and guardians raise `Shield_Block_NPC` while the target player swings and the creature waits for its next attack; a hit within 60° of its facing does nothing. See [Blocking](#blocking). |
@@ -34,13 +34,15 @@ chickens flee when hit.
 | Wander | Without a target, awake, a creature waits `MinTimeToIdleInSeconds` to `Max…` of its time slot's restlessness trait (`Default_Restlessness`, 3 to 16 s), then walks at `WalkSpeed` to a random point within `MaxDistanceFromSpawnPosition` of its spawn point. |
 | Home range | A creature with a target further than `HomeRange` from its spawn point drops the target and returns at its `ToTarget` speed until within `MaxDistanceFromSpawnPosition`. Not while its hunt time after a hit (`HuntTimeAfterHitInSeconds`) runs: a hit on the way home makes it fight again, and it turns home only when that time is over. |
 | Avoidance | A moving creature does not walk into other living creatures within its `AICapabilities.AvoidanceRange` (2.5 m for all fighters and prey, 0 for the rest): the part of its step that points at such a neighbour is removed, so it slides past; head-on it turns 90° to the right; when no direction is free it stands. See [Avoidance](#avoidance). |
-| Circling | A creature whose fighting skill has `CircleTarget` (wolves, bears, raptors, rogues, defenders, guardians, flying bugs and others), in the near zone and in reach while it waits for its next attack, walks around the target at `WalkSpeed` facing it, instead of a combat idle emote. The side is chosen at random after each attack. |
+| Circling | A creature whose fighting skill has `CircleTarget` (wolves, bears, raptors, rogues, defenders, guardians, flying bugs and others), in the near zone and in reach while it waits for its next attack, walks around the target at `WalkSpeed`, facing the way it walks (four-legged creatures have no sideways walk), instead of a combat idle emote. The side is chosen at random after each attack. |
 | Crowded attacks | The wait for the next attack is multiplied by 1 + `AttackTimeModifier` × (near-zone fighters − `MinNumForAttackTimeModification`), never less than × 1 (`AttackTime`: 0.2 and 1 for every skill in 36731, so three near fighters wait 1.4 times longer). |
 | Creature fights | Creatures notice, hit and kill each other by their relationship tables (wolves attack bandits and prey, bandits attack wolves and big cats, run from bears). See [Relationships between creatures](#relationships-between-creatures). |
 | Spawn protection | A player is invisible to creatures (not seen, not heard) for `GlobalConstants.AIInvisibilityOnSpawnTime` (10 s) after entering the world and `AIInvisibilityOnRespawnTime` (5 s) after a respawn. A hit from the player still makes the creature react. Reading these constants as player protection is the emulator's interpretation of the names. Tested in game. |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`. The ground is the first solid voxel below the creature (searched from `JumpHeight` above it when stepping); a step higher than `JumpHeight` stops it. Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
-| Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
+| Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). During the attack the creature lunges by the action's charge group; the hit is checked at charge + `BeginFactor` × active time against the hit area. See [Attack motion and hit area](#attack-motion-and-hit-area). |
+| Nothing to choose | When the selection pool has no attack (for example `Rawbone_Mage` outside melee range), the creature moves towards the target until a rule of its table selects something. |
+| Territory | A creature with `TerritorialType` `Territorial` (pack leaders, beastmasters, scarab queens, Rawbone mages and summoners; 84 creatures) does not follow a target that is further than `HomeRange` from its spawn point: it takes the Taunt behaviour (stands, uses what reaches, taunts, then ignores the target for `IgnoreAfterTauntTime`). This follows `Condition_AiIsTaunting` = `!Condition_AiCanPathToTarget` or (`Condition_AiIsTerritorialType` and `Condition_AiTargetIsOutsideHomeRange`). The difference between `Defending` and `Free` is not known. Tested in game with `Forest_Bear_Leader_0`. |
 | Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature WeaponLevel + action WeaponLevelModifier − player armour. |
 
 Only bipeds (40 ability sets) have alert, lost and victory emotes. Tested with
@@ -64,7 +66,13 @@ and bunny head rows) are skipped: they apply only to players wearing that item, 
 emulator does not check yet. Before this rule fennecs read the chicken suit row and attacked
 every player. Of the 689 creatures, 657 are FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
+`ChargeInOdds*` needs nothing: every real fighting skill has AttackWhenRange 1, Dummy 0, Swing 0,
+so a creature always attacks in range. `TauntTracking*` is off in 36731 (`TauntTrackTime` 0 in
+every persistence trait), as are `IgnoreAfterLostTime`, `RunSpeedModifier` and
+`RunTimeFromTargetInSeconds` (0 everywhere). The client only loads the AI fields (for example
+`FUN_00D67660`, `FUN_00D62FB0`); the AI code is not in the client.
+
+Not implemented: `IsARelentlessAttacker`, `CanHide`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -344,12 +352,15 @@ update (100 ms):
    whole squad.
 4. **Zones.** In rank order each creature takes the zone with the highest score of its own
    `SquadAttackScoring` among those with a free place (Out always has one). Equal scores take the
-   nearer zone. A bandit squad of six: three Near, two Far, one Out. An archer (Out 5 > Far 4 >
-   Near 1) always takes Out.
+   nearer zone. A bandit squad of six: three Near, two Far, one Out. Every ranged skill (archers,
+   bombardiers, spitters: Out 5 > Far 4 > Near 1) always takes Out.
 5. **Near** fights as before (chase, attack, back off).
-6. **Far and Out** drop melee abilities from the selection pool and keep ranged ones, so a bandit
-   in the far zone throws `Launch_Rock` when it reaches. Otherwise they hold a point around the
-   target:
+6. **Far and Out** use the Ranged behaviour and drop melee abilities from the selection pool.
+   The selection lists rely on this: `HasMeleeAttacks` holds
+   `ActionProjectile:Condition_AiIsInRangedBehaviour`, which is the only way a bombardier
+   (ranged=0) ever selects its bomb. When an attack is ready but the target is beyond the
+   projectile's range, the creature moves towards the target until it is in range. Otherwise
+   they hold a point around the target:
    - Far: on the far ring; if the creature is outside it, it moves to the middle of the ring.
    - Out: never nearer than the outer far radius; further out it stays where it is.
    - Bearing: its own bearing from the target. Holders are sorted by bearing, and each is pushed to
@@ -597,12 +608,122 @@ above), the server creates the projectile entity at the ability's hit time (char
 `OffsetYaw`/`OffsetPitch` and scattered by `MinInaccuracyAngle` to `MaxInaccuracyAngle`, speed
 `MaxProjectileSpeed`. The item name and materials (`Data/Materials.txt`) go into
 `inventoryitemcomponent` and `materialcompositioncomponent`; without materials the rock is drawn
-purple. `gravity` is sent as the `GravityFactor`. The server flies the projectile with
-`GravityFactor` × 20 m/s²; it hits a player inside a 1 × 2 × 1 box above the player's position
-(aimed at its middle) or a solid voxel, then sends ProjectileImpacted and EntityRemoved. Damage
-uses `CreatureVersusPlayerDamage` with the impact PhysicalProperties' `WeaponLevelModifier`.
-Lifetime from `ProjectileComponentData.Lifetime`. The box, the aim height and the gravity
-meaning are the emulator's assumptions. Tested: the bandit throws stone-coloured rocks that hit for 125.
+purple.
+
+`gravity` is the projectile's vertical acceleration in m/s²: the client copies it straight into
+the moving transform's acceleration (`FUN_00CEFAA0` calls `FUN_00DDFBB0` with `(0, gravity, 0)`,
+stored at `+0x90`). The server sends −20 × `GravityFactor` (20 m/s² is the player's measured fall
+acceleration; that projectiles use the same base is an assumption) and flies its own copy with the
+same acceleration in 0.02 s steps. Sending the bare `GravityFactor` (as the emulator did first)
+makes the client draw rocks and bombs flying straight or upwards while the server's copy falls, so
+hits and the client's impact sounds disagree.
+
+Hits: each step tests the segment travelled during the step against a 1 × 2 × 1 box above every
+living player and above the creature that was the launcher's target (a point test lets a 40 m/s
+spit skip the box between steps). A solid voxel stops it too. Then the server sends
+ProjectileImpacted and EntityRemoved. Damage uses `CreatureVersusPlayerDamage` (or
+`CreatureVersusCreatureDamage` for a creature) with the impact PhysicalProperties'
+`WeaponLevelModifier`. Lifetime from `ProjectileComponentData.Lifetime`. The box and the aim
+height (target position + 1 m) are the emulator's assumptions.
+
+Range used by the AI to decide that a projectile reaches: `MaxProjectileSpeed`² / (20 ×
+`GravityFactor`), the flat-ground range at 45°, or speed × lifetime without gravity. The ability's
+`Reach` is not a range for arrows and bombs (1.2 to 1.5). Examples: rocks 17 m, NPC bombs 4.5 m
+(12 m/s, factor 1.6: bombardiers throw from close by), yeti rock 22 m, arrows and spits further
+than any sight distance.
+
+### Explosions
+
+`ProjectileComponentData.OnImpactActions.AlwaysActions` may hold a `TriggerAreaOfEffect` action
+(`Ai_AOE_360` for wolf, plant and soldier bug queen spits, `YetiRock`, `BombExplode_*`) with
+`Range` 1 and an Explosion area (`360Explosion*`, 360° arcs). The client gathers everything in an
+area in `FUN_00DDA2C0`; its radius is the `Reach` stat (`FUN_00C73AF0` → `FUN_00CC0810`, stat 0x1F).
+The projectile is an item (`Resources[]` entry of the projectile blueprint) with its own
+PhysicalProperties, and `Reach` is `ActionTimesCharPlusEquipment`, so the emulator takes:
+
+radius = `Range` × impact PhysicalProperties `Reach` × projectile item PhysicalProperties `Reach`
+
+| Projectile | Impact Reach | Item | Item Reach | Radius |
+|---|---:|---|---:|---:|
+| NPC bomb 0 to 4 | 0.25 to 0.36 | `Weapon_Archetype_Bomb` | 8 | 2 to 2.9 m |
+| Wolf spit (wolves, bear leaders) | 1 | `Weapon_Ai_Explosive_Small` | 2 | 2 m |
+| Spitting plant spit | 0.45 | `Weapon_Ai_Explosive_Medium` | 3.5 | 1.6 m |
+| Soldier bug queen spit | 0.35 | `Weapon_Ai_Explosive_Large` | 5 | 1.75 m |
+| Yeti rock | 2.2 | `Weapon_Ai_YetiRock` | 2 | 4.4 m |
+
+On impact (on a body or a voxel) every living player and creature, except the thrower, whose box
+is within the radius of the impact point takes the projectile's damage once (the body struck
+directly is not hit twice). Each is logged: `splashes 1704 at 0.07 m`. The client draws the
+explosion itself. Not done: the impact's voxel actions (`DigNoCollect` craters).
+
+Tested in game: bandit rocks, bear leader spits and bombardier bombs hit; a bomb wounds the player
+and a bandit standing next to them.
+
+## Attack motion and hit area
+
+### Data
+
+Every creature attack is an `EquippedActions` entry with:
+
+- `ChargeGroup` → `ChargeGroups` with a `Charges` record for each stage (`Charge`, `Active`,
+  `Recover`) and `OnlyApplyDuringActiveWindow`. A `Charges` record has `Charge` (distance in
+  metres; negative is backwards, `Backstep` −1), `AllowMovement`, `AllowRotation`,
+  `StopWhenInRange`, `Jump`, `JumpHeightFactor`. The client loader is `FUN_00D73700` (record
+  `+0x10` Charge, `+0x14` AllowMovement, `+0x15` AllowRotation, `+0x16` IgnoreIfExhausted,
+  `+0x17` StopWhenInRange, `+0x18` Jump, `+0x1C` JumpHeightFactor). Reading `Charge` as metres per
+  stage is the emulator's interpretation (values 0.33 to 6; scarab and pikeman stampedes 6 and 2.5).
+- `AreaOfEffect.ContextCollectionParams`: `AreaOfEffect` (→ `AreaOfEffects`: `Type` Swipe, Jab,
+  Explosion or Crush — names at `0x01406D68`, `ArcDegreesHorizontal`, `ArcDegreesVertical`) and a
+  `Transform` (`BasePosition`, `BaseDirection`, offsets).
+
+| Attack | Charge stage | Active stage | Area | Arc | `OffsetZ` |
+|---|---|---|---|---:|---:|
+| `Ai_Bear_Swipe` | 1.5 m, may turn | 1 m, no turn | `Ai_Wolf_Swipe` | 90° | −1.5 |
+| `Ai_Bear_Claw` | none | none | | 160° | −1 |
+| `Ai_Wolf_Bite` | none | 1.4 m in the active window | `Ai_Wolf_Bite` | 40° | −0.5 |
+| `Sword_Basic_1_Fighter` | 1 m, no turn | may move | `Sword_Basic_1` | 70° | 0 |
+| `Kick` | none | 2 m | | 40° | 0 |
+
+### In the client
+
+- `FUN_00C73E60` collects targets for an equipped action: radius from `FUN_00C73AF0`, which is
+  the `Reach` stat (index 0x1F) of the action's PhysicalProperties for the performer; then
+  `FUN_00DDA2C0` walks entities and voxels in that radius and tests each with the area shape
+  (`FUN_00DDC830`).
+- The area's centre (`FUN_00D264B0`): the base point (`BasePosition` `LookAtPosition`: the
+  look-at component's position at `+0x64`; `EntityPositionBase`: the transform position), plus,
+  with `UsePositionOffset`, `−X axis × OffsetX + Y axis × OffsetY + Z axis × OffsetZ` of the
+  entity's rotation (`FUN_0062ECE0`, `FUN_0062ED50`, `FUN_0062EC60`). The Z axis is the facing.
+- `StopWhenInRange` (`FUN_00C74310`, flag `+0x17` of the current stage's charge): the charge stops
+  as soon as the target collection of the action finds something, that is, when the target is in
+  the area.
+
+What the original server put in a creature's `LookAtPosition` is not known, so where exactly its
+area sat is not known either.
+
+### In the emulator
+
+- Hit reach = action `Reach` × creature `Reach` (the `Reach` stat) − `OffsetZ` (bear swipe
+  4.8 + 1.5 = 6.3 m, wolf bite + 0.5 m, swords unchanged). Taking a negative `OffsetZ` as a
+  forward shift from the creature is an emulator choice made from play testing (with the area 1.5 m
+  behind the creature, bears and wolves missed players their swing visibly reached).
+- Attack range = hit reach + the forward charge distances of the charge and active stages that
+  allow movement. A melee attack starts when the target is within the attack range.
+- During the attack: in a stage that allows rotation the creature turns to the target; in a stage
+  that allows movement with a non-zero charge it moves along its facing at
+  |charge| / stage time (the active window only, when `OnlyApplyDuringActiveWindow`), unless
+  `StopWhenInRange` and the target is already within the hit reach. Ground and step height are
+  checked as for walking.
+- At hit time the target must be within the hit reach (3D) and within half the area's horizontal
+  arc of the creature's facing; otherwise the attack misses (`misses 1704 with Ai_Bear_Swipe`).
+- Kicks (`ActionKick`) and shield breakers (`ActionShieldBreaker`: blademaster, brute and guardian
+  super attacks, bear claws, yeti slams, scarab and colossaur stampedes, explosions of bombers) are
+  melee hits like `ActionMelee`. Before this they played without damage.
+
+Tested in game with `Forest_Bear_Leader_0` and bandits.
+
+Data: rows `attackmotion <EquippedAction> offz=<OffsetZ> arc=<degrees> activeonly=<0|1>
+charge=<metres>:<move>:<rotate>:<stop> active=… recover=…` in `Data/CreatureAi.txt`.
 
 ### Homing
 
