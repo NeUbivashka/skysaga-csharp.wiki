@@ -306,6 +306,8 @@ All CRCs are the lower-cased CRC32 of `CalculateHash`. The layout was checked bi
 captured packets: the action CRC starts at bit 354 of the 392-bit message.
 
 The item field is how the server knows which hand acted: RunActionList itself does not say.
+The action field is how the server knows what the player is doing before the hit: creature AI
+uses its tags (see [Creature AI](Creature-AI#what-the-player-is-using)).
 With an item in each hand, the left mouse button uses the left-hand item and the right button
 the right-hand one. Action list 1719 is a block placement, 1731 a pickaxe swing.
 

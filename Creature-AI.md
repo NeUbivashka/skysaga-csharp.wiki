@@ -19,6 +19,7 @@ chickens flee when hit.
 | Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
 | Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
 | Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
+| Block | Defenders and guardians raise `Shield_Block_NPC` while the target player swings and the creature waits for its next attack; a hit within 60° of its facing does nothing. See [Blocking](#blocking). |
 | Squad | Creatures with the same target share it out: up to `DesiredNearFighters` fight in the near zone, up to `DesiredFarFighters` hold the far zone with ranged attacks only, the rest stay out of combat range. See [Squads and range zones](#squads-and-range-zones). |
 | Call allies | After the alert, a creature with an `EmoteBroadcast` ability plays it for the anim state's `BroadcastTime` and calls its allies to the target; again at most every `BroadcastDelay`. See [Calling allies](#calling-allies). |
 | Dodge | A creature with `DodgeProbability` > 0 (only `FightingSkill_Biped_Rogue`, 100) may avoid a player's hit: no damage, it jumps aside with [281 EntityDodged](#dodging). See [Dodging](#dodging). |
@@ -56,7 +57,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: `CircleTarget`, `AttackTimeModifier`, `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: `CircleTarget`, `AttackTimeModifier`, `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -155,8 +156,8 @@ known, so these rules are the emulator's:
    "Cannot be reached": a step on the way is higher than `JumpHeight`, or a melee ability reaches
    the target horizontally but not in 3D (the target stands above). CloseRange, Immobilise,
    Teleport and Spawn are never set.
-3. **Target state.** `Ai_IsEntityUsingAbilityTag` is false: the server does not track yet what the
-   player is using.
+3. **Target state.** `Ai_IsEntityUsingAbilityTag` is true when the target player's current action
+   has one of the condition's tags (see [What the player is using](#what-the-player-is-using)).
 4. **Choice.** When an attack is ready, one ability of the pool is planned at random and kept until
    used; a planned ability out of reach makes the creature run to it. A bandit with two swords and
    `Launch_Rock` (reach 12) in its pool therefore sometimes throws from range and sometimes runs in.
@@ -217,6 +218,57 @@ Example, 80 for entity 42 with the default performer `0x29485EFC`, kind 1, 0.5 s
 The emulator sends none of 78 to 80: a creature attack is one 77 and the client plays the
 action's charge, active and recover times itself. When the original server sent them (combo
 creatures, a server-side stagger or block) is not known.
+
+## Blocking
+
+### Data
+
+| Item | Where | Value in 36731 |
+|---|---|---|
+| `Shield_Block_NPC` | `EquippedActions` | tag ActionBlock, `ProgressionStyle` HoldActive, `ActiveWindow` All, properties `Action_Ai_Shield_Block` (all `UseTime*` 1), window-entered always-action `Block_NoParry` |
+| `Shield_Block` (player) | `EquippedActions` | the same with always-action `Block` |
+| `Block`, `Block_NoParry` | `AlwaysActions`, category BlockAction | `BlockAction.Angle` 120, `ParryAction` empty |
+| `HasShield` | selection list | ActionBlock if `Condition_AiIsTargetAttacking`; ActionBlock if not `Condition_AiCanPathToTarget` |
+| `Condition_AiIsTargetAttacking` | `Conditions` | `Ai_IsEntityUsingAbilityTag` TargetEntity, tags ActionMelee, ActionProjectile, ActionShieldBreaker |
+| `Condition_AiTargetIsBlocking` | `Conditions` | the same with ActionBlock (used by `HasKick` and `HasShieldBreaker`) |
+| `MinBlockKnockback` | `GlobalConstants.Combat` | `KnockbackDistance` 2, `KnockbackStrength` 100 (not used yet) |
+
+Selection tables with `HasShield`: `Biped_Defender` and `Biped_Guardian` (always), `AllAbilitiesSelector`
+(when the target attacks). Creatures: `*_Defender_*` (32) and `*_Guardian_*` (17).
+
+### What the player is using
+
+The player's client sends [77 EntityPerformedAbility](Client-RPCs#77-entityperformedability) when a
+swing starts and RunActionList at the hit (about 0.6 s later in captures with a two-handed sword).
+The server reads the action CRC at the end of 77 (after entity, item, performer, properties,
+position, direction, power and the target block), looks the EquippedAction up by CRC32 of its name
+and keeps its tags as the player's current action.
+
+The current action ends at the next RunActionList from that player (except an ActionBlock action,
+which is held), or after the action's charge + active + recover time
+(`UseTime*` × `Creature_Player.UseTime*` × `UseTimes`; 3 s for `Sword_Basic_1`, an upper bound
+because player actions take their real length from the animation).
+
+Data: `Data/ActionStats.txt` columns `Tags` and `PlayerDuration`.
+
+### In the emulator
+
+How the original server timed the block is not known. The emulator's rules:
+
+1. A creature in the near zone that waits for its next attack (`NextAttack` not reached), whose
+   target is using an ActionMelee, ActionProjectile or ActionShieldBreaker action, and whose
+   selection pool holds an ActionBlock ability, stops, faces the target and performs that ability
+   ([77](Client-RPCs#77-entityperformedability)) with the remaining wait as its time. The shield is
+   down when the next attack is due.
+2. While that ability runs, a player hit is blocked when the attacker is within half of the block
+   angle (60°) of the creature's facing: no damage, no HitOccurred, no knockback. It counts as a hit
+   for targeting (the creature takes the attacker as target).
+3. The shield counts as up for the whole ability; the raise animation is not waited for.
+4. A creature can not block during its own attack, so it is open to hits while it swings, and
+   from the side or behind.
+
+Tested in game with `Forest_Human_Defender_0`: two front hits blocked (0° off its facing), the
+hits during its attack went through.
 
 ## Squads and range zones
 
