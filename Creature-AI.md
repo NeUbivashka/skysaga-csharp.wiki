@@ -64,7 +64,7 @@ and bunny head rows) are skipped: they apply only to players wearing that item, 
 emulator does not check yet. Before this rule fennecs read the chicken suit row and attacked
 every player. Of the 689 creatures, 657 are FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -285,20 +285,26 @@ the client has no avoidance code (the AI runs on the server). Without it creatur
 each other on the server, and the client, which collides characters itself, shows them jumping
 in front of the creature they pass.
 
-The emulator's rule, applied to every step a creature takes (chase, wander, return home, hold,
-circle; not to dodges and knockbacks):
+The emulator's rule (separation steering, its own design), applied to every step a creature
+takes (chase, wander, return home, hold, circle; not to dodges and knockbacks). `d` is the wanted
+unit direction:
 
 1. Neighbours are the other living creatures (`clientenemyaicomponent`, not dead) within
-   `AvoidanceRange`, measured horizontally.
-2. For each neighbour the step loses its component towards that neighbour (`step -= away ×
-   dot(step, away)`). When the step becomes shorter than 0.1, it is replaced by `away` turned 90°
-   (right of the neighbour).
-3. If the result still closes in on any neighbour, the creature stops for this update (it is not
-   "blocked" for the AI: it does not start taunting).
-4. Moving away from a neighbour is always allowed, so creatures spawned closer than the range
-   can separate.
+   `AvoidanceRange`, measured horizontally, except the creature's own target.
+2. For each neighbour at distance `r`, with `away` the unit vector towards it and
+   `push = 1 − r / AvoidanceRange`: `steer -= away × push`. When the neighbour is ahead
+   (`a = dot(d, away) > 0`), `steer += side × perp(away) × push × a`, where `perp(away)` is
+   `away` turned 90° and `side` picks the turn away from the neighbour's side of `d` (right when
+   it is exactly ahead).
+3. `steer` starts as `d`. Its length (clamped to 1) scales the speed and its direction is the
+   step and the facing. Below 0.15 the creature stands for this update.
 
-Tested in game: bandits and rogues walk around each other instead of passing through.
+Every term changes smoothly with the distances, so the direction does not flip between updates
+and the target's pull is never switched off. Two earlier rules failed in game: removing the
+closing component of the step and turning 90° head-on made crowds shake left and right; standing
+whenever the step would close in on a neighbour froze whole groups.
+
+Tested in game: a group of bandits walks around each other and to the player, without shaking.
 
 Data: creature field `avoidance` in `Data/CreatureAi.txt`.
 
@@ -597,6 +603,30 @@ purple. `gravity` is sent as the `GravityFactor`. The server flies the projectil
 uses `CreatureVersusPlayerDamage` with the impact PhysicalProperties' `WeaponLevelModifier`.
 Lifetime from `ProjectileComponentData.Lifetime`. The box, the aim height and the gravity
 meaning are the emulator's assumptions. Tested: the bandit throws stone-coloured rocks that hit for 125.
+
+### Homing
+
+`LaunchProjectileAction.HomingMaxAngle` (degrees): 10 for `Launch_ImmobiliseAttack`
+(Rawbone summoners), 2 for `Ai_SoldierBug_Queen_Spit` (scarab queen bosses), 1 for
+`Launch_Arrow_Peregrine`, 0 for the rest. The server sends it in `clientprojectilecomponent`
+binding 4; the client steers the projectile itself in the component update `FUN_00CEFE80`
+(component main vtable `0x0135623C`, slot 7):
+
+1. The owner is the entity handle at component `+0x48`. Its `EnemyAIComponent` (`+0x58`, read by
+   `FUN_00BD7A10`) gives the target entity id, the `targetentityid` the server syncs.
+2. Only X and Z count. `t` = unit vector from the projectile to the target, `v` = unit
+   horizontal velocity (velocity at transform `+0x78`), `c = dot(t, v)`.
+3. Only when `|c| < 0.95` (`DAT_01348BFC`): `angle = min(acos(c), HomingMaxAngle × π/180)`,
+   negated when `dot(t, right) < 0`, where `right` is the X axis of the projectile's rotation
+   quaternion (`FUN_0062ECE0`).
+4. The velocity turns about the vertical: `x' = x cos a + z sin a`, `z' = z cos a − x sin a`
+   (`FUN_00DDFB30`), Y unchanged.
+
+The turn is applied once per client update, not scaled by time. The emulator applies the same
+rule to its own flight on every 0.02 s step, with `right` taken from the velocity (the
+projectile's rotation is not synced), so hits follow the curve the client draws. The client's
+update rate is not known, so the two paths may differ a little. Tested in game: the scarab queen's
+spit follows a player who runs sideways.
 
 RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
 the client calls the projectile's impact (virtual `+0x48`) there.
