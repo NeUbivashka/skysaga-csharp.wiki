@@ -10,9 +10,18 @@ The XP bar (`ui_xpBar_v3`, update `FUN_008CD090`, text `FUN_008CDDC0`: rank and
 (`0x01345F1C`, resolved into the global at `0x014883F0`). `FUN_00BB4B10` looks the job up in the
 player's `clientjobrankcomponent.joblist` by name CRC and returns:
 
-- rank shown = the entry's `JobRank` + 1, capped at the number of `RankExperienceValues`;
-- current XP = `ExperienceTowardsNextRank`;
-- target XP = the job's `RankExperienceValues` for the current rank (`FUN_00BB4980`).
+| Offset | Value |
+|---|---|
+| `+0x4` | current XP = `ExperienceTowardsNextRank` |
+| `+0x8` | target XP = `RankExperienceValues[JobRank]`, counted from 0 (`FUN_00BB4980` passes `JobRank + 1` to `FUN_00CEF6E0`, which returns entry `n - 1`) |
+| `+0xC` | `JobRank` |
+| `+0xD` | `JobRank + 1`, capped at the number of `RankExperienceValues` |
+
+The widget keeps a copy of this record at `+0x18C`. The text (`FUN_008CDDC0`) takes `{rank}` from
+`+0x198` (`+0xC`, the plain `JobRank`), `{currentXP}` from `+0x190` and `{targetXP}` from `+0x194`.
+So the rank shown starts at 0: a new player is rank 0 with a bar of 0/5000, and rank N needs
+`RankExperienceValues[N]` XP to reach rank N + 1. Videos of the original Alpha 10 show the same
+pairs (rank 5 with a 8052 bar, rank 13 with 17255).
 
 GeoData `Jobs` (5): Crafter, Explorer, Gladiator, Tutorial (hidden), Unified. The visible jobs need
 5000, 5500, 6050, ... XP per rank.
