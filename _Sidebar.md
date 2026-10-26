@@ -20,4 +20,5 @@
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
 - [Creature AI](Creature-AI)
+- [Perks](Perks)
 - [Chat](Chat)

@@ -57,6 +57,7 @@ and client addresses are kept here.
 - [Jobs and XP](Jobs-and-XP): job ranks, XP, job challenges
 - [Health and Death](Health-and-Death): health, damage, heals, combat results, respawn
 - [Creature AI](Creature-AI): creature AI data and the RPCs for creature actions
+- [Perks](Perks): perk data, clientperkcomponent, immobilise and bleed
 - [Chat](Chat): IRC login, permissions, chat commands
 - [Test Maps](Test-Maps): loading a map, the test zoo
 

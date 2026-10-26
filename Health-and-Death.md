@@ -92,6 +92,23 @@ use, and the armour in the Head, Torso, Legs and Arms slots (`Data/CombatStats.t
 so a sword hit does 142 damage: 2 hits for a chicken (Health 150), 4 for a skitterling (500).
 The Royalist dagger has WeaponLevelModifier −1.5 and does 128.
 
+Creature levels (emulator interpretation). A creature's strength is its CreatureLevel (0x32) +
+CreatureLevelModifier (0x33) after its inherent perks: `perk_creature_level_N` adds CreatureLevel
+(0 for level 0, 40 for level 4 together with DisplayLevel 40 and Health × 1.9), and the threat
+perks add CreatureLevelModifier (`perk_creaturethreat01` −8.7, `08` +3.1, `09` +5.1). Attack
+actions carry their own CreatureLevelModifier (`Ai_Bear_Claw` +0.5, `Ai_Bear_Swipe` −0.5,
+`Ai_RawboneExplode` +5) and so do projectile impact PhysicalProperties. The emulator uses:
+
+- creature on player: creature WeaponLevel + WeaponLevelModifier + CreatureLevel +
+  CreatureLevelModifier (entity and action, or the projectile impact) − player armour;
+- player on creature: player weapon level − (creature armour + creature level);
+- creature on creature: attacker as above − (victim armour + victim level).
+
+Without the creature level every creature hit 125 (table input 0). With it a skitterling fighter
+(−8.7) does 86 and `Rawbone_Summoner_4` (43.1) hits the table's top value, 1050. The level columns
+are the last column of `Data/CombatStats.txt` and of `Data/ActionStats.txt`, and `impactcreature`
+of the projectile rows. Tested in game with the skitterling fighter.
+
 Damage only comes from the entity actions of the action list in the RunActionList (see
 [RunActionList](Client-RPCs#29-runactionlist)), from `Data/ActionListAttacks.txt`, written by
 `Tools/maps/make_action_list_attacks.py`. Each AttackAction with ForceZeroDamage (Kick,
@@ -108,10 +125,9 @@ Creatures get their PhysicalProperties `Health` as maximum health, changed by th
 effects of the entity's `inherentperklist` (Add, then Multiply, then Override; the order only
 matters when one stat has several kinds). Forest_Skitterling_Fighter_0 has Perk_CreatureScale_075
 (Health × 0.5), so its 500 becomes 250, the value the client shows. The threat perks
-(Perk_CreatureThreat00..) add a negative CreatureLevelModifier (stat 0x33): −10.9 for the
-chicken, −8.7 for the sheep and the skitterling fighter, −6.5 for the spitter. Whether
-CreatureLevel (0x32) and its modifier enter the damage formula is not known yet; the emulator
-leaves them out. After the killing hit the
+(Perk_CreatureThreat00..) add CreatureLevelModifier (stat 0x33): −10.9 for the chicken, −8.7 for
+the sheep and the skitterling fighter, −6.5 for the spitter. How they enter the damage is above.
+After the killing hit the
 server sends KillOccurred and removes the creature and its items 5 seconds later (an emulator
 choice).
 

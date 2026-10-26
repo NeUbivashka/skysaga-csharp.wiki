@@ -236,6 +236,10 @@ empty slot with a choice of its own, made from the entry's tribe:
 
 Which values the original server chose is not known.
 
+## Perks: clientperkcomponent
+
+Reader `FUN_00C86340`; the bindings and the PerkData encoding are on [Perks](Perks#clientperkcomponent).
+
 ## Creatures: clientenemyaicomponent
 
 Bindings vtable `0x0133BA80`, name-to-binding lookup `FUN_00AB0AB0`, reader `FUN_00BD84E0`.

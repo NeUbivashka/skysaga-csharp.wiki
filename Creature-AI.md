@@ -43,7 +43,7 @@ chickens flee when hit.
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). During the attack the creature lunges by the action's charge group; the hit is checked at charge + `BeginFactor` × active time against the hit area. See [Attack motion and hit area](#attack-motion-and-hit-area). |
 | Nothing to choose | When the selection pool has no attack (for example `Rawbone_Mage` outside melee range), the creature moves towards the target until a rule of its table selects something. |
 | Territory | A creature with `TerritorialType` `Territorial` (pack leaders, beastmasters, scarab queens, Rawbone mages and summoners; 84 creatures) does not follow a target that is further than `HomeRange` from its spawn point: it takes the Taunt behaviour (stands, uses what reaches, taunts, then ignores the target for `IgnoreAfterTauntTime`). This follows `Condition_AiIsTaunting` = `!Condition_AiCanPathToTarget` or (`Condition_AiIsTerritorialType` and `Condition_AiTargetIsOutsideHomeRange`). The difference between `Defending` and `Free` is not known. Tested in game with `Forest_Bear_Leader_0`. |
-| Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature WeaponLevel + action WeaponLevelModifier − player armour. |
+| Damage | `GlobalConstantsCombat.CreatureVersusPlayerDamage` at creature level + weapon and action modifiers − player armour (see [Health and Death](Health-and-Death#combat-damage)). |
 
 Only bipeds (40 ability sets) have alert, lost and victory emotes. Tested with
 `Forest_Human_Fighter_0`: alert, two sword attacks, lost after the player ran away.
@@ -625,7 +625,8 @@ living player and above the creature that was the launcher's target (a point tes
 spit skip the box between steps). A solid voxel stops it too. Then the server sends
 ProjectileImpacted and EntityRemoved. Damage uses `CreatureVersusPlayerDamage` (or
 `CreatureVersusCreatureDamage` for a creature) with the impact PhysicalProperties'
-`WeaponLevelModifier`. Lifetime from `ProjectileComponentData.Lifetime`. The box and the aim
+`WeaponLevelModifier` and `CreatureLevelModifier`. The impact entity actions that apply perks
+(`Immobilise`, `SpitterlingSpit`) are applied to the struck entity (see [Perks](Perks)). Lifetime from `ProjectileComponentData.Lifetime`. The box and the aim
 height (target position + 1 m) are the emulator's assumptions.
 
 Range used by the AI to decide that a projectile reaches: `MaxProjectileSpeed`² / (20 ×
@@ -709,20 +710,29 @@ area sat is not known either.
   4.8 + 1.5 = 6.3 m, wolf bite + 0.5 m, swords unchanged). Taking a negative `OffsetZ` as a
   forward shift from the creature is an emulator choice made from play testing (with the area 1.5 m
   behind the creature, bears and wolves missed players their swing visibly reached).
+- Distances to a target are measured to the nearest point of its body, a 1 × 2 × 1 box above
+  its position (the client tests the area against the entity's shape, `FUN_00DDC830`; the box
+  size is the emulator's).
 - Attack range = hit reach + the forward charge distances of the charge and active stages that
   allow movement. A melee attack starts when the target is within the attack range.
-- During the attack: in a stage that allows rotation the creature turns to the target; in a stage
-  that allows movement with a non-zero charge it moves along its facing at
-  |charge| / stage time (the active window only, when `OnlyApplyDuringActiveWindow`), unless
-  `StopWhenInRange` and the target is already within the hit reach. Ground and step height are
+- During the attack: in a stage that allows rotation the creature turns to the target. A stage
+  that allows movement spreads its charge evenly over the stage (over the active window only,
+  when `OnlyApplyDuringActiveWindow`); every AI update moves the creature by the part of the
+  planned distance that elapsed since the last update, so a 0.03 s window (`Ai_Spider_Bite`,
+  1.4 m) is not skipped by the 0.1 s update. With `StopWhenInRange` the move stops at the hit
+  reach, and reaching it counts as the area collecting the target (`FUN_00C74310`): the hit
+  lands even if rounding leaves the distance a hair over the reach. Ground and step height are
   checked as for walking.
-- At hit time the target must be within the hit reach (3D) and within half the area's horizontal
-  arc of the creature's facing; otherwise the attack misses (`misses 1704 with Ai_Bear_Swipe`).
+- From the start of the active window (hit time) to its end (`EndFactor`) the target is tested on
+  every update: within the hit reach, or reached by the move, and within half the area's
+  horizontal arc of the creature's facing. The first success is the hit; at the end of the window
+  the attack misses (`misses 1704 with Ai_Spider_Bite: distance … angle …`).
 - Kicks (`ActionKick`) and shield breakers (`ActionShieldBreaker`: blademaster, brute and guardian
   super attacks, bear claws, yeti slams, scarab and colossaur stampedes, explosions of bombers) are
   melee hits like `ActionMelee`. Before this they played without damage.
 
-Tested in game with `Forest_Bear_Leader_0` and bandits.
+Tested in game with `Forest_Bear_Leader_0`, bandits and `Forest_Skitterling_Fighter_0` (its bite
+missed every time while the hit was tested once, before the lunge).
 
 Data: rows `attackmotion <EquippedAction> offz=<OffsetZ> arc=<degrees> activeonly=<0|1>
 charge=<metres>:<move>:<rotate>:<stop> active=… recover=…` in `Data/CreatureAi.txt`.
