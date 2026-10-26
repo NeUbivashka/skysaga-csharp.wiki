@@ -17,8 +17,8 @@ chickens flee when hit.
 | Keep target | While inside `AggroSeenDistance` or the hunt time. |
 | Alert | On noticing a player as Aggressive, an ability tagged `EmoteAlert` plays first, for the `AIAnimStates` `AlertTime` of the capability's `AnimState`. |
 | Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
-| Taunt | When the target cannot be reached (behaviour Taunt) and the pool has nothing in reach, the creature stands, faces the target and plays an `EmoteTaunt` ability for the anim state's `TauntTime`. After `TauntTime` + `IgnoreAfterTauntTime` (persistence trait) of taunting it drops the target and plays `EmoteLost`. |
-| Combat idle | While waiting for the next attack within reach, once per wait, an `EmoteCombatIdle` ability that ends before the next attack is due. |
+| Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
+| Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
