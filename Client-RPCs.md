@@ -35,6 +35,7 @@ Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RP
 | 55 | `BD` | CollectCraftedItemInSlot | 38 | 6 |
 | 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
 | 60 | `C2` | InventoryItemDestroy | 48 or 73 | 7 or 11 |
+| 66 | `C8` | InventoryCompact | 32 | 5 |
 | 67 | `C9` | InventorySort | 36 | 6 |
 | 68 | `CA` | InventoryArrange | 40 + 8 per slot | varies |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
@@ -126,6 +127,66 @@ compares the item names). The list holds the occupied backpack slots only, in th
 entry *i* is the slot whose item moves to the *i*-th backpack slot (slot 9 + *i*). With 33 items
 and one of them moved to slot 42, the list was `2A 0A 0B ... 29`: the backpack is packed from
 slot 9 and the slots after the last item are empty.
+
+### 66 InventoryCompact
+
+Sent when the player presses the compact button in an inventory window. The client merges
+nothing itself: it sends the RPC and waits for the server's sync.
+
+**Trigger.** The inventory window class (vtable `0x01301EF0`, constructor `FUN_009B9030`; the
+same class backs the chest window `ui_chest_mmo` / `Vault` and the firework launcher) checks its UI
+events every frame in `FUN_009B9820`. The UI event `CompactAll` (name `0x01301B5C`, event handle
+`DAT_01458EF4`) calls `FUN_009940E0`, which passes the window's `+0xBC` field to the send stub
+`FUN_00995460`. The same `+0xBC` field is the entity that 67 InventorySort sends, so it is the
+entity whose inventory the window shows: the player for the backpack, the chest for a chest.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the inventory owner |
+
+Total: 1 id byte + 32 bits = 5 bytes. For player entity 1702 (`0x6A6`) the layout gives
+`C8 00 00 06 A6`.
+
+The client has no reply RPC. It shows the result from the entity sync that follows:
+
+1. `InventorySlotData` of each stack whose count changed ([Entity Sync](Entity-Sync)).
+2. `InventoryEntityList` of the owner's `clientinventorycomponent`, with a 0 in each slot whose
+   stack was emptied.
+3. `EntityRemoved` for each emptied stack entity, sent after that sync.
+
+What "compact" does is not in the client. The emulator's rule is an interpretation:
+
+- Only the backpack is compacted: positions from 9 (after the equipment positions 0–8, see
+  [Equipment and Hotbar](Equipment-and-Hotbar)) to the end of `InventoryEntityList`. Items do not
+  change slot.
+- Stacks are taken from the last slot backwards. Each one pours into the earliest stack of the same
+  item (same item name CRC and the same `MaterialList`) until that stack reaches its limit
+  ([Stack limits](Devices-and-Interaction#stack-limits)), then into the next such stack.
+- A stack that reaches 0 is removed: its slot becomes 0 and its entity is deleted.
+- Any entity other than the player's own is ignored, so compacting a chest does nothing.
+
+Emulator: `Packets/InventoryCompact.cs`.
+
+### 70 StorageItemSell
+
+Send stub `FUN_00997870`, called only from `FUN_009939D0`. Nothing in the 36731 client calls
+`FUN_009939D0` (no calls, no pointers to it), so the client never sends this RPC. A server does
+not need to handle it. The layout, for reference:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 8 | ranged max 0xF9 (`FUN_008575B0`); `FUN_009939D0` clamps the slot to 0xF9 first |
+| value | 32 | full-width u32, the second argument of `FUN_009939D0` |
+
+The meaning of the u32 is not known. The client has no handler for any of the RPCs 65, 66,
+69 or 70 (the handler registration `ClientNet_RegisterRpcHandlers` has no entry for them).
+
+### 65 InventoryItemTransferAll
+
+Only the name is left in the 36731 client: it has no send stub and no handler. In the inventory
+window the UI event `TakeAllExisting` (name `0x01301B4C`, event handle `DAT_01458EF0`) calls the
+method at vtable `+0x50` of the window's `+0x13C` object with 1; which RPCs that method sends is
+not traced yet.
 
 ### 59 InventoryItemDrop and 60 InventoryItemDestroy
 

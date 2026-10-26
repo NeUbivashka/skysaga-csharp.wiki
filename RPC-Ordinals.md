@@ -6,8 +6,8 @@ uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
 RPCs with a decoded payload link to the page that describes them. RPC 35 TeleportBegins has no
-handler and RPCs 45 DebugRequestBasicGearLoadout and 47 DebugRequestPVPLoadout have no sender in
-the 36731 client: only their names are left in the table.
+handler and RPCs 45 DebugRequestBasicGearLoadout, 47 DebugRequestPVPLoadout and 65
+InventoryItemTransferAll have no sender in the 36731 client: only their names are left in the table.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -76,12 +76,12 @@ the 36731 client: only their names are left in the table.
 | 62 | `C4` | [RPCFinalizeCollectionResourcePickup](Resource-Pickups#rpcs) |
 | 63 | `C5` | [RPCInventoryItemTransfer](Devices-and-Interaction#inventoryitemtransfer) |
 | 64 | `C6` | [RPCInventoryItemTransferToSlot](Devices-and-Interaction#inventoryitemtransfer) |
-| 65 | `C7` | RPCInventoryItemTransferAll |
-| 66 | `C8` | RPCInventoryCompact |
+| 65 | `C7` | [RPCInventoryItemTransferAll](Client-RPCs#65-inventoryitemtransferall) |
+| 66 | `C8` | [RPCInventoryCompact](Client-RPCs#66-inventorycompact) |
 | 67 | `C9` | [RPCInventorySort](Client-RPCs#67-inventorysort) |
 | 68 | `CA` | [RPCInventoryArrange](Client-RPCs#68-inventoryarrange) |
 | 69 | `CB` | [RPCInventoryItemSwap](Devices-and-Interaction#inventoryitemtransfer) |
-| 70 | `CC` | RPCStorageItemSell |
+| 70 | `CC` | [RPCStorageItemSell](Client-RPCs#70-storageitemsell) |
 | 71 | `CD` | RPCStorageItemBuy |
 | 72 | `CE` | RPCTimeSync |
 | 73 | `CF` | RPCServerInfo |

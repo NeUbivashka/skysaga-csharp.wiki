@@ -1,7 +1,8 @@
 # SkySaga Server Emulator
 
 A server emulator for **SkySaga: Infinite Isles**, written in C# (.NET 10). It targets the
-**Alpha 10 client, build 36731**.
+**Alpha 10 client, build 36731**. All current work is on `Servers/Alpha10`; the Beta 1 (38328)
+server in `Servers/Beta1` is no longer maintained.
 
 - Code: [v1k1ng31/skysaga-csharp](https://github.com/v1k1ng31/skysaga-csharp). The Alpha 10
   server is in `Servers/Alpha10`.
@@ -18,9 +19,10 @@ and client addresses are kept here.
 |---|---|
 | Login, character creation, world join | Working |
 | Movement, digging, block placement, world edits saved | Working, with the client's mining rules |
-| Inventory, hotbar, equipment, chests | Working: stacking, drop, destroy, sort, arrange |
+| Inventory, hotbar, equipment, chests | Working: stacking, drop, destroy, sort, arrange, compact |
 | Health, fall damage, regeneration, death, respawn | Working |
-| Combat | Player attacks with damage numbers and knockback, charge bar and power attacks; creatures die and drop loot. Creatures do not attack yet |
+| Combat | Player attacks with damage numbers and knockback, charge bar and power attacks; creatures die and drop loot |
+| Creature AI | Data-driven from GeoData: sight, hearing, sleep, alert and lost emotes, chase, melee and thrown projectiles, back-off, flight when wounded, wandering and leash to home. Player knockback from creature hits, squads and homing projectiles are missing |
 | Resource pickups | Dug voxels and creature loot drop as pickups |
 | Placeable devices | Campfire, chests and the other `Create_*` items: placed, used, picked up, destroyed |
 | Jobs and quests | Job ranks and XP; job challenges taken from vendors, tracked, handed in, discarded and rewarded; daily refresh |
