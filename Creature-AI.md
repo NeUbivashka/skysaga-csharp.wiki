@@ -32,7 +32,10 @@ chickens flee when hit.
 | Low health | Below `RunFromTargetHealthThreshold` × max health a creature with a target flees (chickens 0.9). |
 | Sleep | Without a target, a creature whose time slot's sleep trait `CanSleep` falls asleep after `MinTimeIdleToSleepInSeconds` to `Max…` and sleeps `MinTimeToSleepInSeconds` to `Max…` (mental state Sleep). The slot is `TimeSegmentDefault`, or a `TimeSegment` covering the time of day (`StartTime` 0.75 to `EndTime` 0.25 is night). It wakes on timeout, a player within `WakeFromSleepDistance`, a hit, or a sound within the `Sleep*Range`. Asleep it does not see. Tested: a zoo chicken slept 5 minutes. Creatures given a mental state by the map never sleep (they still wander). |
 | Wander | Without a target, awake, a creature waits `MinTimeToIdleInSeconds` to `Max…` of its time slot's restlessness trait (`Default_Restlessness`, 3 to 16 s), then walks at `WalkSpeed` to a random point within `MaxDistanceFromSpawnPosition` of its spawn point. |
-| Home range | A creature with a target further than `HomeRange` from its spawn point drops the target and returns at its `ToTarget` speed until within `MaxDistanceFromSpawnPosition`. |
+| Home range | A creature with a target further than `HomeRange` from its spawn point drops the target and returns at its `ToTarget` speed until within `MaxDistanceFromSpawnPosition`. Not while its hunt time after a hit (`HuntTimeAfterHitInSeconds`) runs: a hit on the way home makes it fight again, and it turns home only when that time is over. |
+| Avoidance | A moving creature does not walk into other living creatures within its `AICapabilities.AvoidanceRange` (2.5 m for all fighters and prey, 0 for the rest): the part of its step that points at such a neighbour is removed, so it slides past; head-on it turns 90° to the right; when no direction is free it stands. See [Avoidance](#avoidance). |
+| Circling | A creature whose fighting skill has `CircleTarget` (wolves, bears, raptors, rogues, defenders, guardians, flying bugs and others), in the near zone and in reach while it waits for its next attack, walks around the target at `WalkSpeed` facing it, instead of a combat idle emote. The side is chosen at random after each attack. |
+| Crowded attacks | The wait for the next attack is multiplied by 1 + `AttackTimeModifier` × (near-zone fighters − `MinNumForAttackTimeModification`), never less than × 1 (`AttackTime`: 0.2 and 1 for every skill in 36731, so three near fighters wait 1.4 times longer). |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`. The ground is the first solid voxel below the creature (searched from `JumpHeight` above it when stepping); a step higher than `JumpHeight` stops it. Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
@@ -57,7 +60,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: `CircleTarget`, `AttackTimeModifier`, `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -269,6 +272,31 @@ How the original server timed the block is not known. The emulator's rules:
 
 Tested in game with `Forest_Human_Defender_0`: two front hits blocked (0° off its facing), the
 hits during its attack went through.
+
+## Avoidance
+
+`AICapabilities.AvoidanceRange` is 2.5 for 50 capabilities (every fighter and prey) and 0 for
+the others. 36731 has no body radius for creatures in GeoData or in the entity blueprints, and
+the client has no avoidance code (the AI runs on the server). Without it creatures walk through
+each other on the server, and the client, which collides characters itself, shows them jumping
+in front of the creature they pass.
+
+The emulator's rule, applied to every step a creature takes (chase, wander, return home, hold,
+circle; not to dodges and knockbacks):
+
+1. Neighbours are the other living creatures (`clientenemyaicomponent`, not dead) within
+   `AvoidanceRange`, measured horizontally.
+2. For each neighbour the step loses its component towards that neighbour (`step -= away ×
+   dot(step, away)`). When the step becomes shorter than 0.1, it is replaced by `away` turned 90°
+   (right of the neighbour).
+3. If the result still closes in on any neighbour, the creature stops for this update (it is not
+   "blocked" for the AI: it does not start taunting).
+4. Moving away from a neighbour is always allowed, so creatures spawned closer than the range
+   can separate.
+
+Tested in game: bandits and rogues walk around each other instead of passing through.
+
+Data: creature field `avoidance` in `Data/CreatureAi.txt`.
 
 ## Squads and range zones
 
