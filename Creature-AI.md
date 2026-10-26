@@ -19,6 +19,7 @@ chickens flee when hit.
 | Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
 | Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
 | Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
+| Call allies | After the alert, a creature with an `EmoteBroadcast` ability plays it for the anim state's `BroadcastTime` and calls its allies to the target; again at most every `BroadcastDelay`. See [Calling allies](#calling-allies). |
 | Dodge | A creature with `DodgeProbability` > 0 (only `FightingSkill_Biped_Rogue`, 100) may avoid a player's hit: no damage, it jumps aside with [281 EntityDodged](#dodging). See [Dodging](#dodging). |
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
@@ -54,7 +55,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), broadcasts (`EmoteBroadcast`, `BroadcastTime`, `BroadcastDelay`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -215,6 +216,44 @@ Example, 80 for entity 42 with the default performer `0x29485EFC`, kind 1, 0.5 s
 The emulator sends none of 78 to 80: a creature attack is one 77 and the client plays the
 action's charge, active and recover times itself. When the original server sent them (combo
 creatures, a server-side stagger or block) is not known.
+
+## Calling allies
+
+### Data
+
+| Field | Where | Values in 36731 |
+|---|---|---|
+| `BroadcastAbilityTags` | `GlobalConstants.AIAbilityConstants` | EmoteBroadcast |
+| EmoteBroadcast actions | `EquippedActions` | `Ai_Human_Broadcast`, `Ai_Human_Broadcast_Bow`, `Ai_Human_Broadcast_Hammer` (no area of effect, no window actions; only the animation) |
+| `BroadcastTime` | `AIAnimStates` | Default 2.0, BigBiped 2.4, Rawbone 2.0, Bug 2.86, Wolf 3.33, BigCat 3.3 and others |
+| `BroadcastDelay` | `AIAnimStates` | 45 s (Default, BigBiped, Rawbone), 90 s (the others) |
+| `EntityTypes` | `EnemyAIComponentData` | for example `EntityType_Bandit-Standard`, `EntityType_Beast-Wolf` |
+
+Only bipeds and rawbones have an EmoteBroadcast action (394 creature abilities), so only they
+call. The `broadcast` and `broadcast_wolf` clips exist in the wolf and big cat animation sets,
+but no action uses them. The client has no broadcast logic and no RPC for it: the call is server
+AI, and the client only sees the emote ([77](Client-RPCs#77-entityperformedability)).
+
+### In the emulator
+
+How the original server chose who answers is not known. The emulator's rules:
+
+1. A creature that notices a player as Aggressive plays its alert emote first. Then, if
+   `BroadcastDelay` has passed since its last call, it plays a random EmoteBroadcast ability for
+   `BroadcastTime` (sent as the time of 77) and calls.
+2. Allies: other living creatures whose entity type has the same family, the part before the
+   first `-` (`EntityType_Bandit-Standard` and `EntityType_Bandit-Defender` are both
+   `EntityType_Bandit`). They must have no target, not be returning home, react Aggressive or
+   Scared to hearing, and not be ignoring that player after a taunt.
+3. Range: the ally's own loud hearing range, `Awake3LoudRange` (bandits 24 m), or
+   `Sleep3LoudRange` when asleep (bandits 12 m; the call wakes it). The call is treated as a loud
+   sound that only allies hear.
+4. An ally that answers takes the caller's target with its `OnHearing` reaction, as if it had
+   heard the player (behaviour SensoryEventResponse on its first decision). It does not call
+   again itself, because it already has a target and skips the alert.
+
+Data: creature fields `type` (`EntityTypes`), `broadcast` (`BroadcastTime`), `broadcastdelay`
+(`BroadcastDelay`) in `Data/CreatureAi.txt`.
 
 ## Dodging
 
