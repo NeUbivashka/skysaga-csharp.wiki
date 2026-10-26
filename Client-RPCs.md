@@ -501,7 +501,13 @@ Stub `FUN_00B25580`.
 
 | Field | Bits | Encoding |
 |---|---:|---|
-| value | 4 | ranged max 8, meaning not identified |
+| direction | 4 | ranged max 8 |
+
+Sent by `FUN_00B24BB0` (character state component, vtable slot `0x01331624`) when the movement state
+becomes 7 Dodge. The value is the dodge direction stored at character state `+0x34`
+(`FUN_00C09310`), the index of the dodge animation: 0 forward, 1 and 2 right, 3 to 5 back, 6
+and 7 left. See [Dodging](Creature-AI#dodging) for the table and the server-to-client
+counterpart 281.
 
 ### 295 PerformJump
 

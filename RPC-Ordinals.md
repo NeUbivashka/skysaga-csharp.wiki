@@ -292,7 +292,7 @@ InventoryItemTransferAll have no sender in the 36731 client: only their names ar
 | 278 | `FF 9D` | RPCPerformCraftingDropSlotAction |
 | 279 | `FF 9E` | RPCRepairItem |
 | 280 | `FF 9F` | [RPCPlayerDodged](Client-RPCs#280-playerdodged) |
-| 281 | `FF A0` | RPCEntityDodged |
+| 281 | `FF A0` | [RPCEntityDodged](Creature-AI#281-entitydodged-ff-a0) |
 | 282 | `FF A1` | RPCNarrativeDidNotComplete |
 | 283 | `FF A2` | RPCShopPurchaseWithCurrency |
 | 284 | `FF A3` | RPCShopPurchaseWithInventoryItem |

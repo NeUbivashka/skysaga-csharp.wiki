@@ -19,6 +19,7 @@ chickens flee when hit.
 | Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
 | Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
 | Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
+| Dodge | A creature with `DodgeProbability` > 0 (only `FightingSkill_Biped_Rogue`, 100) may avoid a player's hit: no damage, it jumps aside with [281 EntityDodged](#dodging). See [Dodging](#dodging). |
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
@@ -53,7 +54,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), dodging (`DodgeProbability`), broadcasts (`EmoteBroadcast`, `BroadcastTime`, `BroadcastDelay`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), broadcasts (`EmoteBroadcast`, `BroadcastTime`, `BroadcastDelay`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -214,6 +215,81 @@ Example, 80 for entity 42 with the default performer `0x29485EFC`, kind 1, 0.5 s
 The emulator sends none of 78 to 80: a creature attack is one 77 and the client plays the
 action's charge, active and recover times itself. When the original server sent them (combo
 creatures, a server-side stagger or block) is not known.
+
+## Dodging
+
+### Data
+
+| Field | Where | Value in 36731 |
+|---|---|---|
+| `DodgeProbability` | `AIFightingAbilities` | 100 for `FightingSkill_Biped_Rogue` (capabilities `Ai_Biped_Rogue`, `Ai_FTUE_Biped_Rogue`), 0 for the other 45 |
+| `DodgeDistance`, `DodgeSpeed` | creature `PhysicalProperties.Stat` | `Creature_Base_Biped` 4 m at 7 m/s, `Creature_Base_Rawbone` 2 at 6, `Creature_Base_Raptor` and `Creature_Base_Skitterling` 3 at 9, `Creature_Player` 5 at 9 |
+| `MinTimeBetweenDodges` | `GlobalConstants.Control.Dodge` | 0.33 s |
+| `PrioritiseSideDodge`, `NoDirectionDodgeBackward` | `GlobalConstants.Control.Dodge` | true, false |
+| `DodgeConsumption`, `ExhaustedDodgeFactor` | `GlobalConstants.Combat.Stamina` | 0, 0.01 |
+
+Rogues in the 36731 entities: `Arctic_Human_Rogue_*`, `Arctic_HumanA_Rogue_*`,
+`Forest_HumanA_Rogue_*`, `Desert_Cat_Rogue_*`, `Jungle_Lizard_Rogue_*`, `Rawbone_Rogue_*`,
+`FTUE_Rawbone_Rogue_*` (31 entities).
+
+### 281 EntityDodged (`FF A0`)
+
+Server to client. Reader `FUN_007F15E0`, handler `FUN_007D3230` (registered by
+`FUN_007DA530` from `ClientNet_RegisterRpcHandlers`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, as the entity of [77](Client-RPCs#77-entityperformedability) |
+| direction | 4 | ranged max 8 |
+
+Client behaviour: the handler finds the entity; if it has a `ClientPlayerAspectsComponent` whose
+byte `+0x81` has bit 8 (the locally controlled player) nothing happens. Otherwise it calls the
+entity's `CharacterStateComponent` virtual `+0x48` (`FUN_00B4A440`): stores the direction at
+`+0x34` (`FUN_00C09300`) and enters movement state 7 Dodge (`FUN_00B4B880(7, 0, 0)`). The client
+does not move the entity; the server moves it.
+
+Direction: entering state 7, the animation code (`FUN_0070CBF0`) plays the transition at
+`DAT_01449EB4[direction]`, a table built by `FUN_004140B0` from these names:
+
+| Direction | Transition |
+|---:|---|
+| 0 | To Dodge Forward |
+| 1 | To Dodge Right |
+| 2 | To Dodge Right |
+| 3 | To Dodge Back |
+| 4 | To Dodge Back |
+| 5 | To Dodge Back |
+| 6 | To Dodge Left |
+| 7 | To Dodge Left |
+
+The table has 8 entries; 8 (the ranged maximum) is past its end. The labels of 1, 3, 5 and 7 as
+diagonals (forward-right, back-right, back-left, forward-left) are an interpretation of the
+order. The player's own [280 PlayerDodged](Client-RPCs#280-playerdodged) sends the same value
+(`+0x34`).
+
+Example, entity 42 dodges right: bytes `FF A0 00 00 00 2A`, then the bits `0010`.
+
+### In the emulator
+
+How the original server decided a dodge is not known. The emulator's rules:
+
+1. Trigger: a player's attack hits the creature ([RunActionList](Client-RPCs#29-runactionlist) with
+   a target entity; the client sends it at the hit). Before damage, `Combat.PlayerAttack` asks the
+   AI.
+2. The creature dodges when it has `DodgeProbability`, `DodgeDistance` and `DodgeSpeed` > 0, is
+   awake, is not using an ability (attack, emote), its previous dodge ended at least
+   `MinTimeBetweenDodges` ago, and a roll of 0 to 100 is below `DodgeProbability`.
+3. On a dodge the hit does nothing (no damage, no HitOccurred, no knockback). The creature turns to
+   the attacker, takes it as target as on a hit, and drops its planned ability.
+4. Direction: `PrioritiseSideDodge` true, so left (6) or right (2) at random; otherwise back (4).
+   Right is the creature's facing turned 90° clockwise seen from above: facing `(sin yaw, 0, cos
+   yaw)`, right `(cos yaw, 0, −sin yaw)`.
+5. The server sends 281 to all players and moves the creature `DodgeSpeed` m/s along that
+   direction for `DodgeDistance` / `DodgeSpeed` s (a biped rogue: 4 m in 0.57 s), with
+   `characterstateid` 7 and `inputmovement*` set to the direction and speed. A step higher than
+   `JumpHeight` or a gap ends it early.
+6. While a rogue attacks it cannot dodge, so with probability 100 it is hit only during its own
+   attacks and in the 0.33 s after a dodge.
 
 ## Projectiles
 
