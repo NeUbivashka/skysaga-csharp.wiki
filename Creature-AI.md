@@ -72,7 +72,7 @@ every persistence trait), as are `IgnoreAfterLostTime`, `RunSpeedModifier` and
 `RunTimeFromTargetInSeconds` (0 everywhere). The client only loads the AI fields (for example
 `FUN_00D67660`, `FUN_00D62FB0`); the AI code is not in the client.
 
-Not implemented: `IsARelentlessAttacker`, `CanHide`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
+Not implemented: `IsARelentlessAttacker`, `CanHide`, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -154,7 +154,9 @@ The conditions are ordinary `Conditions` rows with AI tests:
 | `Ai_CanPathToTarget` | | the creature can walk to the target |
 | `Ai_IsEntityUsingAbilityTag` | `ActionTagList`, `EntityType` TargetEntity | the target is using an ability with one of the tags (attacking, or ActionBlock) |
 | `Ai_HasImmobilisedPlayer` | | |
-| `Ai_HasEnoughSpawnBudget`, `Ai_TimeSinceLastSummonIs` | | summoning |
+| `Ai_HasEnoughSpawnBudget` | | the creature may summon now (see [Summoning](#summoning)) |
+| `Ai_TimeSinceLastSummonIs` | `Seconds` | more than this many seconds since its last summon |
+| `CompareValue` | `Value1`, `Operator`, `Value2` | only one form is used by AI conditions: `Condition_SourceLowHealth` = SourceEntity `HealthFraction` LessThanOrEqual 0.25 |
 | `ConditionAndList`, `ConditionOrList` | references with `Invert` | for example `Condition_AiShouldUseRanged` = Ranged or Taunt behaviour, or (not `Condition_AiCanPathToTarget` and `Condition_AiHasAnyActionInRange`) |
 | `Constant` | `True` | `Condition_AlwaysTrue` |
 
@@ -752,3 +754,90 @@ spit follows a player who runs sideways.
 RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
 the client calls the projectile's impact (virtual `+0x48`) there.
 
+## Summoning
+
+### Data
+
+A summon is an ordinary creature ability whose EquippedAction (`Ai_Spawn_*`) runs, on
+`OnActiveWindowEntered`, an AlwaysAction with a `SpawnEntityAction`:
+
+| Field | Example (`Ai_Spawn_Rawbone_Summoner_Def`) |
+|---|---|
+| `CreaturesToSpawn.CreatureOrCreatureList` | `Type` CreatureList, `CreatureList` `Spawner_Rawbone_Summoner_Def` |
+| `SpawnParams` | `MinionSpawner_Defensive` |
+| `SpawningType` | Offensive or Defensive |
+
+The abilities carry tags `ActionSpawn` plus `ActionSpawn_Attack` or `ActionSpawn_Defence`. 16 such
+actions exist in 36731: BigCat, Raptor, Wolf, Skitterling and Rawbone summoner leaders, Biped
+beastmasters 0 to 4, Yeti brute.
+
+`CreatureLists` rows:
+
+| Field | Meaning |
+|---|---|
+| `Category` | `Random`: one entry is picked by weight. `Group`: used by the emulator as "one draw per creature" |
+| `CreatureListEntries[].SpawnFrequency` | weight |
+| `CreatureListEntries[].Name` or `.SubList` | a creature blueprint or another list |
+| `Filter.ValidDifficulties` | `Values[].Difficulty` (Easy, Medium, Hard) and `Invert` |
+| `Filter.ValidWorldTypes` | `Values[].WorldType` (EndGame) and `Invert` |
+
+Summoner lists hold squads: for example `Spawner_Rawbone_Summoner_Def` picks one of several sub
+lists per difficulty, and each sub list holds Rawbone fighters, archers and similar.
+
+`SpawnParams` used by summons (`SpawnLocationParams.Type` OffsetFromSpawner):
+
+| Name | `NumberToSpawn` | `Radius` | `Angle` | `HomeRange` | `MaxDistanceFromSpawnPosition` |
+|---|---|---|---|---|---|
+| `MinionSpawner_Attack`, `MinionSpawner_Defensive` | 1–4 | 5–6 | 45–135 | 20 | 4 |
+| `MinionSpawner_1_4` | 1–4 | 8–12 | 120–240 | 20 | 4 |
+
+Selection list `HasSummonAbility`:
+
+| Tags | Condition |
+|---|---|
+| ActionSpawn_Defence, ActionSpawn | `Condition_SourceLowHealth` (health fraction ≤ 0.25) |
+| ActionSpawn, ActionSpawn_Attack | not `Condition_AiCanPathToTarget` |
+| ActionSpawn, ActionSpawn_Attack, ActionSpawn_Defence | `Condition_AiIsInSpawnBehaviour` |
+
+The table rule that adds this list is `Condition_AiCanSummon` = `Condition_AiHasEnoughSpawnBudget`
+and `Condition_AiTimeSinceLastSummonGreaterThan10`. Only 7 selection tables contain it:
+`AllAbilitiesSelector`, `Beast_withMixedRangeAndSummon`, `StaticBeast_withMixedRangeAndSummon`,
+`Biped_Beastmaster`, `Rawbone_Summoner`, `Rawbone_Mage`, `Rawbone_Brute_Kras`. BigCat and wolf
+leaders have summon abilities but use `Beast_withMeleeAndRanged`, so they never summon. Tested in
+game with `Desert_BigCat_Leader_0`.
+
+`EnemyAICapability.SpawnMinionCooldownInSeconds`: 25 to 150 (60 for most creatures).
+
+The data has no budget cost per creature, and the map difficulty (`MapSpec` searchable field 3) is
+not decoded.
+
+### In the emulator
+
+1. **Budget.** `Ai_HasEnoughSpawnBudget` is true when `SpawnMinionCooldownInSeconds` has passed
+   since the creature's last summon and its live minions are fewer than the largest
+   `NumberToSpawn` maximum among its summon abilities. This is the emulator's interpretation.
+2. **Spawn behaviour** is never set, so only the low health and cannot-path rules can pick a
+   summon.
+3. **When.** The summon happens at the ability's hit time (start of the active window), like a
+   melee hit.
+4. **Difficulty.** Taken from the summoner's name suffix (emulator interpretation): `_0` Easy, `_1`
+   Medium, `_2` and above Hard, `_3` and above also world type EndGame. No suffix gives Medium.
+5. **Choice.** For a `Random` top list, one entry passing the filters is picked by weight. A sub
+   list then gives each creature by its own weighted draw (recursively); a blueprint is used for
+   every creature. A `Group` list draws once per creature.
+6. **Count.** Random in `NumberToSpawn`, limited to the room left under the budget.
+7. **Place.** At `Radius` from the summoner, turned from its facing by `Angle` to a random side,
+   put on the ground below. Fails silently where there is no ground.
+8. **Minion.** Added with [EntityAdd](Client-RPCs) like any creature. Its spawn point is where it
+   appears, with the spawn params' `HomeRange` and `MaxDistanceFromSpawnPosition`. It takes the
+   summoner's target at once and does not respawn after death.
+
+Tested in game with `Rawbone_Summoner_0`.
+
+Data: rows in `Data/CreatureAi.txt`:
+
+- `creaturelist <Name> <Category> <weight>:<list|bp>:<name>:<[!]difficulties|*>:<[!]worlds|*> ...`
+- `minionspawn <Name> count=<min>:<max> radius=<min>:<max> angle=<min>:<max> home=<HomeRange> roam=<MaxDistanceFromSpawnPosition>`
+- `summon <EquippedAction> list=<CreatureList> params=<SpawnParams> type=<SpawningType>`
+- creature field `summoncooldown=<SpawnMinionCooldownInSeconds>`
+- conditions `spawnbudget`, `sincesummon <seconds>`, `healthbelow <fraction>`
