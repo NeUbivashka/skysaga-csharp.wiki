@@ -494,8 +494,12 @@ Stub `FUN_0086D540`, field writer `FUN_00859000`.
 
 | Field | Bits | Encoding |
 |---|---:|---|
-| pitch | 15 | degrees, `v * 32 + 0x3200`, ranged max 0x6400 |
-| yaw | 15 | same |
+| pitch | 15 | radians, `v * 32 + 0x3200`, ranged max 0x6400 (`FUN_0086D370` multiplies by `DAT_012A8D34` = 32.0 and clamps to ±0x3200) |
+| yaw | 15 | same; same convention as the body yaw of 155 EntityMoved (0 = +Z, atan2(x, z)), but in radians |
+
+Checked against a log: the yaw runs over ±3.14 and equals the EntityMoved yaw in degrees ÷ 57.3.
+The pitch was 0.15 to 0.37 with the camera looking at the ground; the emulator reads positive as
+looking down, which places `!spawn` at the looked-at voxel (tested in game).
 
 ### 280 PlayerDodged
 

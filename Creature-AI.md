@@ -36,6 +36,7 @@ chickens flee when hit.
 | Avoidance | A moving creature does not walk into other living creatures within its `AICapabilities.AvoidanceRange` (2.5 m for all fighters and prey, 0 for the rest): the part of its step that points at such a neighbour is removed, so it slides past; head-on it turns 90° to the right; when no direction is free it stands. See [Avoidance](#avoidance). |
 | Circling | A creature whose fighting skill has `CircleTarget` (wolves, bears, raptors, rogues, defenders, guardians, flying bugs and others), in the near zone and in reach while it waits for its next attack, walks around the target at `WalkSpeed` facing it, instead of a combat idle emote. The side is chosen at random after each attack. |
 | Crowded attacks | The wait for the next attack is multiplied by 1 + `AttackTimeModifier` × (near-zone fighters − `MinNumForAttackTimeModification`), never less than × 1 (`AttackTime`: 0.2 and 1 for every skill in 36731, so three near fighters wait 1.4 times longer). |
+| Creature fights | Creatures notice, hit and kill each other by their relationship tables (wolves attack bandits and prey, bandits attack wolves and big cats, run from bears). See [Relationships between creatures](#relationships-between-creatures). |
 | Friendly, Ignore | Nothing. |
 | Movement | Position and yaw on `smoothedtransformcomponent`. The ground is the first solid voxel below the creature (searched from `JumpHeight` above it when stepping); a step higher than `JumpHeight` stops it. Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). The hit is checked at charge + `BeginFactor` × active time: the target must be within reach. |
@@ -57,8 +58,10 @@ Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: act
 creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
 
 Relationship to a player: the table's row with `BlueprintName` `Player`, else its row with no
-blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
-FightOnSight-like (Aggressive on sight and close range).
+blueprint and no entity types, following `BaseTable`. Rows with a `Condition` (the chicken suit
+and bunny head rows) are skipped: they apply only to players wearing that item, which the
+emulator does not check yet. Before this rule fennecs read the chicken suit row and attacked
+every player. Of the 689 creatures, 657 are FightOnSight-like (Aggressive on sight and close range).
 
 Not implemented: `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
@@ -467,6 +470,82 @@ How the original server decided a dodge is not known. The emulator's rules:
    `JumpHeight` or a gap ends it early.
 6. While a rogue attacks it cannot dodge, so with probability 100 it is hit only during its own
    attacks and in the 0.33 s after a dodge.
+
+## Relationships between creatures
+
+### Data
+
+`EnemyAIComponentData.RelationshipTable` names a table in `AIEntityRelationshipTables`. A table
+is an ordered list of rows plus an optional `BaseTable`; the rows of the base table follow the
+table's own rows. Each row has:
+
+| Field | Meaning |
+|---|---|
+| `EntityTypes` | list of entity types such as `EntityType_Beast-Wolf` (type `EntityType_Beast`, subtype `Wolf`) or `EntityType_Bandit` |
+| `BlueprintName` | one entity blueprint (`Player` for players) |
+| `Condition` | optional; used only by player rows (items worn) |
+| `RelationshipDescription` | `OnSight`, `OnCloseRange`, `OnHit`: Ignore, Friendly, Aggressive or Scared |
+
+A creature's own type is `EnemyAIComponentData.EntityTypes` (one per creature in 36731).
+
+Example, `Relationship_Bandit_Fighter` (flattened):
+
+| Row | OnSight | OnCloseRange | OnHit |
+|---|---|---|---|
+| `EntityType_Bandit-Defender` | Friendly | Friendly | Ignore |
+| `EntityType_Bandit` | Ignore | Ignore | Ignore |
+| `EntityType_Rare` | Ignore | Ignore | Aggressive |
+| `EntityType_Beast-Bear` | Scared | Scared | Aggressive |
+| `EntityType_Beast-Skeleton`, `-Wolf`, `-BigCat` | Aggressive | Aggressive | Aggressive |
+| `EntityType_Beast` | Ignore | Ignore | Aggressive |
+
+`Relationship_Wolf` has `EntityType_Prey` and `EntityType_Bandit` Aggressive, its own wolves
+Friendly, `EntityType_Beast-Yeti` Scared on hit.
+
+`GlobalConstantsCombat.CreatureVersusCreatureDamage` is the damage curve for creature hits on
+creatures: -20 → 65, -10 → 80, 0 → 125, 10 → 290, 20 → 1050 (weapon level minus armour level).
+
+### Matching
+
+The first row that matches the other creature wins:
+
+1. A row with entity types matches when the other creature's type equals one of them, or starts
+   with it followed by `-` (`EntityType_Beast` matches `EntityType_Beast-Wolf`). The order of the
+   rows makes the subtype rows win over the general type rows that follow them.
+2. A row with a blueprint name matches that blueprint.
+3. A row with neither matches everything.
+
+Player rows and rows with a `Condition` are not used for creatures. When no row matches, the
+emulator ignores the other creature (its interpretation; no table in 36731 lacks a catch-all row
+for the types it lists).
+
+### In the emulator
+
+- Noticing: after checking players, a creature without a target checks the living creatures
+  within its sight distance with the same distance and angle rules (`AggroCloseRange*`,
+  `AggroSeen*`) and the matched row's `OnCloseRange` and `OnSight`.
+- Hits: a creature hit by a creature takes the matched row's `OnHit` (a player's hit takes the
+  player row's `OnHit`).
+- Melee damage on a creature: the victim may dodge or block as against a player, then damage is
+  `CreatureVersusCreatureDamage` at attacker WeaponLevel + action `WeaponLevelModifier` − victim
+  armour; HitOccurred and CombatResult go to all players. At 0 health the server sends
+  KillOccurred (attacker, victim); the corpse is removed and respawned like any corpse, and the
+  winner plays its `EmoteVictory`.
+- Projectiles: a projectile also hits the creature that was its launcher's target, with the
+  same 1 × 2 × 1 box as a player (an emulator assumption; creature body sizes are not in GeoData
+  or the blueprints and probably come from the client's model files).
+- Avoidance ignores the creature's own target, so a creature can come within reach of the
+  creature it fights.
+- The block decision reads a creature target's current ability tags in place of the player's
+  action ([What the player is using](#what-the-player-is-using)).
+- Not done: creatures do not hear other creatures' footsteps.
+
+Tested in game: a bandit fighter and a forest wolf notice each other and fight; the wolf killed
+the bandit (125 per hit each way; the wolf has 1000 health, the bandit 800). A skitterling hunts
+and kills chickens.
+
+Data: rows `relation <Table> <type:EntityType|bp:Blueprint|*> <OnSight> <OnCloseRange> <OnHit>`,
+`damagecreature <curve>` and the creature field `relations=<Table>` in `Data/CreatureAi.txt`.
 
 ## Projectiles
 
