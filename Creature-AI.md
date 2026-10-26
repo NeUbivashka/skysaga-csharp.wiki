@@ -249,7 +249,9 @@ How the original server chose who answers is not known. The emulator's rules:
    `Sleep3LoudRange` when asleep (bandits 12 m; the call wakes it). The call is treated as a loud
    sound that only allies hear.
 4. An ally that answers takes the caller's target with its `OnHearing` reaction, as if it had
-   heard the player (behaviour SensoryEventResponse on its first decision). It does not call
+   heard the player (behaviour SensoryEventResponse on its first decision). It keeps the target
+   while the player is within the larger of its loud hearing range and its distance to the
+   player at the call; otherwise a far ally would drop the target at once. It does not call
    again itself, because it already has a target and skips the alert.
 
 Data: creature fields `type` (`EntityTypes`), `broadcast` (`BroadcastTime`), `broadcastdelay`
