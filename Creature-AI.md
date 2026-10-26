@@ -19,6 +19,7 @@ chickens flee when hit.
 | Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
 | Taunt | When the target cannot be reached (behaviour Taunt) the creature stands and faces it and makes one taunt: an ability of the pool that reaches (for example `Launch_Rock`), otherwise an `EmoteTaunt` ability for the anim state's `TauntTime`. When the taunt ends it ignores that player for `IgnoreAfterTauntTime` (persistence trait; 5 s for the bandit, 10 s for the skitterling): it drops the target, plays `EmoteLost`, does not see or hear that player, and takes it again only when hit or after the time. |
 | Combat idle | Once per wait for the next attack, standing within reach, an `EmoteCombatIdle` ability; the next attack cuts it (it is sent with the remaining wait as its time). |
+| Squad | Creatures with the same target share it out: up to `DesiredNearFighters` fight in the near zone, up to `DesiredFarFighters` hold the far zone with ranged attacks only, the rest stay out of combat range. See [Squads and range zones](#squads-and-range-zones). |
 | Call allies | After the alert, a creature with an `EmoteBroadcast` ability plays it for the anim state's `BroadcastTime` and calls its allies to the target; again at most every `BroadcastDelay`. See [Calling allies](#calling-allies). |
 | Dodge | A creature with `DodgeProbability` > 0 (only `FightingSkill_Biped_Rogue`, 100) may avoid a player's hit: no damage, it jumps aside with [281 EntityDodged](#dodging). See [Dodging](#dodging). |
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
@@ -55,7 +56,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
+Not implemented: `CircleTarget`, `AttackTimeModifier`, `ChargeInOdds*`, `IsARelentlessAttacker`, summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -216,6 +217,61 @@ Example, 80 for entity 42 with the default performer `0x29485EFC`, kind 1, 0.5 s
 The emulator sends none of 78 to 80: a creature attack is one 77 and the client plays the
 action's charge, active and recover times itself. When the original server sent them (combo
 creatures, a server-side stagger or block) is not known.
+
+## Squads and range zones
+
+### Data
+
+`AIFightingAbilities`, per fighting skill:
+
+| Field | Biped_Fighter | Biped_Archer | Beast_Wolf | Meaning in the emulator |
+|---|---|---|---|---|
+| `NearRangeMin`, `NearRangeMax` | 4, 7 | 10, 13 | 7, 7 | near zone; `NearRangeMin` is also where back-off ends |
+| `FarRangeMin`, `FarRangeMax` | 7, 10 | 10, 13 | 7, 10 | far zone ring (min and max are swapped for Biped_Rogue: 10, 3; the emulator takes the smaller as inner) |
+| `SquadAttackScoring.AttackPriorityScore` | 0 | 0 | 0 | added to the creature's rank (10 for Beastmaster, Bug_Queen, Bug_Veteran, Raptor_Leader, Rawbone_Mage, Rawbone_Summoner) |
+| `SquadAttackScoring.HitRecentlyScore` | 2 | 2 | 2 | added to the rank while hit within `AICapabilities.TimeForHitRecently` (30 s for bandits) |
+| `SquadAttackScoring.NearRangeZoneScore` | 3 | 1 | 3 | value of the near zone |
+| `SquadAttackScoring.FarRangeZoneScore` | 1 | 4 | 1 | value of the far zone |
+| `SquadAttackScoring.OutOfCombatZoneScore` | 0 | 5 | 0 | value of staying out of combat range |
+| `SquadLeaderValues.DesiredNearFighters` | 3 | 3 | 4 | places in the near zone |
+| `SquadLeaderValues.DesiredFarFighters` | 2 | 2 | 2 | places in the far zone |
+| `SquadLeaderValues.MinAngleToNextAI` | 30 | 30 | 30 | least angle between holders around the target, degrees |
+
+A skill with `NearRangeMax` 0 or both far values 0 (Bug_Queen, Plant) has no zones: it always
+fights as Near. The client has no squad logic and no squad RPC; all of it is server AI.
+
+### In the emulator
+
+How the original server used these values is not known. The emulator's rules, run every AI
+update (100 ms):
+
+1. **Squad.** All creatures with a target and the Aggressive reaction, grouped by target (any
+   entity family).
+2. **Rank.** `AttackPriorityScore`, plus `HitRecentlyScore` when the creature was hit within
+   `TimeForHitRecently`; ties: the creature already nearer in zone order (Near before Far before
+   Out), then the one nearer to the target.
+3. **Leader.** The first creature in rank order; its `SquadLeaderValues` set the places for the
+   whole squad.
+4. **Zones.** In rank order each creature takes the zone with the highest score of its own
+   `SquadAttackScoring` among those with a free place (Out always has one). Equal scores take the
+   nearer zone. A bandit squad of six: three Near, two Far, one Out. An archer (Out 5 > Far 4 >
+   Near 1) always takes Out.
+5. **Near** fights as before (chase, attack, back off).
+6. **Far and Out** drop melee abilities from the selection pool and keep ranged ones, so a bandit
+   in the far zone throws `Launch_Rock` when it reaches. Otherwise they hold a point around the
+   target:
+   - Far: on the far ring; if the creature is outside it, it moves to the middle of the ring.
+   - Out: never nearer than the outer far radius; further out it stays where it is.
+   - Bearing: its own bearing from the target. Holders are sorted by bearing, and each is pushed to
+     at least `MinAngleToNextAI` past the previous one.
+   - It walks there at its `ToTarget` speed and faces the target once there.
+7. A change of zone is logged: `squad zone Far (target 1704, near 3/3, far 2/2)`.
+
+Tested in game with six `Forest_Human_Fighter_0`: three attacked, two held at 7 to 10 m and threw
+rocks, one stood further out; when a near fighter dropped out, the next one moved in.
+
+Data: creature fields `nearmin`, `nearmax`, `farmin`, `farmax`, `squad` (`Attack:Near:Far:Hit:Out`
+scores), `leader` (`Near:Far:Angle`), `hitrecently` in `Data/CreatureAi.txt`.
 
 ## Calling allies
 
