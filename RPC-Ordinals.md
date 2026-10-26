@@ -89,9 +89,9 @@ InventoryItemTransferAll have no sender in the 36731 client: only their names ar
 | 75 | `D1` | RPCAoETriggered |
 | 76 | `D2` | [RPCSetInputMovement](Client-RPCs#76-setinputmovement) |
 | 77 | `D3` | [RPCEntityPerformedAbility](Client-RPCs#77-entityperformedability) |
-| 78 | `D4` | RPCEntityStartedSequentialCombo |
-| 79 | `D5` | RPCSetEntityActionState |
-| 80 | `D6` | RPCEntityActionRecovery |
+| 78 | `D4` | [RPCEntityStartedSequentialCombo](Creature-AI#fields-of-78-to-80) |
+| 79 | `D5` | [RPCSetEntityActionState](Creature-AI#fields-of-78-to-80) |
+| 80 | `D6` | [RPCEntityActionRecovery](Creature-AI#fields-of-78-to-80) |
 | 81 | `D7` | [RPCExecuteEntityAction](Devices-and-Interaction#interacting) |
 | 82 | `D8` | RPCSendBroadcastMessage |
 | 83 | `D9` | [RPCCraftingNotification](Crafting#83-craftingnotification) |

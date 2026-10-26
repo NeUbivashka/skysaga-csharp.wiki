@@ -16,7 +16,9 @@ chickens flee when hit.
 | Hit | The `OnHit` reaction, and the target is kept for `HuntTimeAfterHitInSeconds`. |
 | Keep target | While inside `AggroSeenDistance` or the hunt time. |
 | Alert | On noticing a player as Aggressive, an ability tagged `EmoteAlert` plays first, for the `AIAnimStates` `AlertTime` of the capability's `AnimState`. |
-| Aggressive | Run at `RunSpeed` until an `ActionMelee` ability's reach covers the target, then use one of those at random (rule `Condition_AiHasMeleeActionInRange` of `HasMeleeAttacks`). Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Aggressive | The attack is chosen by the fighting ability's selection table ([Ability selection](#ability-selection)): when an attack is ready the creature picks one ability from the selected pool at random, then runs to its reach (3D distance) and uses it. Next attack after `NextAttackMinTime` to `NextAttackMaxTime`. |
+| Taunt | When the target cannot be reached (behaviour Taunt) and the pool has nothing in reach, the creature stands, faces the target and plays an `EmoteTaunt` ability for the anim state's `TauntTime`. After `TauntTime` + `IgnoreAfterTauntTime` (persistence trait) of taunting it drops the target and plays `EmoteLost`. |
+| Combat idle | While waiting for the next attack within reach, once per wait, an `EmoteCombatIdle` ability that ends before the next attack is due. |
 | Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
@@ -51,7 +53,7 @@ Relationship to a player: the table's row with `BlueprintName` `Player`, else it
 blueprint and no entity types, following `BaseTable`. Of the 689 creatures, 657 are
 FightOnSight-like (Aggressive on sight and close range).
 
-Not implemented: the other selection rules, ranged attacks, taunts and combat idles, near/far range zones, squads, dodging, `InstantResponseToHearingEventList`.
+Not implemented: near/far range zones, squads (`SquadAttackScoring`, `SquadLeaderValues`), dodging (`DodgeProbability`), broadcasts (`EmoteBroadcast`, `BroadcastTime`, `BroadcastDelay`), summoning, teleporting, immobilising, blocking, player knockback from creature hits, homing projectiles, `InstantResponseToHearingEventList`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -101,6 +103,67 @@ fighting `FightingSkill_Spider` (next attack 1.5 to 3 s, near zone 4 to 7, far z
 selection table `Beast_withMelee` → list `HasMeleeAttacks` while
 `Condition_AiCanPathToTarget` holds.
 
+## Ability selection
+
+Each `AIFightingAbilities` row names an `AbilitySelectionTable` (28 tables; for example
+`Biped_Fighter`, `Beast_withMelee`, `Beast_withMeleeAndRanged`). `GlobalConstants.AIAbilityConstants`
+names the tag of each ability role: `MeleeAbilityTags` ActionMelee, `RangedAbilityTags`
+ActionProjectile, `TauntAbilityTags` EmoteTaunt, `CombatIdleAbilityTags` EmoteCombatIdle,
+`AlertAbilityTags` EmoteAlert, `LostAbilityTags` EmoteLost, `VictoryAbilityTags` EmoteVictory,
+`BroadcastAbilityTags` EmoteBroadcast, `BlockAbilityTags` ActionBlock, `ShieldBreakerAbilityTags`
+ActionShieldBreaker, `SpawnAbilityTags` ActionSpawn, ActionSpawn_Attack, ActionSpawn_Defence,
+`TeleportAbilityTags` ActionTeleport, `ImmobiliseAbilityTags` ActionImmobilise.
+
+**Table.** `AbilityTableSelectionRule[]`: `{AbilitySelectionList, Condition {Condition, Invert}}`.
+
+**List.** `AbilitySelectionRule[]`: `{ActionTagList, Condition {Condition, Invert}, SelectIfTrue,
+Frequency}` (Frequency is 0 or 1 in 36731).
+
+Example, `Biped_Fighter` (the forest bandit):
+
+| Table rule | List | List rules |
+|---|---|---|
+| `Condition_AiCanPathToTarget` | `HasMeleeAttacks` | ActionMelee if `Condition_AiIsInMeleeBehaviour`; ActionMelee if `Condition_AiHasMeleeActionInRange`; ActionProjectile if `Condition_AiIsInRangedBehaviour` |
+| `Condition_AiHasProjectileActionInRange` | `HasRangedAttack` | ActionProjectile, ActionMelee if `Condition_AiIsInMeleeBehaviour`; ActionProjectile if `Condition_AlwaysTrue` |
+
+The conditions are ordinary `Conditions` rows with AI tests:
+
+| Test | Arguments | Meaning |
+|---|---|---|
+| `Ai_IsInBehaviour` | `Behaviour`: Melee, Ranged, Taunt, CloseRange, SensoryEventResponse, Immobilise, Teleport, Spawn | the creature's current behaviour |
+| `Ai_HasActionInRange` | `ActionTagList` | one of its abilities with one of the tags reaches the target |
+| `Ai_CanPathToTarget` | | the creature can walk to the target |
+| `Ai_IsEntityUsingAbilityTag` | `ActionTagList`, `EntityType` TargetEntity | the target is using an ability with one of the tags (attacking, or ActionBlock) |
+| `Ai_HasImmobilisedPlayer` | | |
+| `Ai_HasEnoughSpawnBudget`, `Ai_TimeSinceLastSummonIs` | | summoning |
+| `ConditionAndList`, `ConditionOrList` | references with `Invert` | for example `Condition_AiShouldUseRanged` = Ranged or Taunt behaviour, or (not `Condition_AiCanPathToTarget` and `Condition_AiHasAnyActionInRange`) |
+| `Constant` | `True` | `Condition_AlwaysTrue` |
+
+The selection runs on the server; the client only receives the chosen action
+([77](Client-RPCs#77-entityperformedability)). How the original server applied the tables is not
+known, so these rules are the emulator's:
+
+1. **Pool.** For each table rule whose condition holds, in order, take its list; for each list rule
+   whose condition result equals `SelectIfTrue`, add every creature ability having **any** of the
+   rule's tags. "Any" follows the name `Condition_AiHasAnyActionInRange` (tags ActionProjectile,
+   ActionMelee) and is used for selection rules too.
+2. **Behaviour.** SensoryEventResponse on the first decision after a sound picked the target;
+   Ranged when `IsRangedFighter`; Taunt when the target cannot be reached; Melee otherwise.
+   "Cannot be reached": a step on the way is higher than `JumpHeight`, or a melee ability reaches
+   the target horizontally but not in 3D (the target stands above). CloseRange, Immobilise,
+   Teleport and Spawn are never set.
+3. **Target state.** `Ai_IsEntityUsingAbilityTag` is false: the server does not track yet what the
+   player is using.
+4. **Choice.** When an attack is ready, one ability of the pool is planned at random and kept until
+   used; a planned ability out of reach makes the creature run to it. A bandit with two swords and
+   `Launch_Rock` (reach 12) in its pool therefore sometimes throws from range and sometimes runs in.
+   Abilities without ActionMelee or ActionProjectile (emotes such as `Howl`) count as in reach.
+5. Unsupported tests are false.
+
+Data: `selectiontable`, `selectionlist` and `condition` lines in `Data/CreatureAi.txt`, and the
+creature fields `selection`, `ranged` (`IsRangedFighter`), `taunt` (`AIAnimStates.TauntTime`) and
+`ignoretaunt` (`AIPersistenceTraits.IgnoreAfterTauntTime`).
+
 ## RPCs for creature actions
 
 The client registers handlers for these (see [RPC Ordinals](RPC-Ordinals#client-handlers)).
@@ -120,7 +183,37 @@ u32 (the handler looks it up as an entity, `FUN_00C73080`), the action context
 on [Client RPCs](Client-RPCs#77-entityperformedability). Readers of
 78, 79 and 80: `FUN_007F2A70`, `FUN_007FEDC0`, `FUN_007F0C60`.
 
-Not yet decoded: the field meanings of 78 to 80.
+### Fields of 78 to 80
+
+All three start with the entity (full-width u32) and an optional u32 (`FUN_007EA4B0`: one bit, then
+a full-width u32 when the bit is set; absent means "none", `DAT_01437418`), the same encoding as
+the performer key of [77](Client-RPCs#77-entityperformedability).
+
+| RPC | Fields after the entity | Client effect |
+|---|---|---|
+| 78 EntityStartedSequentialCombo (`D4`) | optional u32 combo CRC; 1 bit | looks the combo up in the entity's combo map (`FUN_00C833F0`, `FUN_007D8620`) and starts it with the bit (`FUN_00B4CBF0` → `FUN_00D4F380`); skipped while the ActionComponent's virtual `+0x44` returns true |
+| 79 SetEntityActionState (`D5`) | optional u32 performer key; phase, ranged max 4 (3 bits) | finds the performer (`FUN_00B4CAB0`); unless the entity is locally controlled (`FUN_00C73780`), the performer already is in that phase or has no action (`+0xC`), sets the phase (`FUN_00B46A50`) |
+| 80 EntityActionRecovery (`D6`) | optional u32 performer key; recovery kind, ranged max 3 (2 bits); time, ranged max 0xA00 (12 bits) × 1/256 s (`DAT_0125A69C`), so 0 to 10 s | if the performer has an action, stores the kind at performer `+0xE0` and puts the action into phase Recover for that time (`FUN_00C740F0` → `FUN_00B469D0(3, time)`) |
+
+Phases (enum names at `0x01401948`): 0 Idle, 1 Charge, 2 Active, 3 Recover; 4 is the count.
+Entering Active from Charge computes the charge strength (`FUN_00B46790`).
+
+Recovery kind, read by `FUN_00851C60` when it chooses the phase animation (`FUN_00851CE0`,
+four phase animations of 0x10 bytes per action):
+
+| Kind | Animation during Recover |
+|---|---|
+| 0 | the action's normal Recover animation |
+| 1 | the action's alternative recover animation (`FUN_00852A40`, table at `+0x10`); the client sets this kind itself when an action is interrupted (`FUN_00C73F50`) |
+| 2 | the Idle phase animation |
+| 3 | as 0 |
+
+Example, 80 for entity 42 with the default performer `0x29485EFC`, kind 1, 0.5 s (128): bytes
+`D6 00 00 00 2A`, then the bits `1`, `0x29485EFC` (32), `01` (2), `000010000000` (12).
+
+The emulator sends none of 78 to 80: a creature attack is one 77 and the client plays the
+action's charge, active and recover times itself. When the original server sent them (combo
+creatures, a server-side stagger or block) is not known.
 
 ## Projectiles
 
