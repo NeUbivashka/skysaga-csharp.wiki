@@ -3,6 +3,7 @@
 **Protocol**
 - [Packet Format](Packet-Format)
 - [Connection](Connection)
+- [Authentication](Authentication)
 - [RPC Ordinals](RPC-Ordinals)
 - [Client RPCs](Client-RPCs)
 - [Server RPCs](Server-RPCs)

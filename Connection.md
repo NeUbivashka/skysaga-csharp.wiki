@@ -24,7 +24,8 @@ with a handler.
 ## Handshake order
 
 As the server runs it: the client sends ClientConnected; the server answers with ServerInfo,
-MapDefinition and SetConnectionTimeout. The client sends ClientReadyToSync; the server sends
+MapDefinition, SetConnectionTimeout and [GetUserToken](Authentication#rpc-85-getusertoken-server-to-client),
+which the client answers with SetUserToken. The client sends ClientReadyToSync; the server sends
 BeginSync and the ChunkSyncs. The client sends ClientInitialSyncFinished; the server sends the
 EntityAdds and ClientEntitiesSyncFinished. The client sends ClientReadyToPlay.
 
@@ -102,6 +103,12 @@ Accepted").
 | autotest | 8 | byte, `FUN_004377F0`: the autotest mode, 5 when `DAT_0144A5B0` is set |
 | host | | string at `0x01487A70` |
 | UUID | 1+128 | optional; presence bit, then four u32 (`FUN_007B0D70`) |
+
+The ticket is 32 hex digits. 142 sessions sent the same ticket while the web services issued
+the same fixed token every time, so whether the ticket depends on the token is not known. The
+emulator learns the account from
+[RPC 86 SetUserToken](Authentication#rpc-86-setusertoken-client-to-server) instead. The UUID
+comes from `FUN_00715140` on the object at `DAT_0143785C`; the 36731 client sends it.
 
 ## ClientReadyToSync (4)
 

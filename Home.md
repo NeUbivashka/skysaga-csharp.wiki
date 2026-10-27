@@ -17,7 +17,7 @@ and client addresses are kept here.
 
 | Area | State |
 |---|---|
-| Login, character creation, world join | Working |
+| Login, character creation, world join | Working: accounts with passwords, an account site, each client plays its own character |
 | Movement, digging, block placement, world edits saved | Working, with the client's mining rules |
 | Inventory, hotbar, equipment, chests | Working: stacking, drop, destroy, sort, arrange, compact |
 | Health, fall damage, regeneration, death, respawn | Working |
@@ -40,6 +40,7 @@ and client addresses are kept here.
 
 - [Packet Format](Packet-Format): packet ids and bit stream primitives
 - [Connection](Connection): session start and end, map sync (RPCs 0–13)
+- [Authentication](Authentication): launcher login, session tokens, accounts (RPCs 85–86)
 - [RPC Ordinals](RPC-Ordinals): every RPC with its wire id, linked to its payload
 - [Client RPCs](Client-RPCs): what the client sends, field by field
 - [Server RPCs](Server-RPCs): server messages that have no topic page
