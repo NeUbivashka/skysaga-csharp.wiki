@@ -4,6 +4,7 @@
 - [Packet Format](Packet-Format)
 - [Connection](Connection)
 - [Authentication](Authentication)
+- [Worlds and Travel](Worlds-and-Travel)
 - [RPC Ordinals](RPC-Ordinals)
 - [Client RPCs](Client-RPCs)
 - [Server RPCs](Server-RPCs)

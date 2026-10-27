@@ -561,7 +561,8 @@ Stub `FUN_00952D30`, called from `FUN_00951E90`. See [Crafting](Crafting).
 
 ### 135 JoinDestinationSelectionWorld
 
-Stub `FUN_007B85E0`.
+Stub `FUN_007B85E0`. Sent after character creation; see [Worlds and Travel](Worlds-and-Travel)
+for the travel requests and the emulator's answer.
 
 | Field | Bits | Encoding |
 |---|---:|---|

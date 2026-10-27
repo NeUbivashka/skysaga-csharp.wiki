@@ -255,16 +255,14 @@ Requests without a valid session token get HTTP 401 with
 ### Each connection plays its own character
 
 - RPC 86 SetUserToken looks the token up in `auth_sessions` and gives the connection the
-  account's first character (by creation time). A token of another account later on the same
-  connection is ignored.
+  character the client named in ClientConnected, if that character belongs to the token's
+  account. A token of another account later on the same connection is ignored.
 - When the client finishes the initial sync, the server builds the player from that
   character's save. A connection with no character gets QuitGame and no world.
 - A character that has never been played (no `last_seen_at`, not customised, empty inventory)
   starts like a new player: starter inventory, default health.
 - Saves are kept and written per character.
-- The island owner is the first character of the oldest account with the Admin role, read
-  once when the game server starts; with no such character it is `server.py`'s `/GetGUID`. The
-  owner is the ServerInfo owner and the owner of map creatures, and its customisation picks the
-  world: home island when customised, otherwise the destination selection (FeatureName
-  `CharacterSelect`), the only world where the client opens character creation. A new player
-  who joins a home island gets no character creation; that needs a world of their own.
+- Which world a connection plays in, and who owns it, is described in
+  [Worlds and Travel](Worlds-and-Travel). The character named in ClientConnected picks the
+  world; SetUserToken must then come from the account that owns that character, otherwise the
+  server sends QuitGame before the player is initialised.

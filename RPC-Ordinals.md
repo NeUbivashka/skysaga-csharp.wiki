@@ -5,9 +5,9 @@ string `RPC-CALL` and is not an RPC, so the wire ordinal is the table index minu
 uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
-RPCs with a decoded payload link to the page that describes them. RPC 35 TeleportBegins has no
-handler and RPCs 45 DebugRequestBasicGearLoadout, 47 DebugRequestPVPLoadout and 65
-InventoryItemTransferAll have no sender in the 36731 client: only their names are left in the table.
+RPCs with a decoded payload link to the page that describes them. RPCs 45
+DebugRequestBasicGearLoadout, 47 DebugRequestPVPLoadout and 65 InventoryItemTransferAll have no
+sender in the 36731 client: only their names are left in the table.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -46,7 +46,7 @@ InventoryItemTransferAll have no sender in the 36731 client: only their names ar
 | 32 | `A6` | [RPCUpdateVoxelDamage](World-Edits#updatevoxeldamage) |
 | 33 | `A7` | [RPCRemoveVoxelDamage](World-Edits#updatevoxeldamage) |
 | 34 | `A8` | [RPCSetCurrentEmote](Client-RPCs#34-setcurrentemote) |
-| 35 | `A9` | RPCTeleportBegins |
+| 35 | `A9` | [RPCTeleportBegins](Worlds-and-Travel#client-side-leaving-a-world-for-another) |
 | 36 | `AA` | [RPCKillOccurred](Health-and-Death#killoccurred-36) |
 | 37 | `AB` | [RPCHitOccurred](Health-and-Death#hitoccurred-37) |
 | 38 | `AC` | [RPCHealOccurred](Health-and-Death#healoccurred-38) |
@@ -144,14 +144,14 @@ InventoryItemTransferAll have no sender in the 36731 client: only their names ar
 | 130 | `FF 09` | RPCBlueprintClaimBlueprintSalesCommission |
 | 131 | `FF 0A` | RPCBlueprintSaleClaimResult |
 | 132 | `FF 0B` | RPCJoinPvPWorld |
-| 133 | `FF 0C` | RPCJoinHomeWorld |
-| 134 | `FF 0D` | RPCJoinSocialHub |
+| 133 | `FF 0C` | [RPCJoinHomeWorld](Worlds-and-Travel#client-side-asking-to-travel) |
+| 134 | `FF 0D` | [RPCJoinSocialHub](Worlds-and-Travel#client-side-asking-to-travel) |
 | 135 | `FF 0E` | [RPCJoinDestinationSelectionWorld](Client-RPCs#135-joindestinationselectionworld) |
 | 136 | `FF 0F` | RPCRequestAdventureStart |
-| 137 | `FF 10` | RPCRequestWorldTeleport |
+| 137 | `FF 10` | [RPCRequestWorldTeleport](Worlds-and-Travel#client-side-asking-to-travel) |
 | 138 | `FF 11` | RPCDisableTeleportingAnim |
 | 139 | `FF 12` | RPCRequestCharacterServerTeleport |
-| 140 | `FF 13` | RPCTransferToServer |
+| 140 | `FF 13` | [RPCTransferToServer](Worlds-and-Travel#transfertoserver-and-teleportbegins-payloads) |
 | 141 | `FF 14` | RPCDebugSetTeleporterTarget |
 | 142 | `FF 15` | [RPCRequestRespawn](Health-and-Death#respawn) |
 | 143 | `FF 16` | RPCNewMailRecieved |
@@ -378,6 +378,7 @@ ordinal missing here has no handler in 36731: the client ignores it when the ser
 | 28 | RPCSetSystemCharacterMap | `FUN_007D43B0` | `FUN_007DD7F0` |
 | 32 | RPCUpdateVoxelDamage | `FUN_007D3310` | `FUN_007DDFD0` |
 | 33 | RPCRemoveVoxelDamage | `FUN_007D33F0` | `FUN_007DCC90` |
+| 35 | RPCTeleportBegins | `FUN_00964BA0` | `FUN_00964C00`, called by each game state's enter (`FUN_009644F0`), not by `FUN_007CF5A0` |
 | 36 | RPCKillOccurred | `FUN_007D4D00` | `FUN_007DB6B0` |
 | 37 | RPCHitOccurred | `FUN_007D4DC0` | `FUN_007DB4F0` |
 | 38 | RPCHealOccurred | `FUN_007D4E50` | `FUN_007DB410` |
