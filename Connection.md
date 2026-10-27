@@ -201,3 +201,13 @@ While BeginSync's count is pending, each chunk decrements it, and the last one c
 `FUN_00829450`. Data 1 and data 2 go to `Chunk_StoreArray` with index 0 and 1. When the adjacent
 value is present, its bits 0 to 5 mark neighbouring chunks to rebuild.
 
+
+## Emulator: keeping each client's GUID
+
+The C# RakNet binding returns `Packet.guid` as a wrapper around the packet's own memory
+(`new RakNetGUID(cPtr, false)`), not a copy. After `DeallocatePacket` that memory is reused by
+later packets, so a connection that keeps the wrapper ends up with the GUID of whoever sent last.
+With two players this sends one player's packets to the other (for example `islocal = true` for
+the wrong Player entity, see [EntityMoved](Client-RPCs#155-entitymoved)) and removes the wrong
+connection on disconnect. The emulator stores a copy, `new RakNetGUID(packet.guid.g)`, when a
+connection is accepted.

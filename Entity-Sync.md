@@ -97,6 +97,11 @@ Also confirmed:
 
 - The aspect flags are 1 bit each (`FUN_00C75410`): CanEditMap 0 to IsSpectator 5,
   IsDebugPlayer 9, IsLocal 0x11.
+- premiumexpirytime (sync 136) is reader case 0x10: a 64-bit `TimestampSavable` (`FUN_00C71680`),
+  a server RakNet time in milliseconds, like the perk ExpiryTime. Premium emotes and other
+  premium checks read it (strings `EmotePremiumAvailable`, `EmotePremiumUnavailable`). The
+  emulator stores the end of premium per account (`accounts.premium_until`, set in the admin
+  panel) and sends `RakNet time now + time left` at login, or 0 when there is none.
 - takeonly and locationspecificquestsready are 1 bit each.
 - joblist is an escaped count with escape 64.
 - playername is a string.

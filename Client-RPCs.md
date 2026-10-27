@@ -427,6 +427,8 @@ the emote that is already playing sends 0.
 | entity | 32 | full-width u32, the player |
 | emote | 5 | ranged emote |
 
+The server stores the emote in `emoteid`. It also adds one to `emotetriggered` for every emote other than 0 (emulator interpretation: the reader `FUN_00B47BB0` keeps separate change flags for the two parameters, 1 and 2; which one starts the animation on other clients has not been read yet).
+
 ## Player state and movement
 
 ### 39 IFellTooFar
@@ -478,8 +480,17 @@ back.
 
 ### 155 EntityMoved
 
-Stub `FUN_00B2A460`. The position the client arrived at. There is no entity id: it is always the
-sender's own character.
+Stub `FUN_00B2A460`. The position the client arrived at. There is no entity id: the server takes
+it as the sender's own character.
+
+The client sends it from `ClientInputComponent` (`FUN_00B2A040`, called from the component
+updates `FUN_00B29BF0` and `FUN_00B29E40`) for every Player entity whose input is active. Input is
+turned on per entity in `FUN_00B29E40` case `0xB` when that entity's `ClientPlayerAspectsComponent`
+has `IsLocal` set (parameter id `0x11`, flag byte `+0x81` bit `0x08`, checked through
+`FUN_00B43D70`). So `islocal = true` must reach only the owner of that entity. If another client
+gets it, that client takes over the entity: it stops applying the server's position for it and
+sends its own EntityMoved for it, which the server cannot tell apart from the sender's own
+movement.
 
 | Field | Bits | Encoding |
 |---|---:|---|
@@ -518,6 +529,8 @@ counterpart 281.
 ### 295 PerformJump
 
 Stub `FUN_00B23E30`. No payload.
+
+Other clients see the jump only through RPC 296 EntityJumped (handler `FUN_007D1EC0`, reader `FUN_007F1E70`): one full-width u32, the entity. The handler plays the jump unless that entity's `ClientPlayerAspectsComponent` has `IsLocal` set. The emulator answers PerformJump with EntityJumped for the sender's Player, sent to everyone else in the world.
 
 ### 30 EnteredGameplay
 

@@ -178,6 +178,12 @@ one (the same rule gives 79 for `FTUE_The_Old_City`, index 78).
 FeatureName is `City_Social_Centre_Area`, the adventure's `RootFeature`. These values first
 appeared in PR #28 and were checked against the 36731 GeoData.
 
+## Conductor: the first world
+
+Before connecting, the client polls `POST /api/game-conductor/retrieve` (HTTPRPCPlayerWorldPoll, parser `FUN_00818C70`). It reads `retryInMillis`, `world`, `ip`, `port`, `server` and `publicKey` from `result` and stores them in the same endpoint record as TransferToServer (`FUN_007CE4A0`): `server` goes into the first UUID, `world` into the second. The chat channel `#world_<uuid>` is built from the first UUID (`FUN_007CED90` → `FUN_00C706A0`, format `world_%s`), which is the first field of TransferToServer.
+
+SkySaga.Auth answers retrieve: the session's character, its `current_world_id` (or the hub when customised and unset), the host the client used, port 42069. With one instance per world the emulator puts the world id in both `world` and `server`, and in both UUIDs of TransferToServer, so everyone in a world shares its chat channel.
+
 ## World cards (web API)
 
 The Home Islands screen asks the web API, not the game server. SkySaga.Auth answers both calls

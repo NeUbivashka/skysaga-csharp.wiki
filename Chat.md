@@ -17,6 +17,13 @@ The server answers `001` to finish registration. The chat manager then reports r
 (`FUN_00C6FF90`) and the client joins `#world_<world uuid>`. Other channel name formats in the
 client: `server%s`, `guild_%s`, `group_%s`.
 
+The channel labels come from `FUN_007CED90`. The world channel is always shown as
+`CHAT_ISLAND_CHANNEL_NAME` ("Island", UI hash `0x0EC4F5B4`), so `[/1 Island]` is the original
+label, also in the hub. When the value at `+0x10C` of the chat manager is 4, the client also opens a
+second channel whose name and label are `CHAT_CITY_CHANNEL_NAME` (UI hash `0x5537C791`). That value
+is set on entering GameState_Gameplay (`FUN_0080E730` → `FUN_007CEA30`): 0x10 by default, otherwise
+a field of a record the client holds at net `+0x102C` (which one has not been traced yet).
+
 Messages go out as `PRIVMSG #<channel> :<text>` (`FUN_00C70570`) and whispers as
 `PRIVMSG <nick> :<text>`.
 
