@@ -429,6 +429,19 @@ the emote that is already playing sends 0.
 
 The server stores the emote in `emoteid`. It also adds one to `emotetriggered` for every emote other than 0 (emulator interpretation: the reader `FUN_00B47BB0` keeps separate change flags for the two parameters, 1 and 2; which one starts the animation on other clients has not been read yet).
 
+### 164 SetPlayerSigil
+
+Stub `FUN_00949950`. Sent when the player picks the sigil shown next to their name.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| sigil | 5 | ranged index into the 27-entry sigil table (`0x1EC0`, `FUN_007B8200`); the stub clamps it to the table |
+
+Other clients only see the choice through `clientplayernamecomponent.currentsigil`
+([Entity Sync](Entity-Sync)). The emulator accepts a sigil from the player's
+`availableplayersigillist`, sets `currentsigil` (synced to every client) and saves it with the
+character.
+
 ## Player state and movement
 
 ### 39 IFellTooFar

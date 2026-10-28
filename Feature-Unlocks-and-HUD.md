@@ -154,6 +154,31 @@ with one record per recipient. Each record is read by `FUN_009EA270`:
 - `accountCreated`: Unix time in seconds, shown as "Hero Since".
 - `systemCharacter`.
 
+For another player's profile, `FUN_009EF1F0` also sends
+`POST /api/social-graph/character/relationship/info` (`FUN_00972940`), body
+`{"character": <own uuid>, "relationships": [<uuid>, ...]}`; it is skipped when the list is empty.
+Both requests count down one pending counter of the profile entry (`+0x220`). The profile
+handler (`FUN_009F1E60`) and the relationship handler (`FUN_009F20E0`) each need `result` to be
+an array whose items parse; otherwise the entry is marked failed and the screen keeps the `%s`
+placeholders. The screen is filled only after both answers arrived.
+
+Each relationship item (`FUN_009EB330` → `FUN_009EDFE0`) is either an array
+`[uuid, b1, …, b9]` or an object with these keys (`FUN_009ED6F0`), in the same order:
+
+| Key | Type |
+|---|---|
+| character | UUID string |
+| blocked, blockedBy | boolean |
+| follows, followedBy | boolean |
+| requesterCanBuildOnPlayersWorld, playerCanBuildOnRequesterWorld | boolean |
+| Friend | boolean |
+| incomingFriendRequest, outgoingFriendRequest | boolean |
+
+The emulator answers both from SkySaga.Auth: the profile from the character and its account
+(`accountCreated` is the account's creation time, `counts` from the social tables). Relationship
+flags come from the social tables described in [Social Graph](Social-Graph). The two build flags
+are true when that player's island allows everyone to build.
+
 The client must also know its own character UUID. It reads it from `result.uuid` of
 `GET /api/persistent-record/characters/_active` (`FUN_007CE240`). Without it `requester` is empty
 and the profile stays filled with `%s` placeholders.

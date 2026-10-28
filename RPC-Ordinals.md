@@ -175,7 +175,7 @@ sender in the 36731 client: only their names are left in the table.
 | 161 | `FF 28` | RPCSetDefaultFacePose |
 | 162 | `FF 29` | RPCSaveCharacterName |
 | 163 | `FF 2A` | RPCCharacterCreationResponse |
-| 164 | `FF 2B` | RPCSetPlayerSigil |
+| 164 | `FF 2B` | [RPCSetPlayerSigil](Client-RPCs#164-setplayersigil) |
 | 165 | `FF 2C` | RPCStartOpeningMysteryBox |
 | 166 | `FF 2D` | RPCMysteryBoxPrizesDetermined |
 | 167 | `FF 2E` | RPCCompleteCollectionMysteryBox |
