@@ -99,7 +99,7 @@ game data (entity templates, tables) is loaded once per process and shared.
 | Ftue | one per player, in memory only (not routed to yet) | template | no | yes |
 | Hub | one, a row in `worlds` | template, always the current file | no | no |
 | Island | one per owner, a row in `worlds` | the template version taken when it was created | voxel edits, devices, checkpoints | by access |
-| Adventure | per group (not implemented yet) | template | no | yes |
+| Adventure | one per request, owned by the player who started it | template | no | yes |
 
 Templates per kind are listed in `Data/WorldTemplates.txt` (`<Kind> <template>`, the template
 is `Data/<template>.json` or `.json.gz`):
@@ -110,6 +110,7 @@ is `Data/<template>.json` or `.json.gz`):
 | Ftue | `ftue` (`Bundled/36731/Worlds/ftue/WorldMap.json`) |
 | Hub | `SocialHub` |
 | Island | `TestZoo` |
+| Adventure | `TestZoo` |
 
 `SocialHub.json` is a placeholder map built by the author of PR #28, not an original map.
 
@@ -139,6 +140,7 @@ An instance that was unloaded no longer exists; its id falls through to rule 2.
 | JoinSocialHub | the hub |
 | JoinHomeWorld | the character's island, created from the Island template on first use |
 | RequestWorldTeleport | the named world, if it exists and the character may visit it |
+| [RequestAdventureStart](#requestadventurestart-136-ff-0f) | a new Adventure instance with the requested spec |
 
 A request is ignored if the triggering entity is not the sender's player or the destination may
 not be visited. An ignored request leaves the client on UI 99 waiting for the transfer; no reply
@@ -177,6 +179,121 @@ one (the same rule gives 79 for `FTUE_The_Old_City`, index 78).
 
 FeatureName is `City_Social_Centre_Area`, the adventure's `RootFeature`. These values first
 appeared in PR #28 and were checked against the 36731 GeoData.
+
+## Adventures
+
+### MapSpec slots
+
+The MapSpec is the same structure in MapDefinition, TeleportBegins, SetMapRotationList and
+RequestAdventureStart. The client writer is `FUN_007BA780` (searchable part), `FUN_007BA710`
+(non-searchable part), `FUN_00CBC770` (mastery levels), then a string (version). The slot names
+come from the client's JSON writer `FUN_007BA2E0`, which reads the same struct offsets.
+
+Each slot is a ranged index into a GeoData table: the value is the entry's `Index` plus one, and
+0 means none. The range is the table's entry count plus one.
+
+| Slot | Struct offset | JSON name | GeoData table | Range |
+|---:|---|---|---|---:|
+| 0 | +0x26 | `biome` | `Biomes` | 6 |
+| 1 | +0x16 | `region` | `Regions` | 25 |
+| 2 | +0x28 | `adventure` | `Adventures` | 145 |
+| 3 | +0x04 | `difficulty` | enum, see below | ranged max 3 |
+| - | +0x08 | `adventureType` | string | |
+| - | +0x00 | seed | full u32, big-endian | |
+| 4 | +0x24 | `palette` | `BiomePalettes` | 46 |
+| 5 | +0x1E | `featureCreatureSet` | `CreatureSets` | 46 |
+| 6 | +0x20 | `terrainCreatureSet` | `CreatureSets` | 46 |
+| 7 | +0x22 | `caveCreatureSet` | `CreatureSets` | 46 |
+| 8 | +0x12 | `timeOfDayPreset` | `TimeOfDayPresets` | 17 |
+| 9 | +0x10 | `timeOfDayPresetList` | `TimeOfDayPresetLists` | 6 |
+| 10 | +0x18 | `mapSizeCategory` | `MapSizeCategories` | 6 |
+| 11 | +0x1A | `mapSize` | `MapSizes` | 32 |
+| 12 | +0x14 | `terrainGenerator` | `TerrainGenerators` | 11 |
+| - | +0x0C | `featureName` | string | |
+| 13 | +0x1C | `activeEvent` | `Events` | 4 |
+
+The writer order on the wire is slots 0, 1, 2, 3, adventureType, seed, slots 4 to 12,
+featureName, slot 13. The non-searchable part follows: a string, then a ranged index into
+`AdventureCosts` (range 28), which is the card's entry cost. The mastery levels are an escaped
+count (escape 12), that many biome indices (range 6), then that many full u32 levels.
+
+Difficulty is a byte written with ranged max 3. The names come from the table at `0x014048C8`
+(`FUN_00BE8260`): 0 `Easy`, 1 `Medium`, 2 `Hard`, 3 `Noof`.
+
+### Adventure cards: SetMapRotationList (26)
+
+The Select Adventure screen shows the specs from
+[SetMapRotationList](Server-RPCs#26-setmaprotationlist). Without it the map is empty and only
+"Realm dungeons: Currently unavailable" is shown.
+
+The handler `FUN_007D4250` turns the trailing u32 into a clock time:
+(value − now in seconds, `FUN_00B403A0`) × 1000 + the client clock. It replaces the stored list
+(`FUN_007E0C60`) and raises the "rotation changed" event (`FUN_007DE8F0`) **only when that time
+differs from the stored one**. A second list with the same time is ignored.
+
+GeoData has the cards: every biome's `Adventures` array has entries with `AlwaysAvailable` and
+`MapData`, which holds a `MapSpec` (the JSON names above, as names) and a `Cost` (an
+`AdventureCosts` name). 36731 has 45 cards:
+
+| Biome | Cards |
+|---|---|
+| Desert | AQ_Desert_Mastery_01 to 10, EndGame_Adventure_Desert |
+| Forest | AQ_Forest_Mastery_01 to 10, EndGame_Adventure_Forest, FTUE_Adventure |
+| Jungle | AQ_Jungle_Mastery_01 to 10, EndGame_Adventure_Jungle |
+| Mountain | AQ_Arctic_Mastery_01 to 10, EndGame_Adventure_Mountain |
+
+Example: AQ_Forest_Mastery_01 is biome 2, region 7 (`ForestRegion1`), adventure 31, Easy, palette
+26, terrain creature set 24 (`CreatureSet_Forest_Rabbits`), time of day 12
+(`MidMorning_Fixed`), map size category 2 (`Large`), map size 10 (`MapSize_12x4x12`), event 3
+(`NoEvent`), cost 10 (`Adv_Cost_Forest_Generic_Easy`), feature name `Adventure_Terrain`.
+
+### Entry cost
+
+An `AdventureCosts` entry has `BiomeMasteryLevel` and `Cost.List.Items`, a list of item specs
+with quantities. The `Generic_Easy` costs and `Adv_Cost_End_Game` have no items. The
+`Mastery_<Biome>_Progression_Easy` costs ask for 5 `Keystone_Fragment` of the biome's material
+(Arctic uses `Mountain`) and 1 `Realm_Travelling_Object` ("Fiery Heart"); Medium asks for 9
+fragments, Hard for 12.
+
+The card and its tooltip count the player's items live (`FUN_008A31C0` for the card,
+`FUN_0087BD90` for the tooltip): for each cost item, `FUN_00C3CE10` sums the amounts of the
+entries of the player's `ClientInventoryComponent` whose item spec equals the cost's item spec.
+The comparison is described in [Items](Items#matching-an-item-spec). It includes the item's UUID,
+so a cost can only be paid with items that have no UUID.
+
+### RequestAdventureStart (136, `FF 0F`)
+
+Stub `FUN_007B95A0`, sent by `FUN_007B7550` for request type 4. The two callers are the Select
+Adventure screen (`FUN_009B5F00`) and `FUN_00907CE0`.
+
+| Field | Encoding |
+|---|---|
+| spec | the chosen card's MapSpec, as above |
+| entity | full u32: an entity id from the screen (`+0x88` of its target entity), 0 when none |
+| flag | 1 bit: 0 from `FUN_00907CE0`; from the screen, set when `FUN_00CD2330` is true for the player's group |
+
+Example (FTUE_Adventure, seed 1120744009): `FF 0F 40 4E 20 94 16 47 66 56 E7 47 57 26 54 2C D3 24
+95 C0 00 06 0A 30 85 90 59 1D 99 5B 9D 1D 5C 99 57 D5 19 5C 9C 98 5A 5B 97 D1 95 15 51 72 80 00 00
+00 00`.
+
+### Emulator
+
+- `Tools/maps/make_adventure_rotation.py` writes `Data/AdventureRotation.txt`, one card per line:
+  adventure name, the 14 slot values, the cost index, AdventureType (`-` when GeoData has none),
+  FeatureName (the adventure's `RootFeature`).
+- Where a card leaves `TimeOfDay` empty, the adventure's own `TimeOfDay` is used; the palette is
+  always the adventure's `BiomePalette`. GeoData cards have no palette field (emulator choice).
+- The server sends all 45 cards after ClientReadyToPlay in every world (emulator choice: how the
+  original server picked a rotation is unknown). The time is the next UTC midnight, and the
+  seeds come from a generator seeded with the day number, so the list changes once a day.
+- RequestAdventureStart decodes the whole spec (each slot is checked against its range) and
+  sends the player to a new Adventure instance made with that spec, through the normal
+  [travel](#travel-requests). The map is the Adventure template (`TestZoo`); the map size slot is
+  replaced with the template's size. The real adventure terrain (`Adventure_Terrain`) is
+  procedural and the emulator has no generator for it yet.
+- The entry cost is checked by the client only. The server does not take the items yet.
+- The protocol for adventures was first found by the author of PR #28 (idkb8907), who built the
+  three Mastery 01 cards by hand.
 
 ## Conductor: the first world
 
@@ -256,5 +373,6 @@ gets the island spec here (emulator placeholder).
 ## Not done yet
 
 - The JSON mapSpec for getSpecific: decode its schema and send each world's real spec.
-- FTUE routing, adventures, PvP and the destination selection airship.
+- FTUE routing, PvP and the destination selection airship.
+- Adventure terrain generation, groups and matchmaking, taking the entry cost.
 - SkySaga.Host to run several game server processes and give each its worlds.

@@ -23,7 +23,8 @@ CRCs (presence bit and u32), a value ranged max 3, two full-width u32.
 Reader `FUN_007FF210`: a list of map specs (`FUN_007E7480`, count ranged max 0x20 with escape,
 entries read by `FUN_007E9810`, the MapDefinition spec reader), then a full-width u32. Handler
 `FUN_007D4250` turns the u32 into an absolute time: (value − `FUN_00B403A0`) × 1000 plus the
-clock.
+clock. The list is replaced only when that time changes. These specs are the Select Adventure
+cards; see [Worlds and Travel](Worlds-and-Travel#adventure-cards-setmaprotationlist-26).
 
 ### 27 SetUGCIslandListForFTUE
 

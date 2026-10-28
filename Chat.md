@@ -88,5 +88,7 @@ The emulator grants the default permissions and `game.pvp.access`.
 
 The emulator runs a message that starts with `!` as a command, on the game tick, and replies
 only to the sender. Commands: `!help`, `!heal`, `!kill`, `!tp <x> <y> <z>`,
-`!give <item> [count]`, `!spawn <creature> [count]`. `!spawn` places creatures on the first
-solid voxel along the player's look direction, up to 64 voxels away.
+`!give <item> [count] [material]`, `!spawn <creature> [count]`. `!spawn` places creatures on the first
+solid voxel along the player's look direction, up to 64 voxels away. The material of `!give`
+replaces the item's primary material, for example `!give Keystone_Fragment 5 Desert` for a
+desert adventure cost.

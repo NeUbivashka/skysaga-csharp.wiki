@@ -60,6 +60,34 @@ from the reflection registration `FUN_00E02D10`; the binary reader is `FUN_00C08
 
 A normal stack of up to 64 items with a UUID is 11 + 8 + 1 + 8 + 17 + 129 = **174 bits**.
 
+The client keeps the slot as a 0x20-byte record (`FUN_00C08300` writes it): +0x00 UUID (16 bytes),
++0x10 CraftRandomSeed, +0x14 Amount, +0x18 LosableAmount, +0x1C item index (u16), +0x1E
+IsUnlimited (bit 0). In the item entity the record starts at +0x34, so the amount is at +0x48 and
+the item index at +0x50.
+
+## Matching an item spec
+
+Costs (adventure entry, see [Worlds and Travel](Worlds-and-Travel#entry-cost)) are counted with
+`FUN_00C3CE10`, which tests each inventory item with `FUN_00C06030`:
+
+1. The item index must equal the spec's resource.
+2. For material slots 0 to 3, the item's material (`materialcompositioncomponent`, via
+   `FUN_0083F320`; none when the item has no such component or the list is shorter) and the
+   spec's material are turned into material indices (`FUN_0089DBC0`, none is 0) and must be equal.
+3. `FUN_00C059E0` then builds a full spec from the item (`FUN_00C07E20` → `FUN_00BA6210`): the
+   resource, the 16-byte UUID from the slot record, the four material CRCs, the teach item, and
+   the dword at item +0x54. `FUN_00796FF0` or `FUN_00798F70` compares it with the cost's spec
+   field by field: resource, material list (`FUN_00BD9930`), the +0x40 dword, the four UUID dwords
+   (+0x18 to +0x24), and the teach item (`FUN_00797970`).
+
+A spec built from GeoData has no UUID, so **an item with a UUID never matches a cost**.
+
+Emulator: items whose GeoData resource has `IsEquippableItem: false` (444 in 36731, listed in
+`Data/Unequippable.txt` by `Tools/maps/make_unequippable.py`) are created without a UUID, also
+when loaded from a save. Such items cannot be in a hand, the hotbar or an equipment slot, so no
+reference needs their UUID. Every other item keeps its UUID for the hotbar and equipment
+matching above.
+
 ## Player inventory
 
 The Player lists its inventory items in `inventoryentitylist` (sync 81): an escaped count with

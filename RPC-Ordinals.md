@@ -147,7 +147,7 @@ sender in the 36731 client: only their names are left in the table.
 | 133 | `FF 0C` | [RPCJoinHomeWorld](Worlds-and-Travel#client-side-asking-to-travel) |
 | 134 | `FF 0D` | [RPCJoinSocialHub](Worlds-and-Travel#client-side-asking-to-travel) |
 | 135 | `FF 0E` | [RPCJoinDestinationSelectionWorld](Client-RPCs#135-joindestinationselectionworld) |
-| 136 | `FF 0F` | RPCRequestAdventureStart |
+| 136 | `FF 0F` | [RPCRequestAdventureStart](Worlds-and-Travel#requestadventurestart-136-ff-0f) |
 | 137 | `FF 10` | [RPCRequestWorldTeleport](Worlds-and-Travel#client-side-asking-to-travel) |
 | 138 | `FF 11` | RPCDisableTeleportingAnim |
 | 139 | `FF 12` | [RPCRequestCharacterServerTeleport](Social-Graph#139-requestcharacterserverteleport-ff-12) |
