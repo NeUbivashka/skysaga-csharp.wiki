@@ -276,9 +276,9 @@ sender in the 36731 client: only their names are left in the table.
 | 262 | `FF 8D` | [RPCTodoListTaskAdd](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 263 | `FF 8E` | [RPCTodoListTaskRemove](Jobs-and-XP#todolisttaskremove-263) |
 | 264 | `FF 8F` | [RPCTodoListSetTaskTimestamp](Jobs-and-XP#todolistsettasktimestamp-264) |
-| 265 | `FF 90` | RPCNotifyPhotoCaptured |
-| 266 | `FF 91` | RPCPhotoDelete |
-| 267 | `FF 92` | RPCPhotoValidated |
+| 265 | `FF 90` | [RPCNotifyPhotoCaptured](Photos#notifyphotocaptured-265) |
+| 266 | `FF 91` | [RPCPhotoDelete](Photos#photodelete-266) |
+| 267 | `FF 92` | [RPCPhotoValidated](Photos#photovalidated-267) |
 | 268 | `FF 93` | RPCRequestStartAnimationSequence |
 | 269 | `FF 94` | RPCAnimationSequenceFadeComplete |
 | 270 | `FF 95` | RPCSetAnimationSequenceProgressData |

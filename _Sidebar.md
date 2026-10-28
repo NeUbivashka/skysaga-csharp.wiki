@@ -24,3 +24,4 @@
 - [Creature AI](Creature-AI)
 - [Perks](Perks)
 - [Chat](Chat)
+- [Photos](Photos)
