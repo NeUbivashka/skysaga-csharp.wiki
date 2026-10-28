@@ -64,7 +64,7 @@ sender in the 36731 client: only their names are left in the table.
 | 50 | `B8` | [RPCEventEffect](Server-RPCs#50-eventeffect) |
 | 51 | `B9` | [RPCSetPlayerState](Client-RPCs#51-setplayerstate) |
 | 52 | `BA` | [RPCSetPlayerMentalState](Client-RPCs#52-setplayermentalstate) |
-| 53 | `BB` | RPCSetCharacterCustomisationData |
+| 53 | `BB` | [RPCSetCharacterCustomisationData](Client-RPCs#53-setcharactercustomisationdata) |
 | 54 | `BC` | [RPCQueueRecipeOnEntity](Client-RPCs#54-queuerecipeonentity) |
 | 55 | `BD` | [RPCCollectCraftedItemInSlot](Client-RPCs#55-collectcraftediteminslot) |
 | 56 | `BE` | [RPCCraftingFailed](Server-RPCs#56-craftingfailed) |
@@ -82,11 +82,11 @@ sender in the 36731 client: only their names are left in the table.
 | 68 | `CA` | [RPCInventoryArrange](Client-RPCs#68-inventoryarrange) |
 | 69 | `CB` | [RPCInventoryItemSwap](Devices-and-Interaction#inventoryitemtransfer) |
 | 70 | `CC` | [RPCStorageItemSell](Client-RPCs#70-storageitemsell) |
-| 71 | `CD` | RPCStorageItemBuy |
-| 72 | `CE` | RPCTimeSync |
-| 73 | `CF` | RPCServerInfo |
-| 74 | `D0` | RPCEntityEvent |
-| 75 | `D1` | RPCAoETriggered |
+| 71 | `CD` | [RPCStorageItemBuy](Client-RPCs#71-storageitembuy) |
+| 72 | `CE` | [RPCTimeSync](Server-RPCs#72-timesync) |
+| 73 | `CF` | [RPCServerInfo](Connection#serverinfo-73) |
+| 74 | `D0` | [RPCEntityEvent](Server-RPCs#74-entityevent) |
+| 75 | `D1` | [RPCAoETriggered](Server-RPCs#75-aoetriggered) |
 | 76 | `D2` | [RPCSetInputMovement](Client-RPCs#76-setinputmovement) |
 | 77 | `D3` | [RPCEntityPerformedAbility](Client-RPCs#77-entityperformedability) |
 | 78 | `D4` | [RPCEntityStartedSequentialCombo](Creature-AI#fields-of-78-to-80) |
@@ -101,7 +101,7 @@ sender in the 36731 client: only their names are left in the table.
 | 87 | `DD` | [RPCApplyImpulse](Health-and-Death#knockback-and-stun) |
 | 88 | `DE` | RPCTemperaturePing |
 | 89 | `DF` | RPCCoreTemperatureAdjustment |
-| 90 | `E0` | RPCAllowFriendToEditHomeIsland |
+| 90 | `E0` | [RPCAllowFriendToEditHomeIsland](Client-RPCs#90-allowfriendtoedithomeisland) |
 | 91 | `E1` | [RPCXPGained](Jobs-and-XP#xpgained-91) |
 | 92 | `E2` | RPCInputStateChanged |
 | 93 | `E3` | [RPCMarkChallengeComplete](Jobs-and-XP#markchallengecomplete-93) |
@@ -150,7 +150,7 @@ sender in the 36731 client: only their names are left in the table.
 | 136 | `FF 0F` | RPCRequestAdventureStart |
 | 137 | `FF 10` | [RPCRequestWorldTeleport](Worlds-and-Travel#client-side-asking-to-travel) |
 | 138 | `FF 11` | RPCDisableTeleportingAnim |
-| 139 | `FF 12` | RPCRequestCharacterServerTeleport |
+| 139 | `FF 12` | [RPCRequestCharacterServerTeleport](Social-Graph#139-requestcharacterserverteleport-ff-12) |
 | 140 | `FF 13` | [RPCTransferToServer](Worlds-and-Travel#transfertoserver-and-teleportbegins-payloads) |
 | 141 | `FF 14` | RPCDebugSetTeleporterTarget |
 | 142 | `FF 15` | [RPCRequestRespawn](Health-and-Death#respawn) |

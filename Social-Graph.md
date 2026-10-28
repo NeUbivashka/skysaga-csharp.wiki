@@ -124,6 +124,128 @@ The friends list also merges the local friend UUID list from the game client (`F
 - handled by `FUN_00910D10`;
 - the answer is `{"characters": [items], "count": <int>}`.
 
+## Online status and location
+
+The friends screen shows each player as online or offline, writes a location line under the name
+and counts `numonlinefriends` ("Friends online: N/M", `FUN_0090ED90`). All of it comes from the
+profile object that `profile/batch` fills.
+
+### Profile fields
+
+`FUN_009EA270` parses one `profile/batch` entry. It finds `characterOnlineData` and reads
+`characterUuid` and `characterName` from it. Then it asks `FUN_009EC490` whether that character
+is a player entity in the client's own world.
+
+- **In the same world.** The parser skips the presence keys below. The profile gets the world
+  data from the local entity instead (`FUN_009EB4F0`). This is why two players in the hub saw each
+  other online before the server sent any presence.
+- **Elsewhere.** It reads these keys from the same object (looked up with `FUN_008194B0`):
+
+| Key | JSON type | Profile offset | Use |
+|---|---|---|---|
+| `currentWorld` | string, UUID | `+0x34` | the world the player is in |
+| `currentWorldBiome` | string, name | `+0x362` | CRC of the name looked up in the biome table (`FUN_009ECD50`) |
+| `currentWorldAdventure` | string, name | `+0x360` | CRC of the name looked up in the adventure table (`FUN_00794FD0`) |
+| `currentWorldSingleton` | boolean | `+0x39C` bit 1 | not traced further |
+| `instanceUuid` | string, UUID | `+0x44` | the server instance; non-null means online |
+
+The other keys of the profile (`playerMaterialCRC`, `sigilList`, `playerAppearance`, `FACTION`,
+`featureUnlock`, `guildName`, `guildUuid`, `guildRank`, `masteryKey`, `systemCharacter`) are read
+from the same object.
+
+### Sigil
+
+The sigil next to a name and the level badge under it come from `sigilList`
+(`FUN_009EE5B0`). It is either an array `[activeSigil, number, sigils]` or an object with those
+keys (`FUN_009EC960`):
+
+| Key | Type | Use |
+|---|---|---|
+| `activeSigil` | name string or CRC integer | sigil shown; the CRC is looked up in the sigil table (`FUN_009EDC70`, `[0x01487BCC]+0x3360`) |
+| `number` | integer | only reserves room in the list (`FUN_009EEC50`) |
+| `sigils` | array | owned sigils (`FUN_009EDF00`) |
+
+Each item of `sigils` is `[crc, level]` or `{"crc": …, "level": …}` (`FUN_009EE4F0`,
+`FUN_009ECB10`); `crc` is a name or a CRC, `level` an integer. The item whose sigil equals
+`activeSigil` is stored at `+0x354` and drawn with its level. Sigil names are `PlayerSigils` in
+GeoData; the wire index used by RPC 164 and `currentsigil` is the GeoData `Index` + 1
+(`Tools/maps/make_sigils.py` → `Data/Sigils.txt`).
+
+### Online and location
+
+`FUN_009EC160` recomputes the profile's state after parsing:
+
+- **Online.** Bit 0 of `+0x39C` is set when `instanceUuid` is not the null UUID. Nothing else
+  sets it. With the bit clear, the listing (`FUN_009E9480`) shows the player as offline (state 10)
+  and hides the location.
+- **Location.** When both the biome and the adventure resolved to a table entry, the location
+  text at `+0x20` is built from them (`FUN_00777CC0`). The listing writes it to
+  `playerListing_string_location` only for online players.
+- **Join state.** The same function sets a state at `+0x398` from the adventure entry and the
+  feature unlocks; the join button reads it. Not documented in detail yet.
+
+### Join button
+
+The listing (`FUN_009E9480`) picks the Join button's state from the profile. `FUN_009EF910`
+returns 1 while the screen is busy (`FUN_009EB850`), otherwise the state that `FUN_009EC160`
+stored at `+0x398`. The listing then overrides it: 10 when the player is offline, 8 for the
+viewer's own character, 7 for an online player when neither of two screen flags is set. Any
+state other than 0 disables the button and picks the tooltip:
+
+| State | Set when | Tooltip key |
+|---:|---|---|
+| 0 | none of the below | `CHARACTER_BUTTON_TOOLTIP_JOIN` (CRC `0xEE88CC1E`), button enabled |
+| 3 | adventure entry `+0x7C` == 1, `+0x44` != 0 and the check `FUN_00BB74F0` fails | CRC `0x2F9DC416` |
+| 4 | adventure entry `+0x7C` != 0 and `+0x94` == 1 | CRC `0x82A6FB24` |
+| 5 | the profile UUID at `+0x84` is set and the viewer is not in that group | `…_JOIN_ERROR_NOT_IN_GROUP` (`0x4BBA47A8`) |
+| 6 | a client option is on and the UUID at `+0x64` differs from the viewer's | CRC `0x44FEE6E0` |
+| 7 | see above | CRC `0x400681C6` |
+| 8 | own character | CRC `0xB1802CC2` |
+| 9 | the profile's `featureUnlock` lacks feature 61 `JumpToLocation` (`FUN_00C422E0(0x3D, +0x364)`) | `…_JOIN_ERROR_GENERIC` (`0x7725A3F6`, the default) |
+| 10 | offline | CRC `0x7165A02A` |
+
+The UI text for each key is in `str_ui_strings.xlsx` (`CHARACTER_BUTTON_TOOLTIP_JOIN_ERROR_*`):
+already at location, sigil level not reached, not allowed at location, solo adventure, not in
+group, not in guild, no permission to visit, own character. Only the keys whose CRC was
+matched are named in the table.
+
+`featureUnlock` is a JSON array. Each item is a feature name (string, hashed with the name CRC)
+or the CRC itself (integer) (`FUN_00C98D70`). Feature names are listed in
+[Feature Unlocks and HUD](Feature-Unlocks-and-HUD#feature-names).
+
+Pressing Join calls `FUN_009F17D0`, which sends
+[139 RequestCharacterServerTeleport](#139-requestcharacterserverteleport-ff-12) for the
+friend's character UUID.
+
+### 139 RequestCharacterServerTeleport (`FF 12`)
+
+Client to server. Sent by `FUN_009F6D00`. The group screen calls the same function
+(`FUN_009F17D0` with reason 0xE).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| character | 1 + 128 | optional UUID (`FUN_007B0D70`), the player to join |
+| flag | 1 | bit, 0 from the friends screen |
+| value | 32 | full-width u32: `+0x88` of the third argument of `FUN_009F17D0`, 0 when there is none |
+| reason | 5 | ranged, max 0x11 |
+
+The meaning of flag, value and reason is not known yet.
+
+**Emulator.** `RequestCharacterServerTeleport.Handle` looks up the target's
+`online_world_id`. If the joining character may visit that world (`WorldInfo.CanVisit`), it
+travels there the same way as RequestWorldTeleport (TransferToServer + TeleportBegins, see
+[Worlds and Travel](Worlds-and-Travel)). Otherwise the request is logged and ignored.
+
+**"Friends online" counter.** `FUN_0090ED90` prints `numonlinefriends` from the heroes screen's
+`+0x374`. In 36731 that field is only written by the screen's constructor (`FUN_0090D910`, set
+to 0); no other instruction of the client stores to it. The footer therefore always shows
+"Friends online: 0/N", whatever the server sends. Checked in game: a friend with the online bit
+set (location line shown) still counts as 0.
+
+The client also opens `wss://<host>:444/api/online-presence/onlineCharacterHandler`
+(`FUN_007156B0`) and announces itself with an `ONLINE_CHARACTER` message (`FUN_007183B0`). No
+handler of incoming presence messages was found, and the emulator does not serve this socket.
+
 ## Emulator
 
 SkySaga.Auth serves everything in `SocialApi.cs`. server.py forwards `/api/social-graph/` to it.
@@ -136,7 +258,8 @@ Build permission (emulator choices):
   when the owner's island allows everyone to build.
 - **Game server checks.** It checks grants when a player enters an island (the `CanEditMap`
   aspect) and on every voxel action (`WorldStore.CanBuild`). A newly granted player sees build
-  tools only after re-entering the island.
+  tools at once through [RPC 90](Client-RPCs#90-allowfriendtoedithomeisland), sent with the
+  web call.
 
 Tables:
 
@@ -174,11 +297,40 @@ Action rules (all emulator choices):
 - `followedBy`: how many characters follow this one;
 - `friends`: how many friends this one has.
 
+Online status (emulator choices):
+
+- **Storage.** The game server writes the world a character is playing in to
+  `characters.online_world_id` when the player is initialised. It clears the value when the
+  connection leaves that world, and for everybody when the game server starts. `current_world_id`
+  stays as it is, since it is where the character returns on login.
+- **Profile keys.** `profile/batch` adds `currentWorld` and `instanceUuid` for online characters.
+  Both carry the world id, because the emulator runs one instance per world.
+- **Location names.** Islands send `currentWorldBiome` `Forest` and `currentWorldAdventure`
+  `Home_Island_Adventure`, the names in the island mapSpec. The hub sends `NPCfriend` and
+  `NPC_Friend_Adventure` (see [Worlds and Travel](Worlds-and-Travel#hub-mapspec)). Other world
+  kinds send no location.
+- **Not sent.** `currentWorldSingleton` is not sent.
+- **Shield colour.** The sigil backplate (`%sbackplate_shield_colour`, `FUN_0094A520`) takes its
+  colour from `playerMaterialCRC`; without it the shield is black. For a character in the same
+  world the client reads it from the entity: `clientcharactercustomisationcomponent` material
+  slot 2, Signature (`FUN_009EB950` → `FUN_00C18A60`). The server sends the name of the
+  Signature material of the stored customisation block (10 bits at bit 31, low byte first;
+  names from `Tools/maps/make_material_indices.py` → `Data/MaterialIndices.txt`).
+- **Sigils.** `sigilList` is sent for every profile: the starter sigils of the game server
+  (`SkySaga.Data.PlayerSigils`, wire indices 2, 8, 10, 14) by name with level 0, active =
+  the saved `current_sigil`. Level 0 matches what the game server syncs; the real levels are
+  not implemented.
+- **Features.** `featureUnlock` lists every feature the game server unlocks for players
+  (`SkySaga.Data.FeatureUnlocks`, shared with the game server). It is sent for every profile.
+
 Chat: the IRC relay skips recipients who blocked the sender, for channel and private messages
 (`IrcServer.BlockersHandler` → `SocialStore.BlockersOfAsync`). Emulator choice.
 
 Not done yet:
 
-- Online presence (`currentWorld` in the profile).
+- Online status: the location line shows in game for a friend in another world; the location
+  for a friend on their own island is not checked yet.
+- `currentWorldSingleton` and the join state at `+0x398` (the Join button).
+- The online-presence websocket on port 444.
 - The server-to-client RPCs `RPCPlayerAcceptedFriendInvite` and `RPCPlayerUnfriended`. Without
   them, the other player sees changes only after the screen asks again.

@@ -245,6 +245,10 @@ The owner is not part of the name. The client shows another player's island as
 `OTHERS_ISLAND_NAME`, `{playerName}'s {islandName}`, and the minimap as `MINIMAP_OWNED_LOCATION`,
 `{worldownername}'s {mapname}`, so the island above is shown as "NeUbivashka's Forest Ruins".
 
+The client adds the owner only when MapDefinition sends the HomeIsland game mode (see
+[Connection](Connection#mapdefinition-8)). While the emulator sent Adventure for every world, the HUD showed just
+"Forest Ruins". Since islands are sent as HomeIsland, the title with the owner shows in game.
+
 The JSON mapSpec layout was taken from the earlier `server.py` stub and is accepted by the
 client for islands. It has not been decoded from the client: every world, the hub included,
 gets the island spec here (emulator placeholder).

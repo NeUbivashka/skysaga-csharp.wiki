@@ -92,6 +92,34 @@ use, and the armour in the Head, Torso, Legs and Arms slots (`Data/CombatStats.t
 so a sword hit does 142 damage: 2 hits for a chicken (Health 150), 4 for a skitterling (500).
 The Royalist dagger has WeaponLevelModifier −1.5 and does 128.
 
+Item perks. An item's stats are its PhysicalProperties after the perks in its `PerkEntries`. For
+armour the PhysicalProperties hold only the class modifiers; the armour level itself comes from
+the tier perk. The generator evaluates each effect's condition for the `HomeIsland` game mode
+(`GameModeIs` tests, nested `ConditionOrList` and `ConditionAndList`; any other test counts as
+false). It skips effects with `ApplyToCharacterFinalStat`, and it ignores `VariablePerkEntries`
+(random rolls).
+
+| Perk | Adventure or EndGame | Other modes (home island, hub) |
+|---|---|---|
+| `Perk_ArmourTier_0` | ArmourLevel +0.25 | nothing |
+| `Perk_ArmourTier_1` to `_4` | ArmourLevel +2.5, +5, +7.5, +10 | ArmourLevel +1.25 (`PerkEffect_Armour_ArmourLevel_UGC`) |
+| `Perk_ArmourBiome_None` | ArmourLevel × 0.2 | ArmourLevel × 0.2 |
+| `Perk_ArmourBiome_<Biome>_tN` | × 0.2, or × 5 in an adventure of that biome | nothing |
+
+On a home island the starter `Armour_Explorer_Generic_Medium_1` set therefore gives armour 0, as
+in the original data, and every biome armour piece of tier 1 or higher gives 1.25 plus its class
+modifier (heavy torso +1.4, light torso −0.76). Adventures, which the emulator does not run yet,
+would need their own table.
+
+**Defence shown in the item tooltip.** The tooltip shows 72 × ArmourLevel + 37 for each piece,
+using the game mode from [MapDefinition](Connection#mapdefinition-8):
+
+- Starter armour sent as Adventure showed 40.6, that is 72 × (0.25 × 0.2) + 37.
+- On a home island it should show 37 (ArmourLevel 0); not yet checked in game.
+
+The Speed line is the class perk's RunSpeed change (torso −0.2, other pieces −0.1). The client
+moves the player itself, so the server does not need it.
+
 Creature levels (emulator interpretation). A creature's strength is its CreatureLevel (0x32) +
 CreatureLevelModifier (0x33) after its inherent perks: `perk_creature_level_N` adds CreatureLevel
 (0 for level 0, 40 for level 4 together with DisplayLevel 40 and Health × 1.9), and the threat

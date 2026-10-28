@@ -235,5 +235,5 @@ harvesting and discovering landmarks give 0. `Resources[].XPForHarvesting` is 0 
 items (`Metal_Ore` and `Keystone_Fragment`, 1 each). `Jobs[].GrinderXPMultipliers` is 5, 4, 3,
 2, 1 for Crafter, Explorer and Unified. A screenshot of the original game shows "Gathered Brown
 Iron Chunks +4XP" at Unified rank 2; what selects the multiplier is not known
-([issue #3](https://github.com/v1k1ng31/skysaga-csharp/issues/3)). Until then the emulator gives
+([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)). Until then the emulator gives
 1 XP for every gathered pickup (`Grinder_Harvest`) and every kill (`Grinder_Kill`).

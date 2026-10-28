@@ -31,6 +31,7 @@ Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RP
 | 39 | `AD` | IFellTooFar | 0 | 1 |
 | 51 | `B9` | SetPlayerState | 4 | 2 |
 | 52 | `BA` | SetPlayerMentalState | 3 | 2 |
+| 53 | `BB` | SetCharacterCustomisationData | 263 | 34 |
 | 54 | `BC` | QueueRecipeOnEntity | 88 + item references | varies |
 | 55 | `BD` | CollectCraftedItemInSlot | 38 | 6 |
 | 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
@@ -39,6 +40,7 @@ Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RP
 | 67 | `C9` | InventorySort | 36 | 6 |
 | 68 | `CA` | InventoryArrange | 40 + 8 per slot | varies |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
+| 90 | `E0` | AllowFriendToEditHomeIsland | 130 (2 without UUID) | 18 |
 | 135 | `FF 0E` | JoinDestinationSelectionWorld | 32 | 6 |
 | 155 | `FF 22` | EntityMoved | 64 | 10 |
 | 160 | `FF 27` | SetLookAtDirection | 30 | 6 |
@@ -180,6 +182,19 @@ not need to handle it. The layout, for reference:
 
 The meaning of the u32 is not known. The client has no handler for any of the RPCs 65, 66,
 69 or 70 (the handler registration `ClientNet_RegisterRpcHandlers` has no entry for them).
+
+### 71 StorageItemBuy
+
+Send stub `FUN_009974D0`, called only from `FUN_00993D70`. Nothing in the 36731 client calls
+`FUN_00993D70` (no calls, no pointers to it), so the client never sends this RPC. A server does
+not need to handle it. The layout, for reference:
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 8 | ranged max 0xF9 (`FUN_008575B0`); `FUN_00993D70` clamps it to 0xF9 first |
+| quantity | 1+7 or 1+32 | bit clear: ranged max 0x40; bit set: full-width u32 (`FUN_00857520`) |
+
+The fields use the same writers as [InventoryItemDrop](#59-inventoryitemdrop-and-60-inventoryitemdestroy).
 
 ### 65 InventoryItemTransferAll
 
@@ -583,6 +598,41 @@ Stub `FUN_00952D30`, called from `FUN_00951E90`. See [Crafting](Crafting).
 | flag | 1 | set by the automatic collect (`FUN_009521C0`) |
 | flag | 1 | set by the automatic collect |
 
+## Character creation
+
+### 53 SetCharacterCustomisationData
+
+Stub `FUN_00B21A10`, called from `FUN_00B217C0`.
+
+- **When.** The character customiser sends it whenever its change flag (`+0x6C`) is set, then
+  clears the flag. Each edit therefore sends the full appearance again.
+- **Entity.** It is the customiser's player entity (`+0xC` → `+0x88`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| entity | 32 | full-width u32, the player |
+| customisationdata | 231 | written by `FUN_00B22A00` |
+
+`FUN_00B22A00` is the writer for the block that `FUN_00BFA830` reads; see
+[Entity Sync](Entity-Sync#character-customisation-clientcharactercustomisationcomponent). Its
+sub-writers are:
+
+| Writer | Field | Count | Item range |
+|---|---|---|---|
+| `FUN_00B22420` | materials | escape 3 | table count at `+0x1DDC` |
+| `FUN_00B22820` | attachments | escape 5 | `FUN_00B22950` per slot |
+| `FUN_00B22620` | customisations | escape 9 | table count at `+0x1DD0` |
+
+Gender (2 bits) and tribe (table count at `+0x201C`) come before these three fields. Backstory
+(table count at `+0x19C8`) comes after them.
+
+Emulator:
+
+- The server keeps the last 231 bits on the connection.
+- On [RPCSaveCharacterName](Authentication) it copies them into `customisationdata` and sets
+  `ischaractercustomised`.
+- The block is saved with the character.
+
 ## World
 
 ### 135 JoinDestinationSelectionWorld
@@ -593,6 +643,31 @@ for the travel requests and the emulator's answer.
 | Field | Bits | Encoding |
 |---|---:|---|
 | triggeringEntityID | 32 | full-width u32 |
+
+### 90 AllowFriendToEditHomeIsland
+
+Stub `FUN_009F56F0`, called from `FUN_009F1130`. This is the profile tick box "Can this Hero dig
+and build on your Islands?". One click does three things:
+
+1. It flips relationship bit 5 (`playerCanBuildOnRequesterWorld`, profile entry `+0x3C4`).
+2. It sends `POST /api/social-graph/character/buildpermission/update` (see
+   [Social Graph](Social-Graph#build-permission)).
+3. It sends this RPC to the game server.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| friend | 1 + 128 | optional UUID (`FUN_007B0D70`): presence bit, then four full-width u32 words |
+| allow | 1 | new tick box state |
+
+The rest of the stub only builds a debug JSON log line.
+
+Emulator:
+
+- The web call stores the grant. This RPC applies it at once.
+- When the friend stands on one of the sender's loaded islands, the server sets that player's
+  `canEditMap`, `canCreateDevices` and `canDamageDevices` aspects. The value is `allow`, or the
+  island's own build access when `allow` is 0. The aspects then sync to the friend's client.
+- Voxel actions are checked against the stored grant anyway (`WorldStore.CanBuild`).
 
 ### 170 TouchedVoxelTrackingSyncUp
 

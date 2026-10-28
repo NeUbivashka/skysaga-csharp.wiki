@@ -47,6 +47,75 @@ When the list arrives the client maps each voxel (offset from the entity's voxel
 own entity defaults, so it was hit even before the server sent the list; Christmas_Snowman and
 Coffer_Tudor (empty defaults) were not.
 
+## Torch: placed against a wall
+
+`Tool_Explorer_Generic_Torch` is both a weapon and a placeable. It has no `Create_*`
+`EquippedAction`. Its `AbilitiesSets` `TorchAbilitiesSets` → ability `TorchAbilities` → action
+`Torch_Basic_1`:
+
+| Field | Value in 36731 |
+|---|---|
+| `ProgressionStyle`, `ActiveWindow` | FullSwing, EarlyMid |
+| `AreaOfEffect` | `Sword_Basic_1`, entity action `Attack_NoCancel` |
+| `OnActiveWindowEntered.VoxelActions` | `CreateEntity` (category CreateEntityAction, `MustBeOnFloor` false) |
+| `TagList` | ActionMelee, Attack_Quick |
+
+So a swing at a creature is an attack, and a swing at a voxel places the torch. In 36731 only
+this item is placed through an ability's CreateEntity action. `Tools/maps/make_devices.py` adds
+every resource whose ability actions enter a CreateEntityAction voxel action to
+`Data/Devices.txt`, next to the `Create_*` items.
+
+The entity `Tool_Explorer_Generic_Torch` has `clientdynamicplaceagainstwallcomponent`, plus
+health, owner, pickup, voxel link (one voxel of type 41) and transform.
+
+### clientdynamicplaceagainstwallcomponent
+
+Base constructor `FUN_00D3FBA0`, client wrapper `FUN_00B28A40` (vtable `0x01331BC8`), bindings
+vtable `0x0135D94C`, reader `FUN_00D3FED0`, writer `FUN_00D3FF80`, binding names
+`FUN_00A9F730`.
+
+| Binding | Parameter | Encoding |
+|---:|---|---|
+| 0 | placedonface | ranged max 7 (3 bits, `FUN_00B4AB00`) |
+| 1 | placementdata | ranged index into `DynamicPlaceAgainstWallDatas` (`[0x01487BCC]+0x1B54` count, `FUN_00D3FCE0`) |
+
+With `placementdata` 0 the client looks the entry up by the entity's name (`FUN_00D3FC40`). The
+GeoData entry `Tool_Explorer_Generic_Torch` (index 5) has three rules:
+
+| Rule | Pitch offset | Horizontal | Vertical |
+|---|---:|---:|---:|
+| PlaceAgainst | 20 | −0.5 | 0 |
+| PlaceAbove | 0 | 0 | 0 |
+| PlaceBelow | 0 | 0 | 0 |
+
+`FUN_00D3FC90` maps the face to a rule index: faces 0, 1, 4, 5 → 0; 2 and 6 → 2; 3 → 1; 7 →
+none. `FUN_00B28B20` turns the rule into a position offset: the horizontal offset rotated by the
+entity's yaw, plus the vertical offset. `FUN_00B28A80` writes the result at event 0x16 into the
+entity's `ClientNodeComponent` (the render node offset, `FUN_008496B0`), so the mesh is drawn
+moved by the offset while the entity's transform stays in the cell. The rule's `PitchOffset` and
+`YawOffset` are not applied by this code; the entity's `transformcomponent` has a
+`pitchdegrees` parameter (binding 2, reader `FUN_00BF88F0`, same 15-bit encoding as
+yawdegrees: degrees / 0.03125 + 0x3200, ranged max 0x6400, `FUN_007D6510`).
+
+### In the emulator
+
+- **Placement.** A torch placed on a voxel goes to the cell in front of the hit face, the same
+  as other devices.
+- **Face (emulator inference).** The face is taken from the hit normal: +X 0, −X 1, +Y 2, −Y 3,
+  +Z 4, −Z 5. This matches the rule mapping (four side faces share rule 0), but the axis order
+  of the enum was not read from the client.
+- **Yaw (emulator choice).** For side faces the yaw is `atan2(normal.X, normal.Z)` in degrees, so
+  the torch faces away from the wall. On a floor or ceiling the yaw is 0. The rule's `YawOffset`
+  is added.
+- **Pitch (emulator choice).** The server sets `pitchdegrees` to the rule's `PitchOffset`
+  (`Tools/maps/make_wall_placements.py` → `Data/WallPlacements.txt`): 20 for the torch on a wall,
+  0 on a floor. Rule for a face as in the client: sides → PlaceAgainst, 3 → PlaceBelow, 2 →
+  PlaceAbove (with the inferred face order). Without the pitch the torch stood upright with its
+  base on the wall plane, half inside the block.
+- **Storage.** `placed_devices` stores `face` and `yaw`; both are applied on load.
+- **Checked in game.** On a floor the torch stands upright; it can be picked up and still hits
+  creatures. The wall lean with the pitch is not checked yet.
+
 ## Destroying and picking up
 
 Hitting a device with a tool sends RunActionList with the device as target; the device takes

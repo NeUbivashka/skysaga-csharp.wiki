@@ -4,7 +4,7 @@ A server emulator for **SkySaga: Infinite Isles**, written in C# (.NET 10). It t
 **Alpha 10 client, build 36731**. All current work is on `Servers/Alpha10`; the Beta 1 (38328)
 server in `Servers/Beta1` is no longer maintained.
 
-- Code: [v1k1ng31/skysaga-csharp](https://github.com/v1k1ng31/skysaga-csharp). The Alpha 10
+- Code: [NeUbivashka/skysaga-csharp](https://github.com/NeUbivashka/skysaga-csharp). The Alpha 10
   server is in `Servers/Alpha10`.
 - This wiki: the network protocol and the client behaviour the server depends on, recovered
   from the client binary.

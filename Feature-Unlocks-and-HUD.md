@@ -50,6 +50,47 @@ reading the client: it is the argument of `IsFeatureUnlocked`.
 | 19 | CoFL | 40 | ImmobiliseWarning | 61 | JumpToLocation |
 | 20 | IslandPublishing | 41 | CurrencyConverter | 62 | Noof (the count, not a feature) |
 
+### Unlock conditions
+
+GeoData `GlobalConstantsLockableFeatures[0].LockableFeatureConfigurations` has one entry per
+feature: `UnlockCondition` (`Condition`, `Invert`), `UnlockActions` (always, entity and voxel
+action lists run on unlock) and `AllowDebugUnlocking`. There is no unlock order: features open
+as their FTUE conditions become true.
+
+| Condition | Features |
+|---|---|
+| none | ArmourSlots, DirectionalIndicator, ImmobiliseWarning, KnotsIcon, ToggleCursor |
+| none, `Invert` true | GameQueue_GladiatorPVP, Vault |
+| `Condition_OldCity_PickUpSharpRock_Complete` | Backpack, Hotkeys |
+| `Condition_OldCity_OpenInventory_Complete` | EquipItem |
+| `Condition_OldCity_ChoosePath` | HealthBar, Hotbar |
+| `Condition_OldCity_SpeakToGladiator_Complete` | Friends, SocialUI |
+| `Condition_OldCity_SpeakToALeader_Complete` | CurrencyConverter, Mail |
+| `Condition_OldCity_Complete` | Chat, CoFL, DestinationSelectionBiomes, DestinationSelectionFTUEForest, DestinationSelectionHotkey, Photo, PickupEntities, Profile, ReticuleEntityText |
+| `Condition_FTUE_EnteredNewPlace` | AddPersonalQuests, DailyLoginRewardTrack, DetailedItemTooltips, GameMessages, Map, MessageOfTheDay, QuestLog, WelcomeHint, WelcomeIslandTitle |
+| `Condition_FTUE_Possess_Recipe` | HandCrafting |
+| `Condition_FTUE_SpeakTo_Guide` | MysteryBoxShop, RepairItem |
+| `Condition_FTUE_MeetExplorerTeam` | GuildUI |
+| `Condition_FTUE_Boost_Reward_Complete` | GlobalShop |
+| `Condition_FTUE_BlueprintComplete` | BlueprintStudio, UGC_Blueprints |
+| `Condition_FTUE_SpeakTo_SettlerLeader01` | UGC_CommunityIslands_FTUE |
+| `Condition_FTUE_UGCIsland_Complete` | IslandPublishing, Sigils, UGC_CommunityIslands |
+| `Condition_FTUE_UGCIsland_And_FTUEAdventure_Complete` | DestroyItem, DiscardItem, DismantleItem, JumpToLocation |
+| `Condition_FTUE_Unlock_Buildoff` | GameQueue, GameQueue_SettlerPVP |
+| `Condition_FTUE_ConvertHomeIslandLootFountainsToStorage` | HomeIslandStorageChests (unlock action `Convert_Loot_Fountains_To_Storage`) |
+| `Condition_FTUECOFL_SpeakTo_HomeIslandVendor_Complete` | ProfileUI_Islands |
+| `Condition_FTUEADVENTURE_Complete_Adventure_Invisible` | BonusAdventures, ContentRotationAdventures, Groups |
+| `Condition_FTUEADVENTURE_Complete_Return_Conversation` | DailyAdventures |
+| `Condition_CombatMoves_Step1_Complete` | ChargeBar |
+| `Condition_Earn_XP` | XPBar |
+| `Condition_Harvest_HardCurrency` | HardCurrencyIcon |
+| `Condition_Harvest_FactionCurrency` | FactionMarkIcon |
+| `Condition_AtLeastOneMastery_QC_Complete` | GameQueue_EndGame |
+
+**Emulator.** The FTUE is not implemented, so every player gets all features at once
+(`SkySaga.Data.FeatureUnlocks`, used by the game server's `clientfeatureunlockcomponent` and by
+the profile's `featureUnlock`). This is an emulator choice.
+
 ## HUD visibility
 
 An open HUD screen does not draw anything until two conditions hold.

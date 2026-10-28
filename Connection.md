@@ -23,8 +23,8 @@ with a handler.
 
 ## Handshake order
 
-As the server runs it: the client sends ClientConnected; the server answers with ServerInfo,
-MapDefinition, SetConnectionTimeout and [GetUserToken](Authentication#rpc-85-getusertoken-server-to-client),
+As the server runs it: the client sends ClientConnected; the server answers with [ServerInfo](#serverinfo-73),
+[TimeSync](Server-RPCs#72-timesync), MapDefinition, SetConnectionTimeout and [GetUserToken](Authentication#rpc-85-getusertoken-server-to-client),
 which the client answers with SetUserToken. The client sends ClientReadyToSync; the server sends
 BeginSync and the ChunkSyncs. The client sends ClientInitialSyncFinished; the server sends the
 EntityAdds and ClientEntitiesSyncFinished. The client sends ClientReadyToPlay.
@@ -138,6 +138,27 @@ ChunkSync when the last expected chunk arrives.
 Reader `FUN_007EE6C0` (vtable `0x012C02D0`), no payload. Handler `FUN_007D12F0` sets net `+0x1C`
 bit 6 and selects the local player entity (net `+0x204`).
 
+## ServerInfo (73)
+
+Reader `FUN_007FDFD0` (vtable `0x012C0674`), payload reader `FUN_007E9C60`, handler
+`FUN_007D2B30`. The field names come from the reader's debug log (`FUN_00805DD0`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| ServerOwnerGUID | 1+128 | optional UUID (`FUN_007EA3B0`) |
+| WorldUUID | 1+128 | optional UUID |
+| ServerUUID | 1+128 | optional UUID |
+| ServerOwnerName | | string (`FUN_007EA530`) |
+| ChatHost | | string |
+| MaxUsers | 6 | ranged max 0x20 (`FUN_007D7380`) |
+| MinUsersRequiredToPlay | 6 | ranged max 0x20 |
+| ChatPort | 16 | u16 |
+| GameModeEntityID | 32 | full-width u32 |
+| IsOpenedToMatchmakingForMorePlayers | 1 | bit |
+
+The handler starts the connection to the chat server (`ChatHost`, `ChatPort`; see [Chat](Chat)).
+[Worlds and Travel](Worlds-and-Travel) lists what the emulator puts in the owner and UUID fields.
+
 ## MapDefinition (8)
 
 Reader `FUN_007F7280` (vtable `0x012C02FC`), payload reader `FUN_007E9E80`, handler
@@ -155,6 +176,46 @@ Reader `FUN_007F7280` (vtable `0x012C02FC`), payload reader `FUN_007E9E80`, hand
 
 The server names the two strings AdventureType and MapFileName, the UUID GroupLock and the CRC
 GameQueueCRC; the field layout of the map spec is the server's `MapSpec`, not re-checked here.
+
+**Game mode.** It is an index into the client's game mode names at `0x01404C90`:
+
+| Value | Mode | Value | Mode |
+|---:|---|---:|---|
+| 0 | HomeIsland | 8 | GuildIsland |
+| 1 | Adventure | 9 | DestinationSelection |
+| 2 | TDM | 10 | BuildCompetition |
+| 3 | CTF | 11 | SoleSurvivor |
+| 4 | Social | 12 | ShatteredFrontier |
+| 5 | BuildOff | 13 | Strike |
+| 6 | EndGame | 14 | Fortress |
+| 7 | BlueprintStudio | 15 | Lair |
+
+The table continues with the count `Noof` (16), which is the ranged maximum.
+
+**Where it matters.** GeoData conditions test it by name (`GameModeIs`): for example
+`Condition_GameModeIsAdventureOrEndGame` gates the armour tier bonuses. The client applies those
+bonuses to its own item stats, so the Defence shown on an item follows this value. See
+[Health and Death](Health-and-Death#combat-damage).
+
+Player versus player hits also follow the mode. GeoData `GameModeProperties[GameMode_<mode>]`
+`.GameplaySettings.PlayersCanDamagePlayers` is false for Adventure, BlueprintStudio,
+BuildCompetition, BuildOff, DestinationSelection, EndGame, GuildIsland, HomeIsland and
+SocialHub, and true for CTF, Fortress, Lair, ShatteredFrontier, SoleSurvivor, Strike and TDM.
+The emulator copies it into the player's `CanDamagePlayers` aspect
+(`Tools/maps/make_game_modes.py` → `Data/GameModes.txt`, `GameModeTable`). The mode `Social` is
+looked up as `GameMode_SocialHub` (emulator mapping). With the aspect set to true in every world,
+another player's swing made the victim's client play a hit reaction in the hub, although the
+server applied no damage.
+
+The HUD title also depends on it. With HomeIsland the client shows the island with its owner,
+"NeUbivashka's Forest Ruins" (checked in game). With Adventure it showed only the stored name
+"Forest Ruins". See [Worlds and Travel](Worlds-and-Travel#island-names).
+
+**Emulator.** The mode comes from the world kind (`WorldInfo.GameMode`): Island → HomeIsland,
+Hub → Social, everything else → Adventure. The game mode of character creation is an emulator
+choice that has not been checked against the original game. The map files' own `gameMode` field
+is no longer read. Before this, every world was sent as Adventure (1), so the client showed
+adventure armour values on home islands.
 
 ## FrameTimeSyncCheck (9)
 
