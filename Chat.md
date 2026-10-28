@@ -27,6 +27,15 @@ a field of a record the client holds at net `+0x102C` (which one has not been tr
 Messages go out as `PRIVMSG #<channel> :<text>` (`FUN_00C70570`) and whispers as
 `PRIVMSG <nick> :<text>`.
 
+## Help text on the first message
+
+The chat screen's constructor (`FUN_008FC0F0`) sets `+0x6EE0`. The first message added to the
+window afterwards (`FUN_008FCEB0`) clears it and first prints the help block
+(`FUN_008FE730`: "Welcome to SkySaga chat", the commands and the channel hint). The channel
+list ("You are in the following channels", `FUN_008FE830`) is printed the same way when
+`+0x6EE1` is set. The screen is rebuilt on every entry into gameplay, so the help appears once
+per world; the server does not trigger it.
+
 ## Opening the input box
 
 The chat window is screen 0x2C (`ui_chat_v3`, constructor `FUN_008FC0F0`). It is opened with the

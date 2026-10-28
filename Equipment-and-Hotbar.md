@@ -57,6 +57,17 @@ per-slot data (`+0xC0`, 0x48-byte entries) and the new list (0x24-byte entries) 
 bounded only by the cached list, and takes the entity pointer from each new entry without
 checking it.
 
+### Other players' armour
+
+Other clients draw a player's armour the same way as for NPCs: from the item entities in that
+player's `inventoryentitylist`, at the slot indexes. So, as an emulator choice:
+
+- When a player enters a world, the other clients get the player's item entities before the
+  player itself.
+- After an armour equip or unequip, the moved list is sent to every client except the owner.
+  The crash above comes from the inventory screen's change handler (`FUN_00993890`), which
+  only watches the local player's inventory.
+
 ### Send items before their owner
 
 Every inventory item entity must reach the client before the entity whose
