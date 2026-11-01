@@ -70,11 +70,53 @@ The type names come from the RTTI: `List<PerkData,10,0,1>`, `Enum PerkSource`,
 `TimestampSavable`, `ConditionReference`. The client only copies PerkSource; the names of its
 values are not in the client.
 
+## Food
+
+Eating is an `EatAction` in `AlwaysActions`, run by the item's EquippedAction `Eat_*`.
+
+| Action | `HealthBoost` | `TemperatureBoost` | Food |
+|---|---:|---:|---|
+| `Eat_RawMeat` | 25 | 0 | `Animal_Meat_Raw` |
+| `Eat_Cactus` | 50 | −5 | `Cactus_Pulp` |
+| `Eat_Default` | 50 | 0 | `Midwinter_CandyCane` |
+| `Eat_Fruit` | 75 | 0 | `Apple`, `Dates`, `Jungle_Fruit`, `Mushroom`, `Pumpkin` |
+| `Eat_Warming` | 120 | 25 | `Animal_Meat` |
+| `Eat_Juice` | 333 | −75 | `Juice_Bottle` |
+
+The client does not heal on its own: its EatAction (`FUN_00A3D540`) only plays the animation
+`Eat_Resource` and the sound `Play_fpPlayer_eat`. The server decides the health.
+
+Materials carry the buffs, in `Materials[].PerksForConsumables`. Only 12 meat materials have one, a
+perk with one StatChange: `FoodHealthBoostMultiplier`, Multiply.
+
+| Perk | Multiplier | Materials |
+|---|---:|---|
+| `Perk_FoodHealthBoost_Buff1` | 1.8 | `Beetle_Meat`, `Fox_Meat` |
+| `Perk_FoodHealthBoost_Buff2` | 2.0 | `Desert_Cat_Meat` |
+| `Perk_FoodHealthBoost_Buff3` | 2.2 | `Chicken_Meat`, `Rabbit_Meat`, `Wolf_Meat` |
+| `Perk_FoodHealthBoost_Buff4` | 2.5 | `Goat_Meat`, `Lamb_Meat`, `Pig_Meat`, `Tiger_Meat` |
+| `Perk_FoodHealthBoost_Buff5` | 3.0 | `Bear_Meat`, `Dinosaur_Meat` |
+
+Tested in game: cooked meat healed 360 and raw meat 45 with their materials.
+
+**Emulator choice:** health = `HealthBoost` × the multipliers of the food's first
+`NumPerkMaterials` materials (1 on all food), rounded. The perk has no duration in the data, so it is
+treated as part of this one meal, not as a lasting buff, and it is not added to
+`additionalperklist`. The server code that used this stat is not in the client, so this reading is not
+confirmed. The player's own `FoodHealthBoostMultiplier` is 1.0 on all PhysicalProperties and is not read.
+Example: `Animal_Meat` of `Bear_Meat` heals 120 × 3 = 360.
+
+`TemperatureBoost` is ignored, as the temperature system is off in 36731, see [Temperature](Temperature).
+
+The server takes the values from `Data/ActionListEat.txt` (`Tools/maps/make_action_list_eat.py`) and the
+`materialperk` rows of `Data/Perks.txt`.
+
 ## In the emulator
 
 - `Data/Perks.txt` (written by `Tools/maps/make_perks.py`): rows `perk`, `perkeffect` (statchange,
   periodic with the HP of the AlterHPAction, others by type), `applyperk <EntityAction>
-  <perk>:<seconds>:<[!]condition|->...` and `perkcondition` (event or or-list).
+  <perk>:<seconds>:<[!]condition|->...`, `perkcondition` (event or or-list) and
+  `materialperk <material> <perk>`.
 - `ClientPerkComponent` writes only additionalperklist. An empty list that was never sent is
   not written, so entities without perks sync as before.
 - Applying an ApplyPerkAction adds one entry per perk: PerkCRC, PerkSource 0, ExpiryTime = now +
