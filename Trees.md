@@ -14,7 +14,7 @@ Known problems and gaps:
 |---|---|
 | Growth rules are not the original ones | Heights, branch positions and the choice of parts are the emulator's own. The client data only says which parts exist. The original generator was not found. |
 | Floating leaves on bamboo | Some leaf parts stand away from the stem. The part placement has not been checked against the client. |
-| Vines, roots and ivy do not grow | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them. They fall through to the forest rules, which find no parts, so nothing is placed. |
+| Vines, roots and ivy do not grow properly | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them, so they go through the forest rules. Vine and Root have no parts in mesh slots 0 to 2, so nothing is placed. Ivy has them, so it would grow as a wrong trunk-like column. |
 | Trees do not fall | Cutting a part removes only that part. Everything above it stays in the air. |
 | `!tree` is lost on restart | Only trees in the map file come back. |
 | Fixed materials | All trees use `Wood_Brown` and `Plant_Green`, cactus `Plant_Green` and `Plant_Pink`, in every biome. |
