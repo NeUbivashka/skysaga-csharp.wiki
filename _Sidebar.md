@@ -21,6 +21,7 @@
 - [Jobs and XP](Jobs-and-XP)
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
+- [Temperature](Temperature)
 - [Creature AI](Creature-AI)
 - [Perks](Perks)
 - [Chat](Chat)

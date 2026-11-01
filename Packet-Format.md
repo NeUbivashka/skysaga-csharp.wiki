@@ -30,7 +30,7 @@ and decodes the wrong RPC.
 | optional u32 | 1 or 33 | presence bit, then a full-width u32 if set |
 | escaped count, escape E | ranged max E, or that + 33 | if the value equals E, a presence bit and the real count as a full-width u32 follow |
 | escaped length | 19 or 33 | 1 bit: 0 = short form, 18-bit length follows (up to 0x20000); 1 = long form, 32-bit length follows |
-| string | 1, or 10 + 8n | presence bit; then a "long" bit (0), an 8-bit length n and n UTF-8 bytes. A long string has the long bit set and a 32-bit length |
+| string | 1, 10 + 8n or 18 + 8n | presence bit (0 = empty); then a "long" bit. Short (bit 0): an 8-bit length n < 255 and n UTF-8 bytes. Long (bit 1): n − 255 as ranged max 0xFF00 (16 bits), then n bytes, so n is 255 to 65535. Writer `FUN_00718AC0`, reader `FUN_007EA530` |
 | UUID | 1 or 129 | presence bit, then four full-width u32 (see below) |
 
 A ranged value wider than 8 bits is written low byte first (RakNet `WriteBits` with
@@ -87,3 +87,7 @@ RakNet's C# `BitStream(byte[] data, uint length, bool copy)` must be created wit
 managed array that is pinned only during the constructor call. Once the garbage collector moves
 the array, reads go to freed memory, and the server crashed with an access violation inside
 `BitStream.ReadBits`.
+
+Long strings: the emulator inherited a writer that sent a 32-bit length after the long bit and a
+reader that refused long strings. Both now follow the client (`BitStreamExtensions.ReadString`
+and `WriteString`), and the writer refuses strings over 65535 bytes.

@@ -238,3 +238,68 @@ the ranges above: size and radius × 8, position and direction × 64.
 The emulator has never received this RPC from a 36731 client. Its `AoETriggered` packet class
 writes this layout, but the server does not send it.
 
+
+## Messages
+
+### 82 SendBroadcastMessage
+
+Wire id `D8`. Reader `FUN_007FD7A0` (vtable `0x012C0804`, registered by `FUN_007DD010`), handler
+`FUN_007D29D0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| message | 1, 10 + 8n or 18 + 8n | string (`FUN_007EA530`, see [Packet Format](Packet-Format#primitives)) |
+
+The handler has no state check. It copies the string into a UI message (vtable `0x012C10CC`,
+type `0x0144B438`, type test `FUN_007E5AD0`) and posts it to the message bus `DAT_01449DBC`
+(virtual `+8`).
+
+The only receiver of that type is registered by `FUN_00936790`. That object is created in
+`FUN_00781DA0`. Its callback for `0x0144B438` is `0x00936C20`, a bare `ret`. Its other receiver,
+type `0x0144B439` → `FUN_009368A0`, handles login error codes. So in 36731 a broadcast message
+arrives and is dropped: nothing is shown.
+
+The client never sends this RPC. The server has a `SendBroadcastMessage` packet class (one
+string) and does not send it. For a server-wide notice use [chat](Chat) instead.
+
+## PvP
+
+### 95 PvPPlayerChangedTeam
+
+Wire id `E5`. Reader `FUN_007FB870` (vtable `0x012C0910`, registered by `FUN_007DC830`), handler
+`FUN_007D4AE0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| player | string | string (`FUN_007EA530`) |
+| team | 2 | ranged max 2 |
+| team | 2 | ranged max 2 |
+
+The handler needs net `+0x1C` bits 5 and 6. It builds a message with the string and the two
+values and passes it on (`FUN_007DE990`). Which value is the old team and which the new one has
+not been traced. Only PvP game modes use it; the server does not send it. The client's request
+is [96 PvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam). 97 PvPWaitingInfo has
+neither a handler nor a sender in 36731.
+
+## Races
+
+### 100 EndRace
+
+Wire id `EA`. Reader `FUN_007F0880` (vtable `0x012C0938`, registered by `FUN_007DA290`), handler
+`FUN_007D34A0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| character | 1 + 128 | optional UUID (`FUN_007EA3B0`) |
+| value | 32 | full-width u32 |
+
+The handler needs net `+0x1C` bits 5 and 6. It compares the UUID with the local character's
+(`FUN_00715140`) and returns if they differ. Otherwise it takes the race object at `+0x2C` of the
+game state service (`FUN_00BE05D0`) and, if there is one, stops its timer (`FUN_00959630`):
+
+- it clears the running flag at `+0x74`;
+- it stores the current time in milliseconds at `+0x80`;
+- it calls `FUN_009598D0`.
+
+What the u32 means (a finish time or a place) has not been traced. The server does not send
+this RPC.

@@ -697,6 +697,73 @@ The server applies fall damage from `GlobalConstants.FallDamage`: SafeFallHeight
 DamagePerVoxel 66. The damage is (start − landing − 5) × 66 when that is positive. A fall of
 10.5 voxels does 363 damage.
 
+## Movement and input
+
+### 92 InputStateChanged
+
+Stub `FUN_00B251C0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| input state | 3 | ranged max 5 |
+
+Sent by `FUN_00B24BB0`, the character state component's state-change slot (vtable slot
+`0x01331624`), right after [280 PlayerDodged](#280-playerdodged) and before
+[51 SetPlayerState](#51-setplayerstate). Conditions:
+
+- the entity is the local player (`+0x81` bit 3);
+- a lookup on the JobRankComponent with key `0x5B` succeeds (`FUN_00BB57E0`, not traced).
+
+The value comes from the InputComponent (`FUN_0070F200`): the object at `+0x74`, virtual `+8`.
+The names of the six values have not been traced. The server does not handle this RPC.
+
+### 99 MovementConsumesStamina
+
+Stub `FUN_00B30AE0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| consumes | 1 | |
+
+Sent by `FUN_00B30A20`, a ClientStaminaComponent slot (vtable slot `0x013329F4`). It sends only
+for the local player (`+0xB4` entity, `+0x81` bit 3) and only when the value differs from bit 0
+of `+0x34`. It then stores the value (`FUN_00BF6D20`). The server does not handle this RPC.
+
+## Social
+
+### 98 MakeAFriendChallengeEvent
+
+Stub `FUN_009F6A00`, no payload. Sent by `FUN_009EF940` (called from `FUN_009226B0`) when the
+player starts following another player. The same call:
+
+- sets bit 2 of the profile entry `+0x3C4`;
+- posts a `Follow` UI event with the character UUID;
+- sets bit `0x400` on the follow record.
+
+The name suggests progress for a "make a friend" job challenge. The server does not handle this
+RPC.
+
+## PvP
+
+### 96 PvPPlayerRequestJoinTeam
+
+Stub `FUN_008FB0B0`.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| team | 2 | ranged max 2 |
+
+Sent from two places:
+
+- the team selection screen (`FUN_00A127C0`), with the chosen value; for any value other than
+  2 it also closes the screen;
+- the pause menu (`UiPauseMenu_Update`), always with 2.
+
+The answer is [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam). The server does
+not handle this RPC.
+
+94 HandInCQItems and 97 PvPWaitingInfo have neither a send stub nor a handler in 36731.
+
 ## Session
 
 ### 300 PlayerKickConfirmed

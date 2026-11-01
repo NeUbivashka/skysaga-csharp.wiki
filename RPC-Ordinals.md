@@ -7,7 +7,8 @@ uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
 RPCs with a decoded payload link to the page that describes them. RPCs 45
 DebugRequestBasicGearLoadout, 47 DebugRequestPVPLoadout and 65 InventoryItemTransferAll have no
-sender in the 36731 client: only their names are left in the table.
+sender in the 36731 client, and 94 HandInCQItems and 97 PvPWaitingInfo have neither a sender nor a
+handler: only their names are left in the table.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -93,25 +94,25 @@ sender in the 36731 client: only their names are left in the table.
 | 79 | `D5` | [RPCSetEntityActionState](Creature-AI#fields-of-78-to-80) |
 | 80 | `D6` | [RPCEntityActionRecovery](Creature-AI#fields-of-78-to-80) |
 | 81 | `D7` | [RPCExecuteEntityAction](Devices-and-Interaction#interacting) |
-| 82 | `D8` | RPCSendBroadcastMessage |
+| 82 | `D8` | [RPCSendBroadcastMessage](Server-RPCs#82-sendbroadcastmessage) |
 | 83 | `D9` | [RPCCraftingNotification](Crafting#83-craftingnotification) |
 | 84 | `DA` | [RPCCraftedItem](Crafting#84-crafteditem) |
 | 85 | `DB` | [RPCGetUserToken](Authentication#rpc-85-getusertoken-server-to-client) |
 | 86 | `DC` | [RPCSetUserToken](Authentication#rpc-86-setusertoken-client-to-server) |
 | 87 | `DD` | [RPCApplyImpulse](Health-and-Death#knockback-and-stun) |
-| 88 | `DE` | RPCTemperaturePing |
-| 89 | `DF` | RPCCoreTemperatureAdjustment |
+| 88 | `DE` | [RPCTemperaturePing](Temperature#temperatureping-88) |
+| 89 | `DF` | [RPCCoreTemperatureAdjustment](Temperature#coretemperatureadjustment-89) |
 | 90 | `E0` | [RPCAllowFriendToEditHomeIsland](Client-RPCs#90-allowfriendtoedithomeisland) |
 | 91 | `E1` | [RPCXPGained](Jobs-and-XP#xpgained-91) |
-| 92 | `E2` | RPCInputStateChanged |
+| 92 | `E2` | [RPCInputStateChanged](Client-RPCs#92-inputstatechanged) |
 | 93 | `E3` | [RPCMarkChallengeComplete](Jobs-and-XP#markchallengecomplete-93) |
 | 94 | `E4` | RPCHandInCQItems |
-| 95 | `E5` | RPCPvPPlayerChangedTeam |
-| 96 | `E6` | RPCPvPPlayerRequestJoinTeam |
+| 95 | `E5` | [RPCPvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam) |
+| 96 | `E6` | [RPCPvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam) |
 | 97 | `E7` | RPCPvPWaitingInfo |
-| 98 | `E8` | RPCMakeAFriendChallengeEvent |
-| 99 | `E9` | RPCMovementConsumesStamina |
-| 100 | `EA` | RPCEndRace |
+| 98 | `E8` | [RPCMakeAFriendChallengeEvent](Client-RPCs#98-makeafriendchallengeevent) |
+| 99 | `E9` | [RPCMovementConsumesStamina](Client-RPCs#99-movementconsumesstamina) |
+| 100 | `EA` | [RPCEndRace](Server-RPCs#100-endrace) |
 | 101 | `EB` | RPCPlacedVoxel |
 | 102 | `EC` | RPCCollectDailyReward |
 | 103 | `ED` | RPCDailyRewardSentToMailbox |
