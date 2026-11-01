@@ -46,3 +46,5 @@ places.
 | `biomeName`, `gameMode` | world settings |
 | `voxels` | `x`, `y`, `z`, `block` (voxel type), `meta`, optional `health` for an already damaged block, see [Voxel Damage](Voxel-Damage#adding-damaged-blocks-to-a-map) |
 | `entities` | `name` (entity type from `Entities.json`), `x`, `y`, `z`; optional `items` (container contents), `yaw` (degrees, 0 faces +z, 180 faces -z) and `mentalState` (Normal, Stun, Dazed, Sleep, Resting, Immobilised, Vulnerable), `spawnParams` (a GeoData `SpawnParams` name for [creature AI](Creature-AI) wandering and home range; default `GenericFeatureSpawner`) |
+
+`treeType` and `seed` on an entity make it a tree, see [Trees](Trees).
