@@ -44,8 +44,8 @@ handler: only their names are left in the table.
 | 29 | `A3` | [RPCRunActionList](Client-RPCs#29-runactionlist) |
 | 30 | `A4` | [RPCEnteredGameplay](Client-RPCs#30-enteredgameplay) |
 | 31 | `A5` | [RPCEndInteractionWithEntity](Devices-and-Interaction#interacting) |
-| 32 | `A6` | [RPCUpdateVoxelDamage](World-Edits#updatevoxeldamage) |
-| 33 | `A7` | [RPCRemoveVoxelDamage](World-Edits#updatevoxeldamage) |
+| 32 | `A6` | [RPCUpdateVoxelDamage](Voxel-Damage#updatevoxeldamage-32) |
+| 33 | `A7` | [RPCRemoveVoxelDamage](Voxel-Damage#removevoxeldamage-33) |
 | 34 | `A8` | [RPCSetCurrentEmote](Client-RPCs#34-setcurrentemote) |
 | 35 | `A9` | [RPCTeleportBegins](Worlds-and-Travel#client-side-leaving-a-world-for-another) |
 | 36 | `AA` | [RPCKillOccurred](Health-and-Death#killoccurred-36) |

@@ -100,32 +100,5 @@ encoding everywhere: 255 is air in chunk data, in PartialChunkEditsSync and on d
 
 ## UpdateVoxelDamage
 
-RPC 32, wire id `A6`, server to client, reader `FUN_00801C20`. Shows the cracks on a voxel.
-
-| Field | Bits | Encoding |
-|---|---:|---|
-| damageId | 32 | full-width u32, chosen by the server; RemoveVoxelDamage refers to it |
-| amount | 15 | ranged max 0x7FFF, the total damage so far |
-| entityId | 32 | full-width u32 |
-| sourceId | 32 | full-width u32, the attacker |
-| position | 49 | X 17, Y 15, Z 17 (see [Packet Format](Packet-Format#fixed-point-values)) |
-| timestamp | 64 | big-endian (`FUN_00C715B0`) |
-
-Total 224 bits, 29 bytes with the id.
-
-The client keeps a damage record per voxel. It divides `amount` by the voxel type's durability
-(`[0x01487BCC] + 0x8A7C + type * 4`) and plays the `cMorphPlayback` crack animation at that
-fraction (`FUN_00A52390`).
-
-**The position must be the exact voxel corner.** The record stores integer voxel coordinates,
-and when it is cleaned up (`FUN_00A524F0`) the client looks up the chunk at those coordinates
-(`FUN_007653A0`) and dereferences it without a check. Sending the voxel centre (x + 0.5)
-rounded into the next voxel, landed in a chunk the client did not have, and crashed it with an
-access violation at `0x0082CDE3` reading `0x3C0`.
-
-RemoveVoxelDamage, RPC 33, wire id `A7`: one full-width u32, the damageId.
-
-The emulator does not send UpdateVoxelDamage or RemoveVoxelDamage by default
-(`SKYSAGA_VOXEL_DAMAGE=1` turns them on). Even with exact voxel corners the client still
-crashes on them, and the cause has not been found. Without them the client draws its own
-cracks from its own damage, which already match the rules above.
+Cracks, block health, the client's own regeneration and damaged blocks in maps are on their own page:
+[Voxel Damage](Voxel-Damage).

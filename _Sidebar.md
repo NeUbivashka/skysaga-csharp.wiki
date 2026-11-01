@@ -15,6 +15,7 @@
 - [Equipment and Hotbar](Equipment-and-Hotbar)
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD)
 - [World Edits](World-Edits)
+- [Voxel Damage](Voxel-Damage)
 - [Resource Pickups](Resource-Pickups)
 - [Devices and Interaction](Devices-and-Interaction)
 - [Crafting](Crafting)
