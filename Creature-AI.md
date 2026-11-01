@@ -153,7 +153,7 @@ The conditions are ordinary `Conditions` rows with AI tests:
 | `Ai_HasActionInRange` | `ActionTagList` | one of its abilities with one of the tags reaches the target |
 | `Ai_CanPathToTarget` | | the creature can walk to the target |
 | `Ai_IsEntityUsingAbilityTag` | `ActionTagList`, `EntityType` TargetEntity | the target is using an ability with one of the tags (attacking, or ActionBlock) |
-| `Ai_HasImmobilisedPlayer` | | |
+| `Ai_HasImmobilisedPlayer` | | a perk applied by one of this creature's projectiles is still active on some entity (emulator: perks remember the creature that launched them) |
 | `Ai_HasEnoughSpawnBudget` | | the creature may summon now (see [Summoning](#summoning)) |
 | `Ai_TimeSinceLastSummonIs` | `Seconds` | more than this many seconds since its last summon |
 | `CompareValue` | `Value1`, `Operator`, `Value2` | only one form is used by AI conditions: `Condition_SourceLowHealth` = SourceEntity `HealthFraction` LessThanOrEqual 0.25 |
@@ -169,10 +169,12 @@ known, so these rules are the emulator's:
    rule's tags. "Any" follows the name `Condition_AiHasAnyActionInRange` (tags ActionProjectile,
    ActionMelee) and is used for selection rules too.
 2. **Behaviour.** SensoryEventResponse on the first decision after a sound picked the target;
+   Immobilise when the creature has an ability tagged with one of `ImmobiliseAbilityTags`
+   (ActionImmobilise) that reaches the target and nothing it launched holds a perk on anyone yet;
    Ranged when `IsRangedFighter`; Taunt when the target cannot be reached; Melee otherwise.
    "Cannot be reached": a step on the way is higher than `JumpHeight`, or a melee ability reaches
-   the target horizontally but not in 3D (the target stands above). CloseRange, Immobilise,
-   Teleport and Spawn are never set.
+   the target horizontally but not in 3D (the target stands above). CloseRange, Teleport and Spawn
+   are never set.
 3. **Target state.** `Ai_IsEntityUsingAbilityTag` is true when the target player's current action
    has one of the condition's tags (see [What the player is using](#what-the-player-is-using)).
 4. **Choice.** When an attack is ready, one ability of the pool is planned at random and kept until
