@@ -19,7 +19,7 @@
 - [Devices and Interaction](Devices-and-Interaction)
 - [Crafting](Crafting)
 - [Jobs and XP](Jobs-and-XP)
-- [Keystone Veins](Keystone-Veins)
+- [Ore Veins](Ore-Veins)
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
 - [Temperature](Temperature)
