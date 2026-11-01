@@ -35,6 +35,38 @@ From there the client leaves on its own:
 Game state numbers used above: 3 after unload, 4 ConnectToServer, 5 LoadWorld, 9 Gameplay,
 `0xC` UnloadWorld, `0xE` CharacterCreation.
 
+### Departure animation
+
+Before TransferToServer and TeleportBegins, the emulator plays the player's teleport animation. It
+runs when the current world and the destination are both an Island, Hub or Adventure
+(`WorldTravel.HasDepartureAnimation`), so the FTUE and character creation travel at once.
+Tested in game: the animation plays and the travel follows.
+
+1. `WorldTravel.Request` calls `PlayerConnection.BeginAnimatedWorldTravel`.
+2. It sets `TeleportingMethod` to 1 and sends an [EntitySync](Entity-Sync) of that one parameter to the
+   owner. The parameter belongs to `clientplayeraspectscomponent`, sync index 156, ranged max 4, default 0.
+   The enum is `pv::component::TeleportingMethod`, its reader `FUN_00ADB360`.
+3. It sends [EntityEvent](Server-RPCs#74-entityevent) `0xA4` on the player.
+4. `PlayerConnection.Tick` waits 2500 ms, then calls `WorldTravel.Send`, which does the travel described
+   above. It checks first that the character and the world are still the same.
+
+While the travel is pending, `Request` answers further travel requests with success and does nothing.
+The player can still move and act during those 2500 ms.
+
+| Value | Status |
+|---|---|
+| Method 1 | found by testing, the enum's value names are not known |
+| Event `0xA4` | found by testing, name not known (CRC `0x3515294E` in the event table) |
+| 2500 ms | emulator choice, the length of the animation was not read from the client |
+
+What the client does with these values was not traced. `TeleportingStartTime` (sync index 157) belongs
+to the same component and is not sent. The client's sound catalogue has `Play_player_teleport_leaving`
+and `Play_player_teleport_arriving`, and the effect names `Env_Teleport_Out` and `Env_Teleport_In` are
+in `FUN_0083CE40`.
+
+Only the player leaving gets these packets, so other players do not see the animation. The player
+entity is rebuilt in the destination, so `TeleportingMethod` is never reset.
+
 Things that are **not** a world change:
 
 - RPC 0 QuitGame sets `+0xE8` on the network client; `ClientNet_Tick` (`FUN_007D0430`) then sets

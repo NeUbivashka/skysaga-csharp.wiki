@@ -12,17 +12,20 @@ Working:
 
 - A map voxel can carry a `health` value. The server sends those blocks to every player who enters.
 - Every dig hit that does not break the block is sent to all players, and the break clears the record.
+- A block damaged only by player hits heals back. A block with a map `health` or `!crack` stays damaged.
 - `!crack <health>` damages the block you look at, for live tests.
 - The test zoo has seven samples, Stone with health 219 down to 31, in a row at z = 54, x 14 to 26,
   y = 32.
 
 Tested in game on the test zoo with one client: the blocks load, the client does not crash, and the
-block with 31 of 250 health broke in one hit.
+block with 31 of 250 health broke in one hit. A Stone block hit by a player healed between hits, and
+broke when the server's total reached its durability.
 
 Not confirmed yet:
 
 - **How many different crack pictures a player can see.** See [Visual states](#visual-states).
-- Whether cracks stay on screen for a long time, and with more than one player.
+- Anything with more than one player.
+- Map sizes other than the home island.
 - Which effects play when the blocks arrive. See [Hit effects](#hit-effects).
 
 ## Adding damaged blocks to a map
@@ -99,6 +102,8 @@ the look of existing maps changes with it.
 - `health` belongs to the block in the same entry. There is no separate list.
 - Do not list one position twice. The later entry sets the block type, and damage from the earlier
   entry stays.
+- A map block replaced through `PerformVoxelActions` keeps its damage for the new block. This is a known
+  gap in the emulator.
 - `Tools/maps/make_test_zoo.py` shows how a generator writes it: see `damaged_blocks()`.
 
 ### When the damage applies
@@ -109,6 +114,7 @@ the look of existing maps changes with it.
   [Test Maps](Test-Maps). Players then have to re-enter to get the new damage.
 - A block the player has edited wins over the map: if a saved edit exists at that position, the
   map's `health` is ignored.
+- A block with a map `health` does not heal, and stays that way after further hits until it breaks.
 - Hits by players are kept in memory only. After a server restart a block goes back to its map
   `health`, or to full health if the map has none.
 
@@ -270,12 +276,17 @@ therefore starts one second after the last hit.
 `now` is the client's own clock (`FUN_00EA8C90`). The reader `FUN_00C715B0` subtracts the connection's
 clock difference from the wire value, when a connection is known.
 
-**Emulator choice.** The server keeps no regeneration: its damage only goes up. So it sends
-`long.MaxValue / 2` as the timestamp. The record is then never processed, and client and server stay
-equal. This is what keeps a map's cracks on screen. It is not known what the original server sent.
+**Emulator choice.** The server does not try to convert times to the client's clock. Every packet
+has `long.MaxValue / 2` as the timestamp, so the client's own regeneration never runs, and the server
+sends the health instead. It is not known what the original server sent.
 
-To add regeneration to the server, apply the same formula to `VoxelDamage` and send a real time in
-the client's clock.
+- `WorldManager.VoxelRegeneration` holds the voxels that heal, with the time healing starts.
+- `HitVoxel` adds a voxel on a hit, 1 second ahead, the same delay as the client. A voxel that already
+  has damage and is not in that list came from a map or `!crack`, and it is left out, so it never heals.
+- `RegenerateVoxels` runs once a second. It lowers the damage by 5 per second, the client's rate, and
+  broadcasts UpdateVoxelDamage. At no damage left it broadcasts RemoveVoxelDamage.
+
+Health only goes up in these updates, so they play no hit effects.
 
 ## RemoveVoxelDamage (33)
 
@@ -294,6 +305,7 @@ the chunk at the decoded position and uses it without a check, which is why a ba
 | `WorldMapLoader.TryLoad` | checks the value, sets `VoxelDamage[position] = durability − health` |
 | `WorldManager.InitializeWorld` | clears `VoxelDamage`, loads the map, then drops positions with a saved edit |
 | `WorldManager.VoxelDamage` | damage done per voxel, shared by map values and player hits |
+| `WorldManager.RegenerateVoxels` | heals voxels hit by players, called from `WorldInstance.Tick` |
 | `UpdateVoxelDamage.SendAll` | sends all records from `ClientInitialSyncFinished` |
 | `UpdateVoxelDamage.For` | builds a packet: health rounded up, timestamp as above |
 | `UpdateVoxelDamage.TryPackVoxelId` | the id formula and enum choice |
