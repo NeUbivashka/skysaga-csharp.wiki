@@ -126,6 +126,45 @@ Christmas_Snowman 125 HP armour 1).
 Holding interact on a device sends ExecuteEntityAction with action `PickupAction` and the device
 as target. The emulator then removes the device and returns its item.
 
+### Who can pick up a device
+
+The client shows the prompt from `clientpickupcomponent`: `canbepickedup` (true on devices) and
+`pickupcondition` (`Condition_CanPickUp`). That condition is true for any of:
+
+- `Condition_TargetOwnsSource`: the player owns the device (guild members count, no owner does not).
+- `Condition_IsBonusAdventure`: a bonus adventure.
+- `Condition_CanEditNonAdventureMap`: the player can edit the map and the game mode is HomeIsland.
+
+The server checks this itself in `ExecuteEntityAction.CanPickUp`, as a modified client can send the
+action anyway:
+
+| World | Rule |
+|---|---|
+| Adventure, bonus or not | Never. **Emulator choice**: in adventures devices are only broken by hand, against the bonus adventure rule above. |
+| Island | The owner of the device, or a player with `CanEditMap` |
+| Others | The owner of the device |
+
+Guild ownership is not checked. In adventures the server also sends `canbepickedup` false for every
+entity it spawns with this component, so the client should not offer the prompt.
+
+Only devices tracked as placed can be picked up.
+
+### What a device drops
+
+| Device | Drop, both when picked up and when broken |
+|---|---|
+| Has an owner | Its own item |
+| No owner, with a loot table | A roll of its tables, `@entity` materials taken from the device |
+| No owner, no loot table | Its own item |
+
+Loot tables are the entity's `loottables` parameter, written to `Data/DeviceLoot.txt` by
+`Tools/maps/make_devices.py`. Whether the original game dropped the item or the loot on a pickup of
+a device without an owner is not known.
+
+A device from the map file that was not placed by a player drops by these rules only in an adventure,
+where such devices have no owner and the world is thrown away after the run. On an island or in a hub it
+drops nothing, as it comes back on the next load and a drop would duplicate items.
+
 ## Interacting
 
 Pressing interact on an entity sends [ExecuteEntityAction](RPC-Ordinals) (`D7`) with action

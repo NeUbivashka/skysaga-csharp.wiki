@@ -47,4 +47,9 @@ places.
 | `voxels` | `x`, `y`, `z`, `block` (voxel type), `meta`, optional `health` for an already damaged block, see [Voxel Damage](Voxel-Damage#adding-damaged-blocks-to-a-map) |
 | `entities` | `name` (entity type from `Entities.json`), `x`, `y`, `z`; optional `items` (container contents), `yaw` (degrees, 0 faces +z, 180 faces -z) and `mentalState` (Normal, Stun, Dazed, Sleep, Resting, Immobilised, Vulnerable), `spawnParams` (a GeoData `SpawnParams` name for [creature AI](Creature-AI) wandering and home range; default `GenericFeatureSpawner`) |
 
+`onlyIn` on an entity limits it to one world kind (`Island`, `Hub`, `Adventure`, `Ftue`, `CharacterCreation`, as
+`WorldKind` names): in other worlds the server skips it, and it does not block the island's ore veins or cave display.
+The test zoo uses this for a row of objects near the airship in adventures: mushrooms and crystals at z 71, a hanging
+crystal and a stalactite at z 74 at height 34, without a ceiling, a large crystal, a barrel and an anvil at z 77.
+
 `treeType` and `seed` on an entity make it a tree, see [Trees](Trees).

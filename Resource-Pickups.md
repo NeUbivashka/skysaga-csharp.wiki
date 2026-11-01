@@ -79,6 +79,22 @@ The client has no handlers for these two RPCs: the server never sends them.
 
 The original server's throw velocities and ThrowType for dug voxels are unknown. The emulator uses an upward velocity of 4 with a small random sideways scatter, and ThrowType 0.
 
+### No room in the inventory
+
+The client decides on its own whether a pickup flies to its owner: `FUN_00C49630` has to return 2, and
+it reads the player's inventory through `FUN_00C3C330`, which looks for a stack with room or an empty
+slot. Without room, a thrown pickup with an owner stays at the end of its curve, in the air, and no
+62 comes. It starts to fly once the check passes. Seen in game: a backpack with slot 50 just filled, then two
+`Mushroom` pickups hanging above the ground while `CrystalGem` still stacked.
+
+**Emulator choice:** `ResourcePickups.Spawn` gives the pickup no owner when the player has neither a free
+backpack slot nor a stack with room (`HasRoom`), so it falls and settles. Pressing interact on it sends
+`ResourcePickupAction`, the server assigns the owner, and the 62 that follows either collects it or, still
+without room, clears the owner again. Tested in game with a full backpack: it falls, and interact gives
+`not collected, inventory full`. Collecting after freeing a slot has not been tested. What the original
+server did is not known. Which drops should fly at once and which should stay on the ground has not been
+reviewed across all drop sources.
+
 ## Creature loot
 
 **What GeoData contains**

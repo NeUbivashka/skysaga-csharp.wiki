@@ -141,3 +141,44 @@ voxel fields. The server treats it as a dig when the target is a vein and the vo
 4. Route swings with a vein target into the dig path.
 5. Replace the block's normal drop with the vein loot.
 6. Keep the rows when a vein is mined, and restore missing veins when a player joins an empty world.
+
+## Cave display
+
+**Emulator choice:** islands get a small set of cave objects for tests and decoration. The original game's placement of
+these objects on home islands is not known. Code: `SkySaga.Data/InitialCaveDisplay.cs`.
+
+**When it runs**
+- New island: `WorldCatalog` calls `AddOreVeins` with the display on.
+- Existing island: `WorldManager` calls `WorldStore.EnsureCaveDisplay` before `LoadSavedEdits` on persistent worlds. It
+  returns at once when `World.CaveDisplayPlaced` is true, so it runs once per island and does not come back when mined.
+  The flag is set even if no space was found. Migration `20261101200904_CaveDisplayPlaced` adds the column.
+
+**Vein crystals:** up to 4 `Cave_Crystal_Clump_A_Lit` go next to the middle block of the first veins, within 4 voxels,
+with jewels from `Jewels`, unless the island already has an unowned one.
+
+**Where the display goes**
+- Search around the arrival point, the map's `Airship`, or the `Player` entity without one, at radius 7 to 32. The first
+  corner that fits wins, and the server logs it.
+- A corner fits when, in the whole 15 x 7 area and 5 voxels high: the blocks below are solid and the space is empty, it
+  is more than 6 voxels from the arrival point on one axis, more than 2 voxels from a map entity, and more than 1 voxel
+  from a vein or a vein crystal.
+- Map entities with `onlyIn` for another world kind do not count, see [Test Maps](Test-Maps).
+
+**Layout from the corner (x, y, z).** Everything is a placed device without an owner unless noted.
+
+| Offset | Object | Materials |
+|---|---|---|
+| x, z | `Mushroom_Cave_A` | `Food_Green` |
+| x+2, z | `Mushroom_Cave_B` | `Food_Green` |
+| x+4, z | voxel 136 | |
+| x+6, z | voxel 137 | |
+| x+8+2i, z, i 0..3 | `Cave_Crystal_Clump_A_Lit` | Green, Orange, Purple, White jewel |
+| x+2+3i, z+1, i 0..4 | `Cave_Crystal_Clump_A` | Green, Orange, Purple, White, Blue jewel |
+| x+1+2i, z+3, i 0..6 | one Stone voxel at y+4, hanging from it `Stalactite_Small`, `_Medium`, `_Large`, `Stalactite_Ice_Small`, `_Medium`, `_Large`, `Cave_Crystal_Hanging_A` | `Stone_Blue` for stone, none for ice, `Jewel_White` + `Stone_Blue` for the crystal |
+| x+2+3i, z+6, i 0..4 | `Cave_Crystal_Clump_Large` | White, Green, Orange, Purple, Blue jewel |
+
+A hanging object's y is the ceiling minus its height in voxels (1, 2 or 3; the crystal 2), and its face is 3. Floor objects
+use face 2. What they drop is in [Devices and Interaction](Devices-and-Interaction#what-a-device-drops).
+
+Seen in game on one island: the objects appear and drop their loot. How the hanging objects sit against the ceiling was
+not checked closely.
