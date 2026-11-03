@@ -55,7 +55,7 @@ The steps are:
 7. Stop at 51 blocks. With fewer than 51, nothing is added and the server logs it. An island in that state is tried again
    on its next load.
 
-On `TestZoo`, with spawn (96,32,22) and a map of 192×128×192, all 51 blocks fit within radius 13 of a fresh island.
+On `TestZoo`, with spawn (96,32,22) and a map of 192×128×192, all 51 blocks fit within radius 13 of a fresh island. That was measured before the map moved down to sea level, where the spawn is (96,7,22), and it was not measured again.
 
 ## Storage
 

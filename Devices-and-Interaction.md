@@ -24,6 +24,12 @@ The server has to set three things or the device is wrong in the client:
 | Collision | the device's linked voxels written into the world and sent as [PartialChunkEditsSync](World-Edits) | no collision |
 | Hitbox | the same voxels sent in `clientvoxellinkcomponent.voxels` | hits and digging pass through the device and break the block behind |
 
+Generated chests such as `Chest_Big` are not devices, but also need materials. A map entity that is not a device gets
+`inventoryitemspec` when `Data/Materials.txt` has a row for it, and keeps its loot fountain flag.
+
+The entities `Chest` and `ChestMinorLootPvP` have no Resource, so no item and no materials. The second one's mesh is
+`o_devi_placeholder_gen`, the client's own "Generic Device Placeholder" box. They should not be placed in maps.
+
 Voxel type 39 is GeoData voxel `Entity` (`VoxelIndex` 39, shared data `Entity`: solid, not
 rendered, not diggable, `IsEntity`). 410 device types have an empty `voxels` list in
 `Entities.json` but a `voxeltype`; for those the voxels are the mesh's `VoxelOccupancy` cells with
@@ -46,6 +52,35 @@ When the list arrives the client maps each voxel (offset from the entity's voxel
 (`FUN_00CB8210`); a hit on such a voxel targets the entity. Camp_Fire has its list in the client's
 own entity defaults, so it was hit even before the server sent the list; Christmas_Snowman and
 Coffer_Tudor (empty defaults) were not.
+
+## Position and rotation
+
+A map entity has `x`, `y`, `z` and `yaw` (degrees, 0 faces +Z). The size comes from the mesh: `VoxelOccupancy` gives the occupied voxels as offsets, and `Bounds` and `Size` the model size in voxels.
+
+**Which voxel the client uses.** `FUN_00CB8B60` turns each linked voxel offset into a world voxel:
+
+```
+anchor.x = floor(position.x + 0.25 * (sin yaw + cos yaw))
+anchor.y = floor(position.y)
+anchor.z = floor(position.z + 0.25 * (cos yaw - sin yaw))
+```
+
+The order of sine and cosine was not read from the code: it follows from which window hits were accepted in a test.
+
+The offset is rotated by the matrix from `FUN_00CC5320`, applied in `FUN_00CC5460`:
+
+| Yaw | Offset (x, z) becomes |
+|---:|---|
+| 0 | (x, z) |
+| 90 | (z, -x) |
+| 180 | (-x, -z) |
+| -90 | (-z, x) |
+
+For any other angle the matrix stays zero, so all offsets land on the anchor. The model turns to any angle, but a device of several voxels has to use a multiple of 90. The server must write the same voxels into the world, or hits and collision miss.
+
+**Model origin.** Horizontally the middle of the occupied voxels, vertically their bottom. `Window_Boarded_1x1x1` occupies Z -1 and 0, and its `Bounds` are X -0.5 to 0.5, Y 0 to 1, Z about -0.2 to 0.2.
+
+**In the emulator.** The voxel a map entity names is the cell of offset (0, 0, 0), raised by `-MinY`. `DeviceTable.Origin` rotates the origin's distance from that cell by the yaw, so a window at (18, 32, 90) with yaw 90 has its origin at (18, 32, 90.5). Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270: all four work.
 
 ## Torch: placed against a wall
 

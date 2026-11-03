@@ -14,7 +14,7 @@ Known problems and gaps:
 |---|---|
 | Growth rules are not the original ones | Heights, branch positions and the choice of parts are the emulator's own. The client data only says which parts exist. The original generator was not found. |
 | Floating leaves on bamboo | Some leaf parts stand away from the stem. The part placement has not been checked against the client. |
-| Vines, roots and ivy do not grow properly | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them, so they go through the forest rules. Vine and Root have no parts in mesh slots 0 to 2, so nothing is placed. Ivy has them, so it would grow as a wrong trunk-like column. |
+| Roots and tree-type ivy do not grow properly | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them, so they go through the forest rules. Root has no parts in mesh slots 0 to 2, so nothing is placed. Ivy has them, so it would grow as a wrong trunk-like column. For vines and ivy on blocks see [Vines and ivy](#vines-and-ivy). |
 | Trees do not fall | Cutting a part removes only that part. Everything above it stays in the air. |
 | `!tree` is lost on restart | Only trees in the map file come back. |
 | Fixed materials | All trees use `Wood_Brown` and `Plant_Green`, cactus `Plant_Green` and `Plant_Pink`, in every biome. |
@@ -67,6 +67,59 @@ treetype <name> <crc> <part>:<mesh slot>:<mesh name>:<rotation x>:<rotation y>:<
 
 The type names are hashed with the same CRC as item names. The ore deposits in the game use the
 sparse component instead, see [Ore Veins](Ore-Veins).
+
+## Vines and ivy
+
+Neither is a block effect. Both are parts of a tree entity. GeoData has no placement rules for them, only `SharedVoxelData.IsValidForIvy` (true for Bark, BedRock, Glass_Voxel, Rock, Stone, Teleporter_Base, Wood), so the original generator decided where they go.
+
+| Entity | Component | `isclimbable` default | `climbfromanyangle` default | `isvoxelowner` default |
+|---|---|---:|---:|---:|
+| `TreeVine` | `clienttreecomponent` | true | true | |
+| `TreeIvy` | `clienttreecomponent` | true | false | |
+| `SparseTreeVine` | `clientsparsetreecomponent` | false | false | true |
+| `SparseTreeIvy` | `clientsparsetreecomponent` | false | false | false |
+
+Ladders, `Link_Chain` and `Link_Rope` are climbable through `climbablecomponent` instead.
+
+### Vine parts
+
+Each part fills one block, and the model joins the next block. Bounds are about 1 voxel in each direction.
+
+| Parts | Mesh | Use |
+|---|---|---|
+| 23, 24 | `ScatterVineStraight` | vertical |
+| 19, 20, 21, 22 | `ScatterVineStraight` | horizontal |
+| 25 to 30 | `ScatterVineEnd` | end of a chain; 30 tested at the bottom of a hanging vine |
+| 3 to 14, 31 to 34, 43 to 46, 50 to 53 | `ScatterVineCorner` | turns, not tested in a chain |
+
+The cell of each part must be voxel 19 `Tree`, otherwise the vine has no collision and takes no hits. In a map:
+
+```json
+{ "name": "Tree", "x": 16, "y": 13, "z": 97, "treeType": "Vine", "seed": 1 }
+```
+
+`TreeGrowth.GrowVine` hangs a chain downward from that block: part 23, then part 30 at the bottom, 6 or 7 parts long. The length is an emulator choice. Tested in game: the player climbs it. Breaking was not confirmed.
+
+`SparseTreeVine` draws the same parts as a decoration and cannot be climbed, as its data says:
+
+```json
+{ "name": "SparseTreeVine", "x": 24, "y": 7, "z": 97, "treeType": "Vine", "materials": ["Plant_Green"],
+  "sparseParts": [ { "x": 24, "y": 13, "z": 97, "part": 23, "facing": 0 } ] }
+```
+
+### Ivy on a block
+
+A `SparseTreeIvy` part stands in the block it covers, like an [ore vein](Ore-Veins), and the part's original voxel type is that block. It adds no collision. Part numbers:
+
+| Mesh | Rotation (0,-90,0) | (0,90,0) | (0,180,0) | (0,0,0) | (90,0,0) | (-90,0,0) |
+|---|---:|---:|---:|---:|---:|---:|
+| `ScatterIvy_A` | 19 | 20 | 21 | 22 | 23 | 24 |
+| `ScatterIvy_B` | 25 | 26 | 27 | 28 | 29 | 30 |
+| `ScatterIvy_C` | 31 | 32 | 33 | 34 | 35 | 36 |
+
+Tested in game on a wall with air on its -Z side: parts 22, 28 and 34 lie on the -Z face, and 21, 27, 33 on the +Z face. The other sides are not confirmed.
+
+`Ivy_Jungle`, `Ivy_Arctic` and `Ivy_Desert` have the same part numbers.
 
 ## Entity on the wire
 

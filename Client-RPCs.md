@@ -676,11 +676,11 @@ Stub `FUN_00B2D5C0`, entry writer `FUN_00B2DB60`.
 | Field | Bits | Encoding |
 |---|---:|---|
 | count | 7 | escaped count, escape 100 |
-| per entry: id | 32 | full-width u32 |
-| per entry: value | 8 | |
+| per entry: block id | 32 | full-width u32, `x + z * sizeX + y * sizeX * sizeZ` |
+| per entry: sides | 8 | one bit per touched side |
 
-The meaning of the two entry fields has not been identified. The server does not handle this
-RPC yet.
+Each packet is the full list of blocks the player touches. The server uses it for touch damage,
+see [Block Properties](Block-Properties#touchedvoxeltrackingsyncup).
 
 ## EntityLanded (40)
 
@@ -695,7 +695,8 @@ Example: `27 2F F1` is 0x227 (34.4 voxels) then 0x1FF (31.9 voxels).
 
 The server applies fall damage from `GlobalConstants.FallDamage`: SafeFallHeight 5 and
 DamagePerVoxel 66. The damage is (start − landing − 5) × 66 when that is positive. A fall of
-10.5 voxels does 363 damage.
+10.5 voxels does 363 damage. Landing on Honey or Hexapus halves it, see
+[Block Properties](Block-Properties#soft-landing).
 
 ## Movement and input
 

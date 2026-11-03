@@ -20,7 +20,9 @@ Writer `FUN_00BEE960`.
 
 ## Fall damage
 
-See [EntityLanded](Client-RPCs#entitylanded-40). SafeFallHeight 5, DamagePerVoxel 66.
+See [EntityLanded](Client-RPCs#entitylanded-40). SafeFallHeight 5, DamagePerVoxel 66. Some blocks scale it, see [Block Properties](Block-Properties#soft-landing).
+
+The server sends [HitOccurred](#hitoccurred-37) and [CombatResult](#combatresult-48) with the player as both source and target, so the damage number shows (an emulator choice, the data does not say how the original did it).
 
 ## Regeneration
 
@@ -29,10 +31,16 @@ without damage. The server regenerates and syncs once a second.
 
 ## Respawn
 
-Game mode 1 is GameMode_BlueprintStudio, with AutoRespawn true and RespawnDelay 10. In this mode
-the death screen (tick `FUN_008FBB10`) counts down and the client does not send
-RequestRespawn (ordinal 142, sender `FUN_00773AA0`). The server revives the player itself 10
-seconds after death: full health, `isdead` false, and a PlayerSpawned (159) at the spawn point.
+`RespawnDelay` and `AutoRespawn` come from `GameModeProperties[mode].GameplaySettings`. HomeIsland, SocialHub, BuildCompetition, BuildOff, DestinationSelection and GuildIsland wait 5 s; Adventure, BlueprintStudio and EndGame wait 10 s. A server that waits longer than the client leaves the player dead after the death screen has ended, and inputs then break the death cutscene.
+
+With AutoRespawn true the death screen (tick `FUN_008FBB10`) counts down and the client does not send
+RequestRespawn (ordinal 142, sender `FUN_00773AA0`). The server revives the player itself after the delay: full health, `isdead` false, and a PlayerSpawned (159) at the spawn point.
+The modes with AutoRespawn false (CTF, Fortress, Lair, ShatteredFrontier, SoleSurvivor, Strike, TDM) respawn through RequestRespawn, which the emulator does not handle.
+
+The emulator reads the delay from `Data/GameModes.txt` (`Tools/maps/make_game_modes.py`). While the player is dead it drops SetInputMovement, PerformJump, RunActionList, ExecuteEntityAction and PerformVoxelActions and sets the movement speed to 0 (emulator choice).
+
+Cutscenes open UI screen 0x57 when a sequence with `UseCutsceneUI` starts (`FUN_0095DA20`). No sequence is meant for death.
+
 PlayerSpawned also works as a teleport.
 
 ## Spawn point
@@ -227,6 +235,22 @@ Wire id `AA`, reader `FUN_007F6960`, handler `FUN_007D4D00`.
 | kind | 4 | ranged max 9 |
 
 The EDITzDev code wrote the target before the source in both RPCs.
+
+### Death reasons
+
+`kind` uses the same enum (table `0x01404D50`) as `lastkilledbydamagereason`, binding 5 of the health component (ranged max 9, reader `FUN_00BEF090`). Binding 4, `lastkilledbyid`, is a big-endian u32. The death text comes from `str_ui_strings.xlsx`:
+
+| Value | Reason | Text for the local player | Server source |
+|---:|---|---|---|
+| 0 | Unspecified | "You died!" (`LOCAL_PLAYER_KILLED_BY_UNKNOWN`) | |
+| 1 | Attack | not traced | creature hits |
+| 2 | Fell | "You fell too far!" (`LOCAL_PLAYER_FELL_TOO_FAR`) | EntityLanded |
+| 3 | Drowned | "You drowned!" (`LOCAL_PLAYER_DROWNED`) | [Water](Water) |
+| 4 | TemperatureCold | "You got too cold!" (`LOCAL_PLAYER_KILLED_BY_COLD`) | none yet |
+| 5 | TemperatureHot | "You got too hot!" (`LOCAL_PLAYER_KILLED_BY_HEAT`) | [magma](Block-Properties#touch-actions), an emulator choice |
+| 6 | Debug | "You were killed by debug!" (`LOCAL_PLAYER_KILLED_BY_DEBUG`) | `!kill` |
+| 7 | Item | not traced | none yet |
+| 8 | SelfDestruct | not traced | none yet |
 
 ## Knockback and stun
 
