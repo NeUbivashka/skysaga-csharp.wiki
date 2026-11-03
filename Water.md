@@ -82,6 +82,8 @@ The update `FUN_00CED770` checks a voxel at the character (`FUN_00B4F2B0`) while
 
 ### In the emulator
 
+Each health loss also sends [HitOccurred](Health-and-Death#hitoccurred-37) and [CombatResult](Health-and-Death#combatresult-48) with the player as both source and target, so the damage number shows. Checked in game.
+
 Emulator choices: the server counts oxygen, and the head is 1.6 voxels above the body position. The head is under water when its voxel is type 50 or it is below the sea level.
 
 - Under water oxygen falls over 30 s, otherwise it refills over 3 s.
