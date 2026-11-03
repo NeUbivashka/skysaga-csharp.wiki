@@ -116,8 +116,9 @@ A `SparseTreeIvy` part stands in the block it covers, like an [ore vein](Ore-Vei
 | `ScatterIvy_A` | 19 | 20 | 21 | 22 | 23 | 24 |
 | `ScatterIvy_B` | 25 | 26 | 27 | 28 | 29 | 30 |
 | `ScatterIvy_C` | 31 | 32 | 33 | 34 | 35 | 36 |
+| Side of the block | +X | -X | +Z | -Z | top | bottom |
 
-Tested in game on a wall with air on its -Z side: parts 22, 28 and 34 lie on the -Z face, and 21, 27, 33 on the +Z face. The other sides are not confirmed.
+Checked in game on single stone blocks with air on every side, in `Data/TestZoo.json` at y 9, z 85, 88 and 91.
 
 `Ivy_Jungle`, `Ivy_Arctic` and `Ivy_Desert` have the same part numbers.
 
