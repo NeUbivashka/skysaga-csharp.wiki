@@ -12,9 +12,15 @@ action's OnActiveWindowEntered list, with the hit voxel and the hit normal, and 
 server creates the entity. 639 resources in 36731 work this way; the entity has the resource's
 name unless `EntityBlueprint` is set.
 
+Aiming at another device works the same way: the client sends that device as the target, along with the hit voxel and normal. The server treats it as a placement when the item is placeable, the action list has a create action and no attack, and the target is a device. A torch's list also has an attack, so a swing at a device stays an attack.
+
 The voxels a device occupies are the mesh's `VoxelOccupancy` in GeoData
 (`ExportedEntityInfos[entity].Mesh` → `ExportedMeshInfos[mesh].VoxelOccupancy`). Camp_Fire
 occupies X −1..0, Z −1..0; Chest_Generic_Major X −1..0.
+
+**Facing.** The client's preview turns with the player, and RunActionList carries no yaw, so the server works it out: the last look yaw from SetLookAtDirection plus 180, rounded to a quarter turn, so the device faces the player. The value is saved in `placed_devices.yaw`, and the voxels and origin turn with it. Only 0, 90, 180 and -90 are used, the angles the client's voxel matrix supports. Devices with `clientdynamicplaceagainstwallcomponent` keep their own rule, below. Checked in game against the preview. The preview code itself was not traced.
+
+**Thin devices (emulator choice).** Some meshes list two cells on an axis where the model is under one block thick: `Window_Stone_A` lists Z −1 and 0 with a size of 0.39. The client's placement preview shows such a window in the middle of the aimed block. Taken literally, the two solid cells also make an invisible wall the player can stand on. `Tools/maps/make_devices.py` therefore reduces that axis to one cell, offset 0, so the origin is the middle of the block and only that block is solid. This changes 22 rows of `Data/Devices.txt`. The preview's frame is drawn by the client and was not traced in code.
 
 The server has to set three things or the device is wrong in the client:
 
@@ -80,7 +86,7 @@ For any other angle the matrix stays zero, so all offsets land on the anchor. Th
 
 **Model origin.** Horizontally the middle of the occupied voxels, vertically their bottom. `Window_Boarded_1x1x1` occupies Z -1 and 0, and its `Bounds` are X -0.5 to 0.5, Y 0 to 1, Z about -0.2 to 0.2.
 
-**In the emulator.** The voxel a map entity names is the cell of offset (0, 0, 0), raised by `-MinY`. `DeviceTable.Origin` rotates the origin's distance from that cell by the yaw, so a window at (18, 32, 90) with yaw 90 has its origin at (18, 32, 90.5). Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270: all four work.
+**In the emulator.** The voxel a map entity names is the cell of offset (0, 0, 0), raised by `-MinY`. `DeviceTable.Origin` rotates the origin's distance from that cell by the yaw, so a device two cells wide at yaw 90 has its origin on the boundary of those cells. Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270: all four work.
 
 ## Torch: placed against a wall
 
@@ -182,7 +188,7 @@ action anyway:
 Guild ownership is not checked. In adventures the server also sends `canbepickedup` false for every
 entity it spawns with this component, so the client should not offer the prompt.
 
-Only devices tracked as placed can be picked up.
+Devices placed by a player can be picked up, and on an island also the devices from the map file. In other worlds a device from the map file cannot be picked up.
 
 ### What a device drops
 
@@ -196,9 +202,15 @@ Loot tables are the entity's `loottables` parameter, written to `Data/DeviceLoot
 `Tools/maps/make_devices.py`. Whether the original game dropped the item or the loot on a pickup of
 a device without an owner is not known.
 
-A device from the map file that was not placed by a player drops by these rules only in an adventure,
-where such devices have no owner and the world is thrown away after the run. On an island or in a hub it
-drops nothing, as it comes back on the next load and a drop would duplicate items.
+A device from the map file that was not placed by a player:
+
+| World | Result of removing it | Drop |
+|---|---|---|
+| Adventure | Gone for this run, the world is thrown away afterwards | By the rules above, it has no owner |
+| Island | Saved in `removed_map_devices` (`world_id, item_crc, x, y, z`, with the coordinates from the map file), so the map spawn skips it on later loads | Its own item, because the island owner owns it |
+| Hub and others | Comes back on the next load | Nothing, as a drop would duplicate items |
+
+Saving the removal is an emulator choice. The client's `Condition_CanEditNonAdventureMap` offers the pickup on any device of a home island, so these devices have to be removable.
 
 ## Interacting
 

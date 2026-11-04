@@ -5,7 +5,7 @@ blocks each, and mined veins come back when a player enters the empty island. Cl
 
 ## How the original placed ore
 
-The placement described on this page is the emulator's own, made for testing. It does not reproduce the original, and neither does the return of mined veins: that was added on request for testing and is to be removed.
+The number of veins and where they stand on this page are the emulator's own. The return of mined veins is also not from the original: it was added on request and stays while it is needed for testing.
 
 **No ore block exists.** None of the 147 voxel types in GeoData is an ore, and no voxel's loot table is an ore table. Ore is only the entities `SparseTreeKeystoneOre` and `SparseTreeMetalOre`, whose `isvoxelowner` default is true. Their meshes `o_ore_Metal_Deposit` and `o_ore_Keystone_Deposit` are centred and about 1.25 voxels wide, slightly larger than the block they stand in.
 
@@ -44,7 +44,8 @@ The placement described on this page is the emulator's own, made for testing. It
 | Loot tables `OreSeam_Keystone_LootTable`, `OreSeam_Metal_LootTable` | Client, GeoData |
 | Drop material taken from the vein's material list | Client loot data uses the entity material |
 | Number of veins, their materials and their positions | Emulator choice |
-| Voxel `Stone_Blue` (id 2) under each part | Emulator choice; the `DefaultOre` rule names `Rock` |
+| Rock as the block under each part | Client, `OreReplacementList` rule `DefaultOre` |
+| Block 56 `Rock_White` when a mined vein returns | `BiomePalette_Forest_HomeIsland` |
 | Facing value 2 | Emulator choice |
 | Mining through the normal dig path, with stone durability | Emulator choice |
 | Veins returning on entry, rows kept after mining | Emulator choice |
@@ -70,31 +71,24 @@ Two calls run `InitialOreVeins.AddToIsland`:
   its saved world id without going through `HomeIsland`, so this call is what covers existing islands. It reads the
   template version the island was created from.
 
-The steps are:
+Veins go into rock that is already there, following the `DefaultOre` rule. Rock means any voxel with shared data `Rock`: 3, 16, 22, 27, 31, 46, 49, 51, 52, 53, 54, 55, 56.
 
-1. Read the template's `voxels`, `entities` and `mapSizeChunks`. A chunk is 32 blocks. Block 255 is air.
-2. Apply the island's `voxel_edits` to the voxel set: block 255 removes a voxel, any other block adds one.
-3. Add the positions of the island's `placed_devices` to the entity positions.
-4. Find the `Player` entity. Without one no veins are added.
-5. Walk square rings around the start, radius 8 to 48. A candidate is three blocks in a row along +X at the start's
-   height.
-6. Every candidate block must:
-   - be inside the map;
-   - be empty, with an empty block above it and a solid block below it;
-   - be more than 2 blocks from every entity on at least one axis (a block fails when it is within 2 on all three);
-   - be more than 4 blocks from every chosen vein block on X or Z (a block fails when it is within 4 on both).
-7. Stop at 51 blocks. With fewer than 51, nothing is added and the server logs it. An island in that state is tried again
+1. Read the template's `voxels` and `entities`, and apply the island's `voxel_edits` to them. Block 255 removes a voxel.
+2. Walk the rock cells sorted by y, then z, then x.
+3. A candidate is three cells in a row along +X. Each must be rock, not used by another vein, without an entity, and with air on its -Z or +Z side, so the player can see it.
+4. Stop at 51 blocks. With fewer than 51, nothing is added and the server logs it. An island in that state is tried again
    on its next load.
 
-On `TestZoo`, with spawn (96,32,22) and a map of 192×128×192, all 51 blocks fit within radius 13 of a fresh island. That was measured before the map moved down to sea level, where the spawn is (96,7,22), and it was not measured again.
+Veins add no voxel edits, as the rock is already in the map.
+
+The order, the three-cell length and the exposed-side condition are emulator choices. The rock itself is `TestZoo`'s wall: x 32 to 43, y 7 to 11, z 60, block 56 (`Rock_White`, which `BiomePalette_Forest_HomeIsland` gives as `Rock_1`). All 51 blocks fit in it.
 
 ## Storage
 
-Each block makes two rows, saved together:
+Each block makes one row:
 
 | Table | Columns | Notes |
 |---|---|---|
-| `voxel_edits` | `world_id, x, y, z, block` | `block` is 2; an existing edit at that position is updated |
 | `ore_veins` | `world_id, x, y, z, kind, material` | Key is `world_id, x, y, z`; `kind` is 0 or 1; `material` is the name's CRC; rows cascade with the world |
 
 Migration `OreVeins` renames the earlier `keystone_veins` table and adds `kind` with default 0, so existing rows stay
@@ -115,8 +109,8 @@ Veins do not return while a player is on the island.
 
 | Voxel | Result |
 |---|---|
-| Air, no device at this position | Set to block 2 through `SetVoxel`, which saves the edit over the stored air, then spawn |
-| Block 2 | Spawn |
+| Air, no device at this position | Set to block 56 through `SetVoxel`, which saves the edit over the stored air, then spawn |
+| Rock | Spawn |
 | Any other block, or air with a device | No entity. The position is checked again on the next restore |
 
 So a player block in a mined hole keeps the vein away until the block is removed and the player enters again.
@@ -150,18 +144,18 @@ The material list holds one optional u32: the vein's material CRC.
 
 ## Mining
 
-Voxel 2 has durability 250, resistance 10 and tier 5. `Tool_Explorer_Generic_Pickaxe_0` is tier 4 and cannot mine it;
+Rock has durability 250, resistance 10 and tier 5. `Tool_Explorer_Generic_Pickaxe_0` is tier 4 and cannot mine it;
 `Tool_Explorer_Generic_Pickaxe_1` is tier 5 and can.
 
 The client's swing arrives as [RunActionList](RPC-Ordinals) with the vein's entity as the target and the block in the
 voxel fields. The server treats it as a dig when the target is a vein and the voxel flag is set, not as an attack:
 
-1. Build access, tool tier, durability and dig damage work as for any voxel, using the stats of voxel 2.
+1. Build access, tool tier, durability and dig damage work as for any voxel, using the stats of the rock block.
 2. When the block breaks, the voxel becomes air and `voxel_edits` stores it.
 3. `ResourcePickups.SpawnFromVoxel` calls `TakeOreVein`, which forgets the live entity. The `ore_veins` row stays.
 4. The entity is removed and `EntityRemoved` is broadcast.
 5. The loot table is rolled: `OreSeam_Keystone_LootTable` for `SparseTreeKeystoneOre` (`Keystone_Fragment`), otherwise
-   `OreSeam_Metal_LootTable` (`Metal_Ore`). Entity-material slots get the vein's material. The block's own stone does
+   `OreSeam_Metal_LootTable` (`Metal_Ore`). Entity-material slots get the vein's material. The rock itself does
    not drop.
 
 ## Implementing this

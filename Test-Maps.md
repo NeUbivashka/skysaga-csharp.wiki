@@ -36,6 +36,7 @@ as `w_creature_test_zoo`: flat islands with one of every creature placed on them
 - Rotated decorations: `Window_Stone_A` at z 90 and `Vine_Jungle_A` at z 94, each with yaw 0, 90, 180 and 270, and a `Barrel_A` with yaw 45.
 - A stone wall at z 100, x 12 to 63, y 7 to 14, with [vines and ivy](Trees#vines-and-ivy): ivy on it at y 8, vine parts in front of it at y 10 and 12, and climbable vine columns at x 16 and 20. Single stone blocks at y 9 (z 85, 88, 91) carry every ivy part.
 - The [block property](Block-Properties#test-row) row at x 14 to 31, z 57 to 60.
+- A rock wall at x 32 to 43, y 7 to 11, z 60, block 56, where islands get their [ore veins](Ore-Veins#placement).
 
 With `--broken` the creatures stand in centred rows, one row per group: all `HUB_NPC_*`, then
 one row each for Underking (`Arctic_HumanA_*`), Wasteland (`Arctic_Human_*`), Dervish
