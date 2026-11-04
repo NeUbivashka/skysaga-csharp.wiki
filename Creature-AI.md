@@ -173,7 +173,12 @@ known, so these rules are the emulator's:
    (ActionImmobilise) that reaches the target and nothing it launched holds a perk on anyone yet;
    Ranged when `IsRangedFighter`; Taunt when the target cannot be reached; Melee otherwise.
    "Cannot be reached": a step on the way is higher than `JumpHeight`, or a melee ability reaches
-   the target horizontally but not in 3D (the target stands above). CloseRange, Teleport and Spawn
+   the target horizontally but not in 3D (the target stands above). This is checked again on every
+   decision: as soon as a melee ability reaches the target in 3D, the creature is no longer blocked
+   and a running taunt no longer leads to ignoring the target. Without this, a player jumping onto a
+   skitterling (jump height 2.5 m, bite reach 1.76 m) passed above its reach for a moment and then
+   stood on it unharmed for the taunt and the 10 s of ignoring. How the original decides this
+   (`Ai_CanPathToTarget`) is not known; the rule is the emulator's. CloseRange, Teleport and Spawn
    are never set.
 3. **Target state.** `Ai_IsEntityUsingAbilityTag` is true when the target player's current action
    has one of the condition's tags (see [What the player is using](#what-the-player-is-using)).
