@@ -3,6 +3,37 @@
 Ore veins are deposits that drop `Keystone_Fragment` or `Metal_Ore` when mined. Every home island has 17 veins of three
 blocks each, and mined veins come back when a player enters the empty island. Client build 36731, Alpha 10.
 
+## How the original placed ore
+
+The placement described on this page is the emulator's own, made for testing. It does not reproduce the original, and neither does the return of mined veins: that was added on request for testing and is to be removed.
+
+**No ore block exists.** None of the 147 voxel types in GeoData is an ore, and no voxel's loot table is an ore table. Ore is only the entities `SparseTreeKeystoneOre` and `SparseTreeMetalOre`, whose `isvoxelowner` default is true. Their meshes `o_ore_Metal_Deposit` and `o_ore_Keystone_Deposit` are centred and about 1.25 voxels wide, slightly larger than the block they stand in.
+
+**No shipped map exists.** The client holds no levels: the server sends chunks. The `FeatureLists` that the world generator used are not in GeoData, and `OreSeam` does not occur in any of the 129,318 extracted resource files. `Bundled/36731/Worlds` holds placeholders from the emulator's base, flat and without ore.
+
+**The generator had an ore feature.** `OreSeam` is a feature type next to `Tree`, `Lake` and `Dungeon` (enum names at `0x01369048`). Its reader `FUN_00D80B60` gives the fields, but no values are available:
+
+| Field | Type |
+|---|---|
+| `VoxelType` | voxel reference |
+| `MinVoxelMiningToughness` | integer |
+| `MinVoxels`, `MaxVoxels` | integer |
+| `TreeType` | reference |
+| `CreateOreEntity` | bool |
+| `OreReplacementRule` | reference to `OreReplacementList` |
+| `LootTable` | reference |
+| `ItemSpec` | item |
+| `AdditionalParameters` | string |
+
+`OreReplacementList` in GeoData has two rows:
+
+| Rule | `ValidReplacementVoxels` |
+|---|---|
+| `DefaultOre` | `Rock` |
+| `Hexapus` | `Sand`, `Mud` |
+
+**Inferred from these names, not traced in code:** a seam replaces blocks of the rule's voxels inside existing terrain, from `MinVoxels` to `MaxVoxels` of them. With `CreateOreEntity` it creates the ore entity of `TreeType` on them. Without it the seam is only plain blocks, which fits the `Hexapus` rule, as Hexapus is an ordinary voxel. So ore would sit in rock, including underground, rather than stand on the surface. Seam counts, sizes and depths are unknown. The generator code itself was not found in the client.
+
 ## What is from the client and what is an emulator choice
 
 | Part | Source |
@@ -13,7 +44,7 @@ blocks each, and mined veins come back when a player enters the empty island. Cl
 | Loot tables `OreSeam_Keystone_LootTable`, `OreSeam_Metal_LootTable` | Client, GeoData |
 | Drop material taken from the vein's material list | Client loot data uses the entity material |
 | Number of veins, their materials and their positions | Emulator choice |
-| Voxel `Stone_Blue` (id 2) under each part | Emulator choice |
+| Voxel `Stone_Blue` (id 2) under each part | Emulator choice; the `DefaultOre` rule names `Rock` |
 | Facing value 2 | Emulator choice |
 | Mining through the normal dig path, with stone durability | Emulator choice |
 | Veins returning on entry, rows kept after mining | Emulator choice |
