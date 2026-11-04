@@ -324,3 +324,35 @@ To send this from another server:
 3. For each damaged block send UpdateVoxelDamage with the packed id, the health left, entities 0, the
    voxel's corner as the position and a far-future timestamp.
 4. Remember the damage on the server too, or the block will break later than the crack shows.
+
+## Damaged_Stone_Voxel
+
+This is a different thing from a damaged block. It is a placeable entity whose model looks like cracked stone. It is one block in size, and it is not a voxel with lowered health.
+
+| Field | Value |
+|---|---|
+| Mesh | `o_scen_Damaged_Stone_Voxel`, 1 × 1 × 1 |
+| `EquippedAction` | `PlaceVoxelProp`, whose voxel action `CreateEntity` has category `CreateEntityAction` |
+| Voxel link | one cell of type 39 (`Entity`) |
+| `physicalproperties` | `prop_stone`, 175 HP |
+| `canbepickedup` | false |
+| Material category | `Stone` in the Primary slot; `Data/Materials.txt` default `Stone_Blue` |
+| Loot | `DamagedStoneVoxel_LootList`: one of itself, material `@entity` |
+
+The colour comes from the item's material, so the same entity works for every stone colour. There is no recipe for it.
+
+The other items with `PlaceVoxelProp` are `CrumbleVoxel` and `Tiles_Surround_A` to `D`. `Tools/maps/make_devices.py` now adds every resource whose `EquippedAction` creates an entity. It used to look only for the `Create_` prefix. This adds `Damaged_Stone_Voxel` and `CrumbleVoxel` to `Data/Devices.txt`. The `Tiles_Surround_*` items have no entity, so they are still left out.
+
+Placing one under your own feet pushes the player sideways, while a normal block lifts the player onto it. The server sends the same chunk edit in both cases, so the difference comes from the voxel type: block types have `CanStandOn` true, and type 39 has it false. The client code that moves the player was not found, so this link is inferred. All 528 entities with voxel type 39 share these values.
+
+To give one with a colour:
+
+```
+!give Damaged_Stone_Voxel 5 Stone_White
+```
+
+In a map, the `materials` list on a device entity overrides the default:
+
+```json
+{ "name": "Damaged_Stone_Voxel", "x": 46, "y": 7, "z": 57, "materials": ["Stone_White"] }
+```
