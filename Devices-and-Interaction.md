@@ -82,11 +82,143 @@ The offset is rotated by the matrix from `FUN_00CC5320`, applied in `FUN_00CC546
 | 180 | (-x, -z) |
 | -90 | (-z, x) |
 
-For any other angle the matrix stays zero, so all offsets land on the anchor. The model turns to any angle, but a device of several voxels has to use a multiple of 90. The server must write the same voxels into the world, or hits and collision miss.
+For any other angle the matrix stays zero. `FUN_00CC5460` (axis mode 1, set by `FUN_00CB8B60`) computes x' = m1·x + m2·z and z' = m3·x + m4·z and leaves y alone, so every offset collapses onto the anchor column at its own height: (dx, dy, dz) becomes (0, dy, 0). The model turns to any angle, but a device of several voxels has to use a multiple of 90. The server must write the same voxels into the world, or hits and collision miss.
 
-**Model origin.** Horizontally the middle of the occupied voxels, vertically their bottom. `Window_Boarded_1x1x1` occupies Z -1 and 0, and its `Bounds` are X -0.5 to 0.5, Y 0 to 1, Z about -0.2 to 0.2.
+**Model origin.** Horizontally the middle of the occupied voxels, vertically their bottom. This does not hold for wall and ceiling decorations, see [Mounted and hanging decorations](#mounted-and-hanging-decorations). `Window_Boarded_1x1x1` occupies Z -1 and 0, and its `Bounds` are X -0.5 to 0.5, Y 0 to 1, Z about -0.2 to 0.2.
 
 **In the emulator.** The voxel a map entity names is the cell of offset (0, 0, 0), raised by `-MinY`. `DeviceTable.Origin` rotates the origin's distance from that cell by the yaw, so a device two cells wide at yaw 90 has its origin on the boundary of those cells. Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270: all four work.
+
+## Mounted and hanging decorations
+
+31 of the placeable footprints in `Data/Devices.txt` do not contain offset (0, 0, 0): wall shields,
+tapestries, banners, hanging lamps, posts, webs and a stalactite. This section says what their
+cells mean.
+
+### No mount field
+
+Nothing in the 36731 data says how such an entity is mounted:
+
+- 30 of the 31 use `Create_Entity` → voxel action `CreateEntity`, category CreateEntityAction,
+  `MustBeOnFloor` false; `Reward_Banner_CommunityReward` uses `Create_Entity_BoundReward`, which
+  has no voxel action. `MustBeOnFloor` true exists only on `CreateEntityOnFloor` and
+  `CreateDeviceOnFloor` (one resource in 36731).
+- None of them has `clientdynamicplaceagainstwallcomponent`. That component (42 entities) points
+  into `DynamicPlaceAgainstWallDatas`, which has six entries: `Generic_DownAndUp`,
+  `Generic_OutFromFace_Floor`, `Generic_OutFromFace_Wall`, `Generic_OutFromFace_Wall_Arrow`,
+  `Generic_UpAndDown` and `Tool_Explorer_Generic_Torch`. All have `EntitiesCountAsWalls` true. Its
+  users are cornices, roof tiles, steps, arrow signs, switches, targets, lamps, traps, crystals and
+  the torch, not the decorations here.
+- `ExportedEntityInfos` has only `Name`, `Index`, `Mesh`, `AnimSet`. `ExportedMeshInfos` has
+  `Bounds`, `Size`, `VoxelOccupancy`, `EyePosition`, `Hash`.
+
+The mount is implicit in the mesh: where its origin sits against its `Bounds`.
+
+### Mesh grid
+
+Comparing `Bounds` with `VoxelOccupancy` over the 648 meshes that have occupancy: on X and Z the
+cells are centred on the model origin (cell k covers k − 0.5 to k + 0.5) for about 420 meshes, and
+start at it (cell k covers k to k + 1) for about 115, mostly meshes of even width. On Y the cells
+start at the origin for about 495 meshes. The client's anchor (`floor(position + 0.25)` at yaw 0,
+see above) fits both: a centred mesh has its origin in the middle of the anchor cell, an even mesh
+on the boundary at the anchor cell's low side.
+
+`VoxelOccupancy` is not the bounding box. It lists the cells the exporter judged solid, all with
+value 39 (`Entity`); thin parts such as poles, chains and nets are left out.
+
+### What the cells mean
+
+Data of the five sample meshes (36731):
+
+| Entity → mesh | Bounds min (x, y, z) | Bounds max | Size | VoxelOccupancy |
+|---|---|---|---|---|
+| `Hanging_WallShield_A` → `o_scen_Hanging_WallShield_A` | −0.506, −0.053, −0.520 | 0.613, 0.994, −0.028 | 1.119, 1.047, 0.492 | (0,0,−1) |
+| `Hanging_Tapestry_A` → `o_scen_Hanging_Tapestry_A` | −1.51, 0, −0.501 | 1.51, 0.999, −0.167 | 3.02, 0.999, 0.335 | (−1,0,−1) (0,0,−1) (1,0,−1) |
+| `Light_Hanging_Bone_Lamp` → `o_scen_Light_Hanging_Bone_Lamp` | −0.495, −1.007, −0.594 | 0.518, 1.007, 0.611 | 1.013, 2.015, 1.205 | (0,−1,0) |
+| `Light_BrazierPost_A` → `o_scen_Light_BrazierPost_A` | −0.519, 0.003, −0.519 | 0.519, 2.994, 0.519 | 1.039, 2.991, 1.039 | (0,1,0) (0,2,0) |
+| `Fishing_Net_A` → `o_scen_Fishing_Net_A` | −1.527, −0.023, −0.369 | 1.527, 3.023, 0.369 | 3.054, 3.046, 0.738 | (±1, 0..2, 0) |
+
+`make_devices.py` copies these cells unchanged: `collapse_thin_axes` only touches an axis with two
+distinct values and a size under 1, and none of the five has one.
+
+Three kinds follow from the bounds:
+
+- **Wall dressings** (`Hanging_WallShield_A`, `Hanging_Tapestry_*`, `Hanging_*Banner*`,
+  `Hanging_WallDec_*`, `PVP_Banner_*`, `Reward_Banner_*`). The model's back is at Z ≈ −0.5 and its
+  front between −0.5 and 0, so it lies in the back half of the origin cell, facing +Z. Every listed
+  cell is at Z −1, the block behind the back face. So the origin cell (0, 0, 0) is the free cell
+  the model hangs in, and the listed cells are the wall blocks it hangs on. A model whose origin sat
+  on the cell boundary instead would float half a block away from the wall.
+- **Ceiling pieces.** `Stalactite_Ice_Small` spans Y −0.97 to 0: the origin is the top of the model,
+  so with the model under a ceiling the origin cell is the ceiling block and (0, −1, 0) is the body.
+  `Light_Hanging_Bone_Lamp` and `Light_Hanging_Chandelier_A` span Y −1 to 1: the origin cell is the
+  upper body (chain), (0, −1, 0) the lamp, and the ceiling block would be (0, 1, 0), not listed.
+- **Floor pieces with thin parts.** `Light_BrazierPost_*` (Y 0 to 3), `Post_*`, `Scarecrow_A`,
+  `Flag_A`, `Fishing_Net_A`: the origin is the bottom of the model on the floor, the origin cell is
+  part of the body (pole, net), and only the solid parts are listed. The floor block is (0, −1, 0).
+
+**Checked in game** (test area in TestZoo, `Tools/maps/make_test_zoo.py` `MOUNT_ENTITIES`: a
+two-layer stone wall at x 50–62, z 66–67 with a roof at y 10 over x 58–62):
+
+- The client's placement preview of `Hanging_WallShield_A`, aimed at a wall face, frames the free
+  cell in front of the wall and draws the shield in it with its back flat on the wall face.
+- A shield and `Hanging_Tapestry_A` whose transform is in the middle of the free cell (yaw 180) hang
+  flat on the wall, and the pickup prompt shows on them. The server wrote voxel 39 into their listed
+  cells, and exactly those wall blocks became see-through: one behind the shield, three behind the
+  tapestry.
+- `Stalactite_Ice_Small` with its transform on the roof's bottom face hangs flat under the roof, and
+  the roof block above stays whole. `Light_Hanging_Bone_Lamp` one cell lower touches the roof with
+  the top of its rope.
+
+The client draws the model wherever the server puts the transform. It has no placement check of
+its own: RunActionList carries only the hit voxel and normal. The checks the original server made
+(support, overlap) are not in the client.
+
+**Entity defaults override the mesh.** `Flag_A` and `Light_Lantern_Jungle_Lizard_A` have their own
+`voxels` lists in `Entities.json`, (0, 0..2, 0) of type 39, and `Link_Chain_Diagonal` and
+`Link_Rope_Diagonal` a 3 × 3 list of types 39 and 41. The emulator keeps such a list (it fills
+`voxels` from `VoxelOccupancy` only when the list is empty), sends it and writes it into the world.
+`make_devices.py` takes `VoxelOccupancy`, so `Data/Devices.txt` disagrees with what the game uses
+for these four. Checked in game: the lantern and both links show the pickup prompt on empty cells
+of their lists (under the lantern, beside the chain).
+
+`DeviceTable.Origin` raises the transform by `-MinY` of the `Devices.txt` row. For `Flag_A` that row
+holds only the cloth at Y 2, so the flag is sunk two blocks into the ground. In game only the top of
+the pole and the cloth stick out, the prompt shows only on the pole's top cell, and the two ground
+blocks under it, overwritten by its list, are see-through. The same rule sinks every floor piece
+whose bottom cells are not listed (`Light_BrazierPost_*` by one block).
+
+### Yaw that is not a multiple of 90
+
+The voxel matrix (above) collapses every offset to (0, dy, 0) at the anchor
+`floor(x + 0.25·(sin + cos))`, `floor(z + 0.25·(cos − sin))`; at 45° that is
+`floor(x + 0.354)`, `floor(z)`. A wall shield at 45° keeps one cell, the anchor itself, and its wall
+cell is dropped. `Hanging_Tapestry_A` keeps one cell too, as all three offsets have dy 0. A
+multi-row piece keeps one cell per height.
+
+The emulator does not collapse: `ClientVoxelLinkComponent.WorldCell` rounds the yaw to a quarter
+turn (0 for 45°) and writes the unrotated offsets into the world. Checked in game with
+`Hanging_WallShield_A` and `Hanging_Tapestry_A` at yaw 45: neither shows a pickup prompt anywhere,
+on the model or around it. So the client links neither the unrotated cells (where the server put
+voxel 39, which the tapestry's ends cross) nor anything with a solid voxel: a linked cell is only
+targeted when the world has a voxel there. The collapse itself is read from the code; seeing the
+prompt on the anchor cell needs the server to write the collapsed cell.
+
+Creatures can face any angle: none of the 689 entities with `clientenemyaicomponent` has
+`clientvoxellinkcomponent`, so their yaw never goes through the matrix. `yawdegrees` is sent in
+1/32° steps.
+
+### In the emulator
+
+`DeviceTable.Origin` puts the transform at the clicked cell plus the footprint's centre, and
+`CanPlaceDevice` needs every listed cell to be air. Both treat the listed cells as the body. For a
+wall shield placed on the +Z face of block W (placed cell P = W + 1 on Z, yaw 0), the transform
+lands in the middle of W, the model is drawn inside W, and the listed cell is W − 1, the block
+behind the wall. A wall thicker than one block refuses the shield; a one-block wall takes it, with
+the model inside the wall and the solid voxel behind it. Checked in game: a shield placed by hand
+on a one-block wall disappeared into it, and a map shield at the cell the server would use is
+hidden in the front layer of a two-layer wall, its horns showing through the see-through back
+block. To be fixed: the origin should be P, the listed cells of a wall dressing should be solid
+and stay the wall's own blocks, not voxel 39.
 
 ## Torch: placed against a wall
 
