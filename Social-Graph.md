@@ -151,7 +151,7 @@ is a player entity in the client's own world.
 
 The other keys of the profile (`playerMaterialCRC`, `sigilList`, `playerAppearance`, `FACTION`,
 `featureUnlock`, `guildName`, `guildUuid`, `guildRank`, `masteryKey`, `systemCharacter`) are read
-from the same object.
+from the same object. The guild keys and the guild requests are described in [Guilds](Guilds#http).
 
 ### Sigil
 

@@ -15,7 +15,8 @@ USER <character uuid> 8 * :ProjectV-IRC Client
 
 The server answers `001` to finish registration. The chat manager then reports ready
 (`FUN_00C6FF90`) and the client joins `#world_<world uuid>`. Other channel name formats in the
-client: `server%s`, `guild_%s`, `group_%s`.
+client: `server%s`, `guild_%s`, `group_%s`. The client joins `#guild_<guild uuid>` when the `guildid` of its
+player is set; the emulator lets only members in ([Guilds](Guilds#chat)).
 
 The channel labels come from `FUN_007CED90`. The world channel is always shown as
 `CHAT_ISLAND_CHANNEL_NAME` ("Island", UI hash `0x0EC4F5B4`), so `[/1 Island]` is the original

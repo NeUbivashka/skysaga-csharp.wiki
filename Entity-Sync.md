@@ -298,7 +298,7 @@ With every challenge complete, three NPCs stay nameless because of conditions of
 |---|---|
 | `HUB_NPC_CommunityQuests` | `Condition_AlwaysFalse` |
 | `HUB_NPC_ExpertQuests` | `Condition_AtLeastOneBiomeMasterySigil` |
-| `HUB_NPC_GuildShop` | `Condition_IsGuildLeader` |
+| `HUB_NPC_GuildShop` | `Condition_IsGuildLeader` (see [Guilds](Guilds)) |
 
 ## World entities
 

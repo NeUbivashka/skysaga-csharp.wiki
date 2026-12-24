@@ -184,8 +184,8 @@ wait forever).
 
 `worlds` has `owner_character_id` and `owner_guild_id`, and two access levels:
 `visit_access` (default `Everyone`) and `build_access` (default `Owner`). Levels are `Owner`,
-`Friends`, `Guild`, `Everyone`. Friends and guilds do not exist yet, so `Friends` and `Guild`
-currently allow only the owner.
+`Friends`, `Guild`, `Everyone`. `Guild` allows the members of the owning guild
+([Guild islands](Guilds#islands)); `Friends` currently allows only the owner.
 
 - Visit: the hub is open to all; an island follows `visit_access`; an instance only to its owner.
 - Build: never in the hub or character creation; an island follows `build_access`; elsewhere

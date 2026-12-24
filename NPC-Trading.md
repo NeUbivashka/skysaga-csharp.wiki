@@ -27,8 +27,9 @@ window. Buying sends [ShopPurchaseWithCurrency](RPC-Ordinals) with the vendor as
 The client data has no stock lists (`InstanceShopComponentData` only names them), so the stock is
 an emulator choice: `NpcShops.cs` gives `HUB_NPC_Trader` the common generic materials used by
 at least ten recipes (wood, iron, cotton, pelt, bamboo, vine, bone, wax, crystal) at their
-`TotalValue`, and `HUB_NPC_MysteryBoxShop` [boxes for Crafter marks](Mystery-Boxes#tao-yings-shop). The
-other vendors have no stock yet.
+`TotalValue`, and `HUB_NPC_MysteryBoxShop` [boxes for Crafter marks](Mystery-Boxes#tao-yings-shop).
+`HUB_NPC_GuildShop` (Kora) sells the four [guild island](Guilds#islands) deeds at 5000 Coins, the
+`TotalValue` of their map specs, to guild leaders. The other vendors have no stock yet.
 
 ## Selling
 

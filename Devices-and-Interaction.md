@@ -362,7 +362,7 @@ action anyway:
 | Island | The owner of the device, or a player with `CanEditMap` |
 | Others | The owner of the device |
 
-Guild ownership is not checked. In adventures the server also sends `canbepickedup` false for every
+On a [guild island](Guilds#islands) the `CanEditMap` rule of the home island applies to every member. In adventures the server also sends `canbepickedup` false for every
 entity it spawns with this component, so the client should not offer the prompt.
 
 Devices placed by a player can be picked up, and on an island also the devices from the map file. In other worlds a device from the map file cannot be picked up.

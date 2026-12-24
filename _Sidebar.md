@@ -38,3 +38,4 @@
 - [Photos](Photos)
 - [Social Graph](Social-Graph)
 - [Groups](Groups)
+- [Guilds](Guilds)

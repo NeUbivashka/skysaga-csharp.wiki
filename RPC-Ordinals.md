@@ -320,15 +320,15 @@ handler: only their names are left in the table.
 | 305 | `FF B8` | [RPCSetFullBodyAnimationData](Mystery-Boxes#305-setfullbodyanimationdata-client--server) |
 | 306 | `FF B9` | RPCInformWorldLiked |
 | 307 | `FF BA` | RPCReportPublishWorldError |
-| 308 | `FF BB` | RPCGuildCreate |
-| 309 | `FF BC` | RPCGuildIncreaseMemberLimit |
-| 310 | `FF BD` | RPCGuildLeave |
-| 311 | `FF BE` | RPCGuildInvite |
-| 312 | `FF BF` | RPCGuildRemove |
-| 313 | `FF C0` | RPCGuildOperationResult |
-| 314 | `FF C1` | RPCGuildNotification |
-| 315 | `FF C2` | RPCGuildInvitationResult |
-| 316 | `FF C3` | RPCExtraGuildIslandCreated |
+| 308 | `FF BB` | [RPCGuildCreate](Guilds#308-guildcreate) |
+| 309 | `FF BC` | [RPCGuildIncreaseMemberLimit](Guilds#309-guildincreasememberlimit) |
+| 310 | `FF BD` | [RPCGuildLeave](Guilds#310-guildleave) |
+| 311 | `FF BE` | [RPCGuildInvite](Guilds#311-guildinvite) |
+| 312 | `FF BF` | [RPCGuildRemove](Guilds#312-guildremove) |
+| 313 | `FF C0` | [RPCGuildOperationResult](Guilds#313-guildoperationresult) |
+| 314 | `FF C1` | [RPCGuildNotification](Guilds#314-guildnotification) |
+| 315 | `FF C2` | [RPCGuildInvitationResult](Guilds#315-guildinvitationresult) |
+| 316 | `FF C3` | [RPCExtraGuildIslandCreated](Guilds#316-extraguildislandcreated) |
 | 317 | `FF C4` | [RPCGroupRequest](Groups#rpcs) |
 | 318 | `FF C5` | [RPCGroupRequestReject](Groups#rpcs) |
 | 319 | `FF C6` | [RPCGroupRequestAccept](Groups#rpcs) |
@@ -450,9 +450,9 @@ ordinal missing here has no handler in 36731: the client ignores it when the ser
 | 301 | RPCPlayerRankedUp | `FUN_007D5490` | `FUN_007DC4B0` |
 | 302 | RPCDisplayPlayerJobRankUp | `FUN_007D5510` | `FUN_007DA1B0` |
 | 307 | RPCReportPublishWorldError | `FUN_007D4B60` | `FUN_007DCD70` |
-| 313 | RPCGuildOperationResult | `FUN_007D44C0` | `FUN_007DB330` |
-| 314 | RPCGuildNotification | `FUN_007D4610` | `FUN_007DB250` |
-| 316 | RPCExtraGuildIslandCreated | `FUN_007D2110` | `FUN_007DAD10` |
+| 313 | [RPCGuildOperationResult](Guilds#313-guildoperationresult) | `FUN_007D44C0` | `FUN_007DB330` |
+| 314 | [RPCGuildNotification](Guilds#314-guildnotification) | `FUN_007D4610` | `FUN_007DB250` |
+| 316 | [RPCExtraGuildIslandCreated](Guilds#316-extraguildislandcreated) | `FUN_007D2110` | `FUN_007DAD10` |
 | 323 | RPCGroupNotification | `FUN_007D43E0` | `FUN_007DB170` |
 | 324 | RPCInstanceOpenForMatchmakingNewPlayersState | `FUN_007D2D50` | `FUN_007DB5D0` |
 | 328 | RPCGameQueueInviteFailed | `FUN_007D47B0` | `FUN_007DAFB0` |
