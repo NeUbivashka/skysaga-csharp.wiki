@@ -664,7 +664,7 @@ radius = `Range` × impact PhysicalProperties `Reach` × projectile item Physica
 On impact (on a body or a voxel) every living player and creature, except the thrower, whose box
 is within the radius of the impact point takes the projectile's damage once (the body struck
 directly is not hit twice). Each is logged: `splashes 1704 at 0.07 m`. The client draws the
-explosion itself. Not done: the impact's voxel actions (`DigNoCollect` craters).
+explosion itself. Not done: craters (`DigNoCollect`) of creatures' projectiles.
 
 Tested in game: bandit rocks, bear leader spits and bombardier bombs hit; a bomb wounds the player
 and a bandit standing next to them.
@@ -770,6 +770,103 @@ spit follows a player who runs sideways.
 
 RPC 286 ProjectileImpacted (handler `FUN_007D25B0`): entity and a position in 1/64 units;
 the client calls the projectile's impact (virtual `+0x48`) there.
+
+### Player projectiles
+
+The player items that launch projectiles are the bombs `Weapon_Explorer_Generic_Bomb_0` to `_4`
+(EquippedActions `Launch_Bomb_0` to `_4`) and the [bows](#bows). This section describes the bombs. Division of work: the client
+chooses the aim and reports the hits, the server creates the projectile and applies the results.
+
+**Throw.** The client sends [77 EntityPerformedAbility](Client-RPCs#77-entityperformedability), 79
+SetEntityActionState and [29 RunActionList](Client-RPCs#29-runactionlist) with the
+OnActiveWindowEntered list of `Launch_Bomb_N` (1599, 1608, 1617, 1626, 1635). It does not create the
+projectile. The server:
+
+1. Checks that the used item may run the launch action, that its `Resource` is in the inventory, and that `origin` is near the
+   player (5 m, the emulator's limit).
+2. Creates the projectile entity at `origin`, with the item's name and materials. Velocity = `aim`
+   turned up by `OffsetPitch` (5°), scattered by an angle between `MinInaccuracyAngle` 1.5° and
+   `MaxInaccuracyAngle` 7°, times `MaxProjectileSpeed` 25. Gravity = −20 × `GravityFactor` 2.
+   `owningentityid` and `launcherentityid` are the player.
+3. Sends EntityAdd to everyone and takes one item from the stack.
+
+The scatter is drawn evenly between the two angles. What makes the original choose an angle is not
+known; holding the button longer does not change any field the client sends.
+
+**Hit.** The server does not test this flight for hits; it only removes the projectile after `Lifetime`
+(10 s). The thrower's client sends [286 ProjectileImpacted](Client-RPCs#286-projectileimpacted). The
+server passes it to the other players, removes the projectile, and remembers the impact for 5 s
+(projectile id, thrower, item, position).
+
+**Results.** The client then sends RunActionList with the projectile as the entity:
+
+| List | Sent | Meaning |
+|---|---|---|
+| impact list, for example 11335 | once | the entity or voxel struck. For bombs it holds only the explosion trigger, so the server does nothing |
+| explosion list, for example 1155 | once for each entity in range | entity action `HeavyAttack_BombExplode` |
+| the same explosion list | once for each voxel in range | voxel action `DigNoCollect`; `power` falls with the distance (`ApplyFalloff` `OnlyToVoxels`) |
+
+The client collects the targets, so the server does not measure the radius for them. A list is accepted
+only for a remembered impact of the same player, and each entity and each voxel counts once per impact.
+A voxel must also lie within the explosion radius + 3 m (the emulator's limit).
+
+| Bomb | WeaponLevelModifier | DigLevel | Knockback distance | Radius |
+|---|---:|---:|---:|---:|
+| 0 | 3.3 | 5 | 1 × 5 = 5 m | 2 m |
+| 1 | 3.4 | 15 | 1.2 × 5 = 6 m | 2.24 m |
+| 2 | 3.55 | 20 | 1.4 × 5 = 7 m | 2.56 m |
+| 3 | 3.8 | 25 | 1.75 × 8 = 14 m | 2.72 m |
+| 4 | 4.2 | 30 | 2 × 9 = 18 m | 2.88 m |
+
+- **Damage**: as for a [player attack](Health-and-Death), with the bomb as the weapon (`WeaponLevel`
+  5.3) and the impact PhysicalProperties' `WeaponLevelModifier`. The thrower's armour bonuses count too
+  (emulator's choice, as creatures' own levels count for their projectiles). Bomb 4 against
+  `Forest_Bear_Leader_0`: weapon 9.5, armour 5.1, damage 207. No dodge and no block: the action has
+  `HitDodgingEntities` and the projectile the tag `ActionShieldBreaker`. The hit does not fill the
+  charge bar and wears nothing.
+- **Knockback**: away from the impact point, pitch 15°. Distance and strength = the bomb item's stat
+  including its tier changes × the impact's stat; the thrower's own values are left out, as the
+  projectile runs the action (the client takes `Reach` the same way). Every bomb is over the strength
+  limit of 100 against a resistance of 75 or less, so the full distance applies.
+- **Crater**: dig strength = impact `DigLevel` × `power` / 32, `MiningPowerTier` 6. The rest is normal
+  digging damage, so weak edges only crack. `DigNoCollect` has `CollectResources` false: removed voxels,
+  ore veins and tree blocks drop nothing. A player who may not build in the world makes no crater.
+- **Players** are not hurt; PvP is not implemented.
+
+Tested in game: throws of bombs 0, 1 and 4 with stacks going down, the list ids, damage to a creature
+and to crystals, knockback of 18 m for bomb 4, damaged and removed voxels, no crater for a visitor. With
+two clients the second player sees the throw, the flying bomb and the explosion. Not tested in game:
+bombs 2 and 3, ore veins and trees in the blast.
+
+Emulator: `Packets/RunActionListReceived.cs`, `Managers/Entities/Projectiles.cs`,
+`Managers/Entities/Combat.cs` (`PlayerProjectileHit`). Data: `Data/ActionListLaunches.txt`
+(`make_action_list_launches.py`), the explosion and impact rows of `Data/ActionListAttacks.txt` and
+`Data/ActionListVoxelActions.txt`, and `projectile` rows of `Data/CreatureAi.txt` (`diglevel`,
+`digtier`, `kbdistance`, `kbstrength`).
+
+#### Bows
+
+20 bows, `Weapon_<biome>_<faction>_Bow_0` to `_4`, share `BowAbilitiesSets` → `BowAbilities` → EquippedAction `Launch_Arrow`
+(`HoldChargeWithCancel`: letting go early cancels the shot, holding longer changes nothing in the packet, `power` is always 32).
+The flow is the one of the bombs. The differences:
+
+| | Bomb | Bow |
+|---|---|---|
+| Launch list | 1599 and others | 1584 |
+| Item in the hand | the bomb, by its `EquippedAction` | the bow, by its `AbilitiesSets` |
+| `Resource`, the item used up | the bomb | `Arrow`, taken from the inventory |
+| Projectile | the bomb | `Arrow`, 80 m/s, `GravityFactor` 0.5, inaccuracy 0 to 3° |
+| Impact list | 11335 and others, explosion only | 11351 `Projectile_Strong`: `ProjectileAttack` and `Dig` (DigLevel 1, tier 1) |
+
+- The client also sends the launch without any arrow in the inventory. The server has to refuse it.
+- **Who may launch**: the fifth column of `Data/ActionListLaunches.txt` lists the items whose `EquippedAction` or abilities hold the action.
+- **Damage** (emulator's choice): the bow is the weapon (`WeaponLevelModifier` 2.3 and its tier changes), because the arrow item has no weapon
+  level. The bow wears as in a melee hit. `Weapon_Forest_Royalist_Bow_0` against `Forest_Bear_Leader_0`: weapon 2.3, armour 5.1, damage 116.
+- **Knockback**: the arrow's stats, 1 × 1 m with strength 1 × 1, as for the bomb item.
+- `ProjectileAttack` has `HitDodgingEntities` false, so creatures may dodge or block an arrow (emulator: projectiles without a radius).
+
+Tested in game: hits on a creature, a wall and an indestructible logic target, the stack going down to the last arrow, no shot without arrows,
+shooting again after new arrows, wear of the bow. Not tested: a kill, dodging and blocking of arrows, the other bows.
 
 ## Summoning
 

@@ -6,7 +6,7 @@ uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
 RPCs with a decoded payload link to the page that describes them. RPCs 45
-DebugRequestBasicGearLoadout, 47 DebugRequestPVPLoadout and 65 InventoryItemTransferAll have no
+DebugRequestBasicGearLoadout and 47 DebugRequestPVPLoadout have no
 sender in the 36731 client, and 94 HandInCQItems and 97 PvPWaitingInfo have neither a sender nor a
 handler: only their names are left in the table.
 
@@ -115,8 +115,8 @@ handler: only their names are left in the table.
 | 100 | `EA` | [RPCEndRace](Server-RPCs#100-endrace) |
 | 101 | `EB` | RPCPlacedVoxel |
 | 102 | `EC` | RPCCollectDailyReward |
-| 103 | `ED` | RPCDailyRewardSentToMailbox |
-| 104 | `EE` | RPCShopItemsSentToMailbox |
+| 103 | `ED` | [RPCDailyRewardSentToMailbox](Mail#103-dailyrewardsenttomailbox) |
+| 104 | `EE` | [RPCShopItemsSentToMailbox](Mail#104-shopitemssenttomailbox) |
 | 105 | `EF` | RPCNarrativeCompleted |
 | 106 | `F0` | RPCLocomotionMovementTypeChanged |
 | 107 | `F1` | RPCPlayFullScreenVideo |
@@ -155,13 +155,13 @@ handler: only their names are left in the table.
 | 140 | `FF 13` | [RPCTransferToServer](Worlds-and-Travel#transfertoserver-and-teleportbegins-payloads) |
 | 141 | `FF 14` | RPCDebugSetTeleporterTarget |
 | 142 | `FF 15` | [RPCRequestRespawn](Health-and-Death#respawn) |
-| 143 | `FF 16` | RPCNewMailRecieved |
-| 144 | `FF 17` | RPCMailRead |
-| 145 | `FF 18` | RPCMailCheck |
-| 146 | `FF 19` | RPCDeleteMail |
-| 147 | `FF 1A` | RPCTakeMailAttachment |
-| 148 | `FF 1B` | RPCRemoteMailSynced |
-| 149 | `FF 1C` | RPCSetMailBoostStatus |
+| 143 | `FF 16` | [RPCNewMailRecieved](Mail#143-newmailrecieved) |
+| 144 | `FF 17` | [RPCMailRead](Mail#144-mailread) |
+| 145 | `FF 18` | [RPCMailCheck](Mail#145-mailcheck) |
+| 146 | `FF 19` | [RPCDeleteMail](Mail#146-deletemail) |
+| 147 | `FF 1A` | [RPCTakeMailAttachment](Mail#147-takemailattachment) |
+| 148 | `FF 1B` | [RPCRemoteMailSynced](Mail#148-remotemailsynced) |
+| 149 | `FF 1C` | [RPCSetMailBoostStatus](Mail#149-setmailbooststatus) |
 | 150 | `FF 1D` | RPCRequestMOTD |
 | 151 | `FF 1E` | RPCMessageOfTheDay |
 | 152 | `FF 1F` | RPCUpdateDailyInfo |
@@ -208,7 +208,7 @@ handler: only their names are left in the table.
 | 193 | `FF 48` | RPCDebugResetJobChallenge |
 | 194 | `FF 49` | RPCDebugCompleteJobChallenge |
 | 195 | `FF 4A` | RPCDebugDeactivateJobChallenge |
-| 196 | `FF 4B` | RPCDebugForceSendTimedAdventureMail |
+| 196 | `FF 4B` | [RPCDebugForceSendTimedAdventureMail](Mail#196-debugforcesendtimedadventuremail) |
 | 197 | `FF 4C` | RPCDebugForceRefreshJobChallenges |
 | 198 | `FF 4D` | RPCDebugSetSigilRank |
 | 199 | `FF 4E` | RPCDebugAddSigilProgress |
@@ -269,10 +269,10 @@ handler: only their names are left in the table.
 | 254 | `FF 85` | RPCDebugRandomisePromotedShopItems |
 | 255 | `FF 86` | RPCForcePhotoCapture |
 | 256 | `FF 87` | RPCRefreshPhotoMetadata |
-| 257 | `FF 88` | RPCPlayerHitByAnother |
+| 257 | `FF 88` | [RPCPlayerHitByAnother](Client-RPCs#257-playerhitbyanother) |
 | 258 | `FF 89` | RPCBuildingGridActivated |
 | 259 | `FF 8A` | RPCSetBuildOffScores |
-| 260 | `FF 8B` | RPCEquipmentMaterialChanged |
+| 260 | `FF 8B` | [RPCEquipmentMaterialChanged](Client-RPCs#260-equipmentmaterialchanged) |
 | 261 | `FF 8C` | [RPCTodoListTaskErase](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 262 | `FF 8D` | [RPCTodoListTaskAdd](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 263 | `FF 8E` | [RPCTodoListTaskRemove](Jobs-and-XP#todolisttaskremove-263) |
@@ -291,14 +291,14 @@ handler: only their names are left in the table.
 | 276 | `FF 9B` | RPCMoveItemToCraftingDropSlot |
 | 277 | `FF 9C` | RPCRemoveItemFromCraftingDropSlot |
 | 278 | `FF 9D` | RPCPerformCraftingDropSlotAction |
-| 279 | `FF 9E` | RPCRepairItem |
+| 279 | `FF 9E` | [RPCRepairItem](Client-RPCs#279-repairitem) |
 | 280 | `FF 9F` | [RPCPlayerDodged](Client-RPCs#280-playerdodged) |
 | 281 | `FF A0` | [RPCEntityDodged](Creature-AI#281-entitydodged-ff-a0) |
 | 282 | `FF A1` | RPCNarrativeDidNotComplete |
 | 283 | `FF A2` | RPCShopPurchaseWithCurrency |
 | 284 | `FF A3` | RPCShopPurchaseWithInventoryItem |
-| 285 | `FF A4` | RPCNPCShopSell |
-| 286 | `FF A5` | [RPCProjectileImpacted](Creature-AI#projectiles) |
+| 285 | `FF A4` | [RPCNPCShopSell](Client-RPCs#285-npcshopsell) |
+| 286 | `FF A5` | [RPCProjectileImpacted](Client-RPCs#286-projectileimpacted) |
 | 287 | `FF A6` | RPCBatch |
 | 288 | `FF A7` | RPCDeleteNotification |
 | 289 | `FF A8` | RPCDebugAddNotification |
@@ -329,23 +329,23 @@ handler: only their names are left in the table.
 | 314 | `FF C1` | RPCGuildNotification |
 | 315 | `FF C2` | RPCGuildInvitationResult |
 | 316 | `FF C3` | RPCExtraGuildIslandCreated |
-| 317 | `FF C4` | RPCGroupRequest |
-| 318 | `FF C5` | RPCGroupRequestReject |
-| 319 | `FF C6` | RPCGroupRequestAccept |
-| 320 | `FF C7` | RPCGroupLeave |
-| 321 | `FF C8` | RPCGroupKickPlayer |
-| 322 | `FF C9` | RPCGroupJoinLeader |
-| 323 | `FF CA` | RPCGroupNotification |
+| 317 | `FF C4` | [RPCGroupRequest](Groups#rpcs) |
+| 318 | `FF C5` | [RPCGroupRequestReject](Groups#rpcs) |
+| 319 | `FF C6` | [RPCGroupRequestAccept](Groups#rpcs) |
+| 320 | `FF C7` | [RPCGroupLeave](Groups#rpcs) |
+| 321 | `FF C8` | [RPCGroupKickPlayer](Groups#rpcs) |
+| 322 | `FF C9` | [RPCGroupJoinLeader](Groups#rpcs) |
+| 323 | `FF CA` | [RPCGroupNotification](Groups#323-groupnotification) |
 | 324 | `FF CB` | RPCInstanceOpenForMatchmakingNewPlayersState |
-| 325 | `FF CC` | RPCGroupOpenInstanceForMatchmakingNewPlayers |
+| 325 | `FF CC` | [RPCGroupOpenInstanceForMatchmakingNewPlayers](Groups#rpcs) |
 | 326 | `FF CD` | RPCGameQueueRequest |
 | 327 | `FF CE` | RPCGameQueueRespondToInvite |
 | 328 | `FF CF` | RPCGameQueueInviteFailed |
 | 329 | `FF D0` | RPCDebugNeverQueueForGames |
-| 330 | `FF D1` | RPCAddLogicNetworkConnection |
-| 331 | `FF D2` | RPCRemoveLogicNetworkConnection |
+| 330 | `FF D1` | [RPCAddLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |
+| 331 | `FF D2` | [RPCRemoveLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |
 | 332 | `FF D3` | RPCLogicNetworkDelayTimeUpdate |
-| 333 | `FF D4` | RPCSyncLogicNetwork |
+| 333 | `FF D4` | [RPCSyncLogicNetwork](Devices-and-Interaction#state) |
 | 334 | `FF D5` | RPCLogicNetworkAlphaNumericChange |
 | 335 | `FF D6` | RPCRewardTrackStageBuy |
 | 336 | `FF D7` | RPCRewardTrackStageClaimCompleted |

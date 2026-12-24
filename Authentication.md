@@ -252,6 +252,16 @@ Requests without a valid session token get HTTP 401 with
 `{"Error": {"code": 10005, "message": "", "detail": ""}, "errorCode": 10005}`.
 `characters/list` with no character answers 200 with error code 11001.
 
+### One session per character
+
+When a character logs in on a new connection, the server ends its other connections: it saves the
+player, removes the entity and sends QuitGame. A connection that was just sent to another world
+gets no QuitGame, because the same client is travelling. Without this rule two sessions overwrite
+each other's save, and items are lost or duplicated.
+
+The client has the web error 17018 ("logged in from another location"), so the original service
+allowed one login as well. Ending the old session with QuitGame is an emulator choice.
+
 ### Each connection plays its own character
 
 - RPC 86 SetUserToken looks the token up in `auth_sessions` and gives the connection the

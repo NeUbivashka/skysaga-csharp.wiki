@@ -9,8 +9,12 @@ Items whose `EquippedAction` is a `Create_*` action (`Create_Device`, `Create_De
 `Create_Entity`, `Create_EntityOnFloor`, `Create_VoxelProp`) place an entity. The client draws the
 placement preview itself. On use it sends [RunActionList](Client-RPCs#29-runactionlist) for the
 action's OnActiveWindowEntered list, with the hit voxel and the hit normal, and nothing else. The
-server creates the entity. 639 resources in 36731 work this way; the entity has the resource's
-name unless `EntityBlueprint` is set.
+server creates the entity. 642 resources in 36731 work this way; the entity has the resource's
+name. `EntityBlueprint` is the type of the item in the inventory, not of the placed entity: a
+`Door_Single_A` item is a `LogicNetworkInventoryItem`, the placed door is a `Door_Single_A` of
+2 × 3 voxels. Placing doors and `Hanging_Painting_A` is seen in the client. Doors
+open and close, see [Doors](#doors); the signals are in [Logic network](#logic-network). `LogicNetwork_Network_Delay_HalfSec` and
+`LogicNetwork_Output_SoundEmitter` have no entity of their own and cannot be placed.
 
 Aiming at another device works the same way: the client sends that device as the target, along with the hit voxel and normal. The server treats it as a placement when the item is placeable, the action list has a create action and no attack, and the target is a device. A torch's list also has an attack, so a swing at a device stays an attack.
 
@@ -18,7 +22,7 @@ The voxels a device occupies are the mesh's `VoxelOccupancy` in GeoData
 (`ExportedEntityInfos[entity].Mesh` → `ExportedMeshInfos[mesh].VoxelOccupancy`). Camp_Fire
 occupies X −1..0, Z −1..0; Chest_Generic_Major X −1..0.
 
-**Facing.** The client's preview turns with the player, and RunActionList carries no yaw, so the server works it out: the last look yaw from SetLookAtDirection plus 180, rounded to a quarter turn, so the device faces the player. The value is saved in `placed_devices.yaw`, and the voxels and origin turn with it. Only 0, 90, 180 and -90 are used, the angles the client's voxel matrix supports. Devices with `clientdynamicplaceagainstwallcomponent` keep their own rule, below. Checked in game against the preview. The preview code itself was not traced.
+**Facing.** The client's preview turns with the player, and RunActionList carries no yaw, so the server works it out: the last look yaw from SetLookAtDirection plus 180, rounded to a quarter turn, so the device faces the player. The value is saved in `placed_devices.yaw`, and the voxels and origin turn with it. Only 0, 90, 180 and -90 are used, the angles the client's voxel matrix supports. Devices with `clientdynamicplaceagainstwallcomponent` and wall dressings keep their own rules, below. Checked in game against the preview. The preview code itself was not traced.
 
 **Thin devices (emulator choice).** Some meshes list two cells on an axis where the model is under one block thick: `Window_Stone_A` lists Z −1 and 0 with a size of 0.39. The client's placement preview shows such a window in the middle of the aimed block. Taken literally, the two solid cells also make an invisible wall the player can stand on. `Tools/maps/make_devices.py` therefore reduces that axis to one cell, offset 0, so the origin is the middle of the block and only that block is solid. This changes 22 rows of `Data/Devices.txt`. The preview's frame is drawn by the client and was not traced in code.
 
@@ -86,7 +90,7 @@ For any other angle the matrix stays zero. `FUN_00CC5460` (axis mode 1, set by `
 
 **Model origin.** Horizontally the middle of the occupied voxels, vertically their bottom. This does not hold for wall and ceiling decorations, see [Mounted and hanging decorations](#mounted-and-hanging-decorations). `Window_Boarded_1x1x1` occupies Z -1 and 0, and its `Bounds` are X -0.5 to 0.5, Y 0 to 1, Z about -0.2 to 0.2.
 
-**In the emulator.** The voxel a map entity names is the cell of offset (0, 0, 0), raised by `-MinY`. `DeviceTable.Origin` rotates the origin's distance from that cell by the yaw, so a device two cells wide at yaw 90 has its origin on the boundary of those cells. Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270: all four work.
+**In the emulator.** The voxel a map entity or a placed device names is its anchor, the cell of offset (0, 0, 0). `DeviceTable.Origin` turns it into the transform: Y is the anchor's Y; on X and Z an axis where the footprint is an odd number of cells wide gets the middle of the anchor cell (+0.5), an even one the anchor's low edge (+0), whatever the yaw (at 90 and −90 the two axes swap). Tested in game with `Window_Stone_A` at yaw 0, 90, 180 and 270, and with `Camp_Fire` and `Reward_Banner_BuildCake` against the client's preview.
 
 ## Mounted and hanging decorations
 
@@ -122,6 +126,9 @@ start at the origin for about 495 meshes. The client's anchor (`floor(position +
 see above) fits both: a centred mesh has its origin in the middle of the anchor cell, an even mesh
 on the boundary at the anchor cell's low side.
 
+Entity names in `ExportedEntityInfos` differ in case from `Entities.json` for 34 entities (`Logicnetwork_Output_Platform_Tudor`,
+`Bedroll_3X1X1`). Compare them without case, otherwise these devices get one cell.
+
 `VoxelOccupancy` is not the bounding box. It lists the cells the exporter judged solid, all with
 value 39 (`Entity`); thin parts such as poles, chains and nets are left out.
 
@@ -156,22 +163,23 @@ Three kinds follow from the bounds:
   `Flag_A`, `Fishing_Net_A`: the origin is the bottom of the model on the floor, the origin cell is
   part of the body (pole, net), and only the solid parts are listed. The floor block is (0, −1, 0).
 
-**Checked in game** (test area in TestZoo, `Tools/maps/make_test_zoo.py` `MOUNT_ENTITIES`: a
-two-layer stone wall at x 50–62, z 66–67 with a roof at y 10 over x 58–62):
+**Checked in game.** The test area in TestZoo (`Tools/maps/make_test_zoo.py`, `mount_tests`) holds
+all 31: the 17 wall dressings on the south face of a two-layer stone wall (x 50–124, z 66–67, y
+7–12, anchors at y 10, z 65, yaw 180), the stalactite, bone lamp and chandelier under a roof (x
+50–64, y 12, z 74–76), the 11 floor pieces in a row at z 80, three pieces at yaw 45 at z 70 and a
+one-block wall at x 122–126, z 72 for placing on both faces.
 
-- The client's placement preview of `Hanging_WallShield_A`, aimed at a wall face, frames the free
-  cell in front of the wall and draws the shield in it with its back flat on the wall face.
-- A shield and `Hanging_Tapestry_A` whose transform is in the middle of the free cell (yaw 180) hang
-  flat on the wall, and the pickup prompt shows on them. The server wrote voxel 39 into their listed
-  cells, and exactly those wall blocks became see-through: one behind the shield, three behind the
-  tapestry.
-- `Stalactite_Ice_Small` with its transform on the roof's bottom face hangs flat under the roof, and
-  the roof block above stays whole. `Light_Hanging_Bone_Lamp` one cell lower touches the roof with
-  the top of its rope.
+- The client's placement preview of `Hanging_WallShield_A`, aimed at a wall face, draws the shield
+  in the free cell in front of the wall with its back flat on the wall face.
+- All 17 wall dressings with their anchor in the free cell hang flat on the wall, the pickup prompt
+  shows on each, and the wall blocks behind them stay whole.
+- `Stalactite_Ice_Small` with its anchor in the roof block hangs flat under the roof.
+  `Light_Hanging_Bone_Lamp` and `Light_Hanging_Chandelier_A` one cell lower touch the roof.
+- All 11 floor pieces stand on the ground with their anchor in the cell above it.
 
-The client draws the model wherever the server puts the transform. It has no placement check of
-its own: RunActionList carries only the hit voxel and normal. The checks the original server made
-(support, overlap) are not in the client.
+The client draws the model wherever the server puts the transform. RunActionList carries the hit
+voxel, the hit point and the normal. The checks the original server made (support, overlap) are not
+in the client: its preview stays valid over a cell where a wall dressing already hangs.
 
 **Entity defaults override the mesh.** `Flag_A` and `Light_Lantern_Jungle_Lizard_A` have their own
 `voxels` lists in `Entities.json`, (0, 0..2, 0) of type 39, and `Link_Chain_Diagonal` and
@@ -181,11 +189,9 @@ its own: RunActionList carries only the hit voxel and normal. The checks the ori
 for these four. Checked in game: the lantern and both links show the pickup prompt on empty cells
 of their lists (under the lantern, beside the chain).
 
-`DeviceTable.Origin` raises the transform by `-MinY` of the `Devices.txt` row. For `Flag_A` that row
-holds only the cloth at Y 2, so the flag is sunk two blocks into the ground. In game only the top of
-the pole and the cloth stick out, the prompt shows only on the pole's top cell, and the two ground
-blocks under it, overwritten by its list, are see-through. The same rule sinks every floor piece
-whose bottom cells are not listed (`Light_BrazierPost_*` by one block).
+The emulator once raised the transform by `-MinY` of the `Devices.txt` row. `Flag_A`, whose row holds
+only the cloth at Y 2, then sank two blocks into the ground. The model's bottom is the origin's Y,
+whatever the footprint lists, so the anchor is now used as it is.
 
 ### Yaw that is not a multiple of 90
 
@@ -195,13 +201,15 @@ The voxel matrix (above) collapses every offset to (0, dy, 0) at the anchor
 cell is dropped. `Hanging_Tapestry_A` keeps one cell too, as all three offsets have dy 0. A
 multi-row piece keeps one cell per height.
 
-The emulator does not collapse: `ClientVoxelLinkComponent.WorldCell` rounds the yaw to a quarter
-turn (0 for 45°) and writes the unrotated offsets into the world. Checked in game with
-`Hanging_WallShield_A` and `Hanging_Tapestry_A` at yaw 45: neither shows a pickup prompt anywhere,
-on the model or around it. So the client links neither the unrotated cells (where the server put
-voxel 39, which the tapestry's ends cross) nor anything with a solid voxel: a linked cell is only
-targeted when the world has a voxel there. The collapse itself is read from the code; seeing the
-prompt on the anchor cell needs the server to write the collapsed cell.
+`FUN_00CC5320` picks the quarter turn with a tolerance of 0.1° (`DAT_0124B0AC`) on the yaw wrapped
+to −180..180 (`FUN_00470650`): |yaw| < 0.1 → 0, |yaw − 90| < 0.1 → 90, ||yaw| − 180| < 0.1 → 180,
+|yaw + 90| < 0.1 → −90, anything else → the zero matrix. `ClientVoxelLinkComponent.WorldCell` in
+the emulator does the same.
+
+Checked in game. While the emulator still rounded 45° to a quarter turn and wrote the unrotated
+offsets, neither the shield nor the tapestry at yaw 45 could be targeted anywhere: a linked cell is
+only targeted when the world has a voxel there, and the voxels were in other cells. With the
+collapse, the shield, the tapestry and `Hanging_WallDec_Stone_C` at yaw 45 show the pickup prompt.
 
 Creatures can face any angle: none of the 689 entities with `clientenemyaicomponent` has
 `clientvoxellinkcomponent`, so their yaw never goes through the matrix. `yawdegrees` is sent in
@@ -209,16 +217,47 @@ Creatures can face any angle: none of the 689 entities with `clientenemyaicompon
 
 ### In the emulator
 
-`DeviceTable.Origin` puts the transform at the clicked cell plus the footprint's centre, and
-`CanPlaceDevice` needs every listed cell to be air. Both treat the listed cells as the body. For a
-wall shield placed on the +Z face of block W (placed cell P = W + 1 on Z, yaw 0), the transform
-lands in the middle of W, the model is drawn inside W, and the listed cell is W − 1, the block
-behind the wall. A wall thicker than one block refuses the shield; a one-block wall takes it, with
-the model inside the wall and the solid voxel behind it. Checked in game: a shield placed by hand
-on a one-block wall disappeared into it, and a map shield at the cell the server would use is
-hidden in the front layer of a two-layer wall, its horns showing through the see-through back
-block. To be fixed: the origin should be P, the listed cells of a wall dressing should be solid
-and stay the wall's own blocks, not voxel 39.
+`Tools/maps/make_devices.py` writes `Data/DeviceMounts.txt`: per entity `wall` or `free`, and the
+mesh's bottom and top (`Bounds` Min.Y and Max.Y rounded; a mesh so thin that both round to 0, such as
+pressure plates, rugs and plates, gets top 1, because it still takes up the cell above the floor). `wall` (emulator rule from the data) means
+every listed cell has Z −1, `Bounds.Min.Z` ≥ −0.6 and `Bounds.Max.Z` ≤ 0.05. It matches exactly the
+17 wall dressings above.
+
+A placement starts from P, the cell in front of the hit face, and works out the anchor
+(`WorldManager.AnchorFor`, `SnapEvenAxes`):
+
+| Case | Anchor | Yaw |
+|---|---|---|
+| `clientdynamicplaceagainstwallcomponent` | P | as in [the torch](#in-the-emulator-1) |
+| Wall dressing on a side face | P, raised by `floor((1 − bottom − top) / 2)` so the model's middle row is the aimed row (1 for the 3-row banners, 0 for the shield) | away from the wall (`atan2(normal.X, normal.Z)`) |
+| Hit face points down (a ceiling) | P with Y = P.Y + 1 − top: the model's top touches the ceiling (`Stalactite_Ice_Small`: the ceiling block; lamps: P) | facing the player |
+| Otherwise | P with Y = P.Y − bottom: the model's bottom is on the floor | facing the player |
+
+On an axis where the footprint is an even number of cells wide, the anchor is moved to
+`round(hit point)` on that axis: the client's preview puts such a model's middle on the grid line
+nearest the crosshair. Checked in game against the preview: `Camp_Fire` in four directions (eight
+placements, hit points on both sides of the cell middle) and `Reward_Banner_BuildCake` on a wall
+both match. The preview's code is `FUN_009CB9B0` (ghost node `GHOST_0x%08x`, `FUN_009CC8A0`).
+
+`CanPlaceDevice` refuses a placement when:
+
+- a listed cell of a wall dressing is air (it must be the wall), or a listed cell of any other
+  device is not air;
+- the anchor, or a listed cell of a device that is not a wall dressing, is the anchor or a listed
+  cell of a device already there (**emulator choice**: the client's preview does not show this
+  refusal).
+
+Two wall dressings on opposite faces of one block share that block and are both allowed.
+
+Linked voxels go into the world only where it is air, and a removal clears only cells still holding
+the device's own voxel type, so a wall dressing never replaces its wall. They are not saved as
+voxel edits (`SetVoxelUnsaved`): `PlaceLinkedVoxels` rebuilds them from the devices at every load.
+Before this, removing a device from the database left its invisible voxels in `voxel_edits`, and the
+player could stand on them.
+
+Checked in game: a shield and a banner placed by hand on a wall match the preview, a barrel in the
+cell in front of a shield and a second shield on the same cell are refused, and `Light_BrazierPost_A`
+placed on the ground stands on it.
 
 ## Torch: placed against a wall
 
@@ -251,6 +290,10 @@ vtable `0x0135D94C`, reader `FUN_00D3FED0`, writer `FUN_00D3FF80`, binding names
 |---:|---|---|
 | 0 | placedonface | ranged max 7 (3 bits, `FUN_00B4AB00`) |
 | 1 | placementdata | ranged index into `DynamicPlaceAgainstWallDatas` (`[0x01487BCC]+0x1B54` count, `FUN_00D3FCE0`) |
+
+The templates name the entry in `placementdata`, for example `generic_outfromface_wall` for switches and
+targets and `generic_outfromface_floor` for lamps. On the wire it is the GeoData index plus 1: in the client's
+memory the table has seven slots and slot 0 is empty.
 
 With `placementdata` 0 the client looks the entry up by the entity's name (`FUN_00D3FC40`). The
 GeoData entry `Tool_Explorer_Generic_Torch` (index 5) has three rules:
@@ -285,6 +328,8 @@ yawdegrees: degrees / 0.03125 + 0x3200, ranged max 0x6400, `FUN_007D6510`).
   0 on a floor. Rule for a face as in the client: sides → PlaceAgainst, 3 → PlaceBelow, 2 →
   PlaceAbove (with the inferred face order). Without the pitch the torch stood upright with its
   base on the wall plane, half inside the block.
+- **Other devices.** The rule comes from the template's `placementdata`, and only for the torch from its name. A lever on
+  the floor lies flat with the handle up, a lamp on a wall sticks out of it. A target needs a solid block behind it.
 - **Storage.** `placed_devices` stores `face` and `yaw`; both are applied on load.
 - **Checked in game.** On a floor the torch stands upright; it can be picked up and still hits
   creatures. The wall lean with the pitch is not checked yet.
@@ -391,6 +436,267 @@ Camp_Fire has the default interaction (no anim sequence in `InteractionComponent
 client plays the rest itself and sends SetPlayerMentalState while resting. Which interaction set
 the respawn point was server logic and is not in the client; the emulator sets the player's
 respawn point on the current island to the campfire.
+
+## Doors
+
+Entities with `clientdoorcomponent`. Pressing interact sends `D7` with action `InteractAction`, the player
+and the door. The server flips `dooropen`; every client animates the door and moves its collision.
+
+### clientdoorcomponent
+
+Reader `FUN_00CC1A60`, constructor `FUN_00CC0B20` / `FUN_00B26B20` (vtable `0x013318A0`), bindings in order:
+
+| Binding | Parameter | Encoding | Object |
+|---:|---|---|---|
+| 0 | dooropen | 1 bit | `+0x31` bit 0 |
+| 1 | doortype | ranged max 4 | `+0x30` |
+| 2 | autoopenonunseal | 1 bit | `+0x31` bit 1 |
+| 3 | reserveopenboundsduringmapgeneration | 1 bit | `+0x31` bit 2 |
+| 4 | autocloseafterdelay | 1 bit | `+0x31` bit 3 |
+| 5 | autoclosedelayseconds | ranged max 0x3C | `+0x28` |
+| 6 | dooropendelay | ranged max 0x20, times 0.0625 s | `+0x2C` |
+
+A change of `dooropen` calls open (`FUN_00B26CA0`) or close (`FUN_00B26D90`), which play the animation and
+replace the leaf's cells. `FUN_00866B50` picks the prompt: 3 for a closed door, 4 for an open one.
+
+### Collision
+
+The client builds a box per cell from the mesh bounds (`FUN_00CC10E0`), 0x24 bytes each: cell x, y, z, then the
+box min and max relative to the cell's centre. `+0x34` is the count, `+0x3C` and `+0x40` the start and end. Each
+cell is registered in the world's entity map (`FUN_00CC0EB0`).
+
+The boxes alone do nothing. Movement and aiming read the voxel first and look an entity up (`FUN_00BE1030`)
+only when the voxel is an `Entity` type; air is skipped. Without voxels the player walks through a closed door
+and cannot aim at it. The server therefore writes voxel 39 `Entity` into the cells of the leaf, and moves them
+when the door opens or closes. Doors have no `clientvoxellinkcomponent`.
+
+Cells of the open leaf, in the door's own axes, for a closed leaf from (min, z) to (max, z):
+
+| doortype | Entities | Open cells | Client |
+|---:|---|---|---|
+| 0 | single doors | the leaf turns around the cell at max x: (x, z) becomes (max, z + x - max) | `FUN_00DEF630` |
+| 1 | double doors | each half turns around its own end: (max, z + x - max) and (min, z - x + min); with an odd width the middle cell belongs to both | `FUN_00DEF000` |
+| 2 | `LogicNetwork_Output_Door`, `LogicNetwork_Output_Platform_A` and `_B`, `Lumo_Out_Door_Forest` | the client keeps the closed boxes, so the voxels have to go | `FUN_00DEFBA0` |
+| 3 | `LogicNetwork_Output_Platform_Tudor` | a trapdoor, 3 x 3: the leaf hangs down from its low z edge, (x, y, z) becomes (x, y - (z - min), min) | read from the client's memory |
+
+The result is then turned by the door's yaw like any other device cell. For `Door_Single_A` at (22, 7, 53), yaw 180, the closed leaf is
+x 21..22, z 53 and the open leaf x 21, z 53..54, three high. For `Door_Double_A` at (31, 7, 48), yaw -90, closed is
+x 31, z 46..50 and open x 31..33 at z 46 and z 50. Both were read from the client's memory.
+
+The client does not offer to open a door when a cell of the new position holds another block or entity
+(`FUN_00CC0F40`, `FUN_00CC13D0`).
+
+### In the emulator
+
+- `DoorLeaf` gives the cells, `WorldManager.RefreshDoorCells` writes and removes the voxels. They are not saved
+  as voxel edits; they are rebuilt from the doors when the world loads.
+- `CanUseDoor`: `enabled` is set, `sealed` and `arbitrarilysealed` are not, and an `owneronly` door is used by its owner.
+- `SetDoorOpen` refuses when a new cell is not air. A trapdoor needs two free blocks below it.
+- The state is saved in `placed_devices.door_open`.
+- Emulator choice: voxel type 39, the type of nearly all other devices, and no blocks in the doorway while the door is open.
+- The client draws a placed block before the server answers. When the server refuses a block in a doorway it sends the real voxel back to that
+  player (`ResendVoxel`), otherwise the block stays on the screen.
+- Doors with a wire follow the [logic network](#logic-network).
+- No use in 36731: no template sets `autocloseafterdelay`, `autoclosedelayseconds`, `dooropendelay` or
+  `reserveopenboundsduringmapgeneration`, and no door has a `keyrequirementcrc` (only `Chest_Big_Titan` and `Chest_EndGame` have). Nothing is
+  sealed in the templates, so `autoopenonunseal` (true on 19 doors and platforms) never acts. None of this is implemented.
+
+Seen in the client: all four door types opening and closing, closed and open collision, the open state
+after a server restart, a second player who sees, uses and is stopped by the same door, picking a door up,
+the refusal of a block and of a device in an open doorway, a turret's dart stopped by a closed door, a player who stands on platforms and
+falls through an opened trapdoor. A bear near a closed door still hit the player with a melee attack; why was not investigated.
+
+## Logic network
+
+Switches, pressure pads, gates, lamps and doors are nodes ("Lumostone" devices). Wires ("Lumo Streams") carry an on or off signal
+from an output pin to an input pin. The client and the server both evaluate the network; the server decides what the inputs are.
+
+### Nodes
+
+The node type is `nodetype` of `clientlogiccomponent`.
+
+| Type | Node | Output | Client |
+|---|---|---|---|
+| 0 | Input: pressure pads, switches, targets, race timers | set by the server | `FUN_00C61880` |
+| 1 | Output: doors, lamps, platforms, traps, sound emitters, mob spawners | none that matters; pin 0 drives the device | `FUN_00C61880` |
+| 2 | And | pin 0 and pin 1 | `FUN_00C61640` |
+| 3 | Or | pin 0 or pin 1 | `FUN_00C61640` |
+| 4 | Xor | exactly one of pin 0 and pin 1 | `FUN_00C61640` |
+| 5 | Not | on while pin 0 is off | `FUN_00C61640` |
+| 6 | Relay; also the wand | pin 0 | `FUN_00C61640` |
+| 7 | Delay | on at once, off `countdowntime` seconds after pin 0 went off; a new signal cancels the countdown | `FUN_00C61290` |
+| 8 | Latch | keeps its value; one pin sets it, one clears it | `FUN_00C61500` |
+| 9 | Toggle | flips each time pin 0 goes from off to on | `FUN_00C61B60` |
+
+- Several wires on one input pin are ORed (`FUN_00C60E20`).
+- The network advances every 1/12 s (`FUN_00C5F7E0`). All nodes read the outputs of the previous step, so each node delays the
+  signal by one step.
+- `countdowntime` belongs to `clientlogicnodedelaycomponent`: 0.5, 1, 5 and 10 s in the templates.
+- `*InventoryItem` entities with `isinventorylogicstore` are items, not nodes. The exception is the wand, `CastingWandInventoryItem`.
+- The client keeps a u64 for each output: bit 0 is the shared value, the other bits belong to single players (`FUN_00C75240`).
+
+### clientlogiccomponent
+
+Read by `FUN_00C009E0`.
+
+| Property | Type | Meaning |
+|---|---|---|
+| nodeid | u32 | id of the node, given by the server; -1 in the template |
+| nodetype | ranged 10 | table above |
+| numinputpins, numoutputpins | ranged 0x10 | pin counts |
+| outputblockids | count ranged 8, at 8 a flag and a u32 count; then u32 each | one id for each output pin, given by the server |
+| inputconnectionlist | count ranged 0x400, same escape; then the wires | the wires that end at this node |
+| hasoutputconnection | bit | a wire starts at this node |
+| isinventorylogicstore | bit | an item, not a node |
+| pulsetime | ranged 0xF0, times 0.25 s (`FUN_00C007B0`) | how long an input stays on; 1 s on targets and race timers |
+
+One wire in `inputconnectionlist` (`FUN_00C012C0`):
+
+| Field | Type |
+|---|---|
+| output id, an entry of the source's `outputblockids` | u32 |
+| source node id | u32 |
+| source output pin | 8 bits |
+| target input pin | 8 bits |
+| material | flag bit, then u32 (`FUN_007EA4B0`) |
+
+Node ids and output ids are used as array indices, so the server counts them up from 0. They have to be unique in the world, the wands
+in the players' inventories included.
+
+The client puts the wires of `inputconnectionlist` into its network only when the entity is created (`FUN_0094C0C0`). A later change of
+the list only redraws the streams (`FUN_0094C4B0`). To change a wire at runtime the server has to do both: update the list and send
+RPC 330 or 331.
+
+### Add and remove a wire
+
+`RPCAddLogicNetworkConnection` (330) and `RPCRemoveLogicNetworkConnection` (331) have the same layout and are sent in both directions
+(`FUN_0094E860`).
+
+| Field | Type |
+|---|---|
+| output id | u32 |
+| source entity id | u32 |
+| source output pin | ranged 0x10 |
+| target entity id | u32 |
+| target input pin | ranged 0x10 |
+| material | flag bit, then u32 |
+| reason | ranged 3 |
+
+These are entity ids, unlike the node ids in `inputconnectionlist`. The client adds or
+removes the wire only when the RPC arrives from the server; when it sends one, it only counts the pin's wires (`FUN_0094CB20`, `FUN_0094CCB0`).
+
+Example, pad 582 to the wand 490: `FF D1  00 00 00 01  00 00 02 46  00 00 00 0F 50 32 26 81 2C 70`.
+
+### The wand
+
+A player wires with `Tool_Settler_Casting_Wand` in the hand. The wand is a relay node with its own node id, and holds the loose end of
+a stream. `EditLogicNetworkAction` (`FUN_00A3D780`) runs in the client and sends:
+
+| Click on | While the wand | Client sends | Reason |
+|---|---|---|---|
+| a device with an output | is empty | add source to wand | 2 |
+| a device with an input | holds a stream | add source to target, remove source from wand | 0 |
+| a stream | is empty | remove source from target, add source to wand | 1 |
+| anything else | holds a stream | remove source from wand | 2 |
+
+- To break a wire, click the stream and then the ground. Wiring the same two devices again changes nothing.
+- A device with more than one free choice, such as And, opens the pin menu (UI 0x53, `FUN_008BAC10`) first.
+- Streams are visible only with the wand in the hand.
+
+### State
+
+`RPCSyncLogicNetwork` (333, `FUN_007D59C0`, `FUN_00C5F3A0`, `FUN_00C61090`) replaces the values of all outputs.
+
+| Field | Type |
+|---|---|
+| time | u64, use not established; the emulator sends 0 |
+| output count | u32 |
+| number of u64 that follow | ranged 8, at 8 a flag and a u32 |
+| values | u64 each |
+
+Each output takes two bits, 32 outputs in one u64, lowest bits first. Output n is at bit 2 * (n mod 32) of u64 number n / 32: the low bit
+is the shared value, the high bit the value for the receiving player.
+
+The client lights lamps and streams from its own network. Doors do not follow it: the server sets `dooropen`.
+
+### In the emulator
+
+- `LogicNetwork` holds the nodes of a world. It gives the ids, runs the 1/12 s steps, opens and closes the doors, and sends RPC 333
+  when an output changes and to each player who joins.
+- A pressure pad is on while a living player or creature stands on one of its cells. Emulator choice: up to 0.3 blocks beside the cell and
+  from 0.1 below to 1.2 above its floor.
+- A switch flips with each `InteractAction`. Its state is saved.
+- A door with a wire follows it, and `logicconnectionpreventsmanualinteraction` then stops the player from opening it by hand.
+  Without a wire it keeps its state.
+- Emulator choice: a wire may be edited by those who may pick up both devices, and the wand must be in the player's own inventory.
+- Emulator choice: one state for all players, so the two bits in RPC 333 are always equal.
+- Pin 0 sets a latch and pin 1 clears it. The item text names the pins "On and Off" in this order.
+- Node ids, switch states and wires are saved in `placed_devices.logic`; output ids are given anew at each load. Wires to a wand are not saved.
+- Picking up a device removes its wires.
+
+### Devices in the emulator
+
+`LogicDevices` (ticked after `LogicNetwork`) drives the devices that do more than a lamp or a door.
+
+**Targets** (`LogicNetwork_Input_Target_*`). The item text says: struck by a player attack, a player kick or a weapon projectile,
+the target is destroyed, sends a pulse and reappears after a short time. The two `Indes*` targets have no health component; they only
+send the pulse. The pulse lasts `pulsetime`, 1 s. A strike of any strength destroys a target. It reappears after 5 s
+(emulator choice).
+
+**Exploding barrels** (`LogicNetwork_Exploding_Barrel`, `_Titan`). GeoData event set `ExplodingBarrel`:
+
+| Event | Result |
+|---|---|
+| input goes on | explodes at once |
+| hit by a player or by a blast | explodes after 2.0 s |
+
+The explosion is `BarrelExplode_Medium`: area effect `360Explosion_Medium`, range 2.3, offset Y 0.5, duration 0.2 s, DigLevel 20,
+mining tier 6, weapon level modifier 3.5, knockback pitch 15. It hurts players and creatures, damages blocks and lights other barrels.
+Emulator choices: block damage falls off as `1 - distance / range`; the barrel reappears after 5 s, and explodes again if its input is
+still on; players are hurt but not pushed; only barrels are lit by the blast.
+
+**Dart turrets** (`LogicNetwork_Output_DartTrap*`). GeoData proximity data `LogicNetwork_DartTrap`: line of sight, angle 30, range 20.
+Ability `Launch_Dart_Trap_Arrow`: 0.1 + 0.5 + 0.4 s, `CreatureLevel` 15, own damage curve (level difference -10: 686, 0: 552, 10: 423).
+
+- Without a wire the turret shoots at creatures in its cone. It shoots at players only when it has no owner.
+- With a wire it shoots once a second while the input is on, target or not.
+- A closed door or any device in the line of fire stops the dart.
+- `perk_darttrap` lowers the level by 20 only in the EndGame game mode, so it is not applied.
+
+**Mob cages** (`LogicNetwork_Mob_Spawner_*`). GeoData table `LogicNetworkCageSpawner` maps 71 cages to a creature
+(`Tools/maps/make_logic_cages.py` writes `Data/LogicCages.txt`). While the input is on the cage keeps one creature alive; its output is
+on while that creature lives. Emulator choices: the creature appears 2 to 6 blocks from the cage, a new one 5 s after the death,
+and picking up the cage removes it. Without a wire a cage does nothing here: the item text says it spawns when the island is published, and
+published islands do not exist yet.
+
+**Platforms.** `LogicNetwork_Output_Platform_A` and `_B` dissolve (door type 2), `LogicNetwork_Output_Platform_Tudor` is a trapdoor
+(door type 3), see [Doors](#doors).
+
+**Sound emitters** need nothing from the server: the client plays them from its own network. The signal was sent to all four emitters without
+an error; the sound itself was not listened to.
+
+### Not supported by the 36731 data
+
+- **Or and Xor.** The node types exist in the client, but no placeable entity uses them. Several wires on one pin make an Or.
+- **Input pin of a switch.** `LogicNetwork_Input_Manual_Switch` and `LogicNetwork_Input_WallSwitch_Tudor` have one input pin. The client
+  only stores the value (`FUN_00C61880`), the server sets the output. What the pin does is not in the client, so wires to it are kept and ignored.
+- **Spike and spring traps** have no `clientlogiccomponent`. They work by touch (voxel 130), not by wire.
+- `Lumo_Viewpoint_Titan`: purpose unknown.
+
+Not implemented although the client has them: race timers, `LogicNetwork_Output_FireworkLauncher`, 3D letters (RPC 334, sent by
+`FUN_008B9D60`), changing the time of a delay (RPC 332). Devices that a map file places are not nodes; no adventure map has any.
+
+### Seen in the client
+
+- Pad to door, Not, And, the 5 s delay (the door closed 5.2 s after the pad was left), switch to lamp, the pin menu, breaking a wire,
+  picking up a wired And, no opening by hand of a wired door, the same state for a second player, wires and states after a server restart.
+- Relay, latch (pin 1 clears it), toggle.
+- Large pads, both kinds, over their whole surface. A creature on a pad.
+- Destructible target with the pickaxe; indestructible target with the pickaxe, a bomb and an arrow.
+- Barrel by wire, by a hit (2.0 s) and by another barrel, damage to players and blocks.
+- Turret alone against a creature, by wire, and stopped by a closed `LogicNetwork_Output_Door`.
+- Cage with a new creature after each death, none without the signal, a lamp on its output, and removal with a live creature.
+- A visitor steps on pads but cannot wire.
 
 ## Chests
 

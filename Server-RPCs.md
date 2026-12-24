@@ -111,7 +111,16 @@ Reader `FUN_007F0020`, handler `FUN_007D3050`: a full-width u32 entity, then an
 
 Reader `FUN_007F8710`, handler `FUN_007D30B0`: one [item reference](Items#item-reference). The
 handler queues a notification for the item through `FUN_0078B5D0`; an item already in the queue
-is not added again.
+is not added again, and neither is a resource flagged hidden (`+0x10C`).
+
+**Nothing is shown in 36731.** The queue (`+0xB88`, 0x48 bytes per item) has accessors for the
+newest item (`FUN_0078B750`, `FUN_0078B790`), a lookup (`FUN_0078B830`) and removal
+(`FUN_0078B8C0`), but no call, jump or pointer to any of them exists in the code or data. Test:
+seven new resources given to a player produced only the usual item icon above the inventory
+button, which also appears for known resources. The game mode setting
+`AddItemOfInterestWhenNewResourceFound` in `UISettings` belongs to the same feature.
+
+When it is sent, and the stored list behind it: [clientknowledgecomponent](Entity-Sync#clientknowledgecomponent).
 
 ## Clock
 
@@ -229,14 +238,25 @@ The position reader is `FUN_007D66A0` and the direction reader is `FUN_007D6590`
   - position × 1/64,
   - the rotation,
   - radius × 0.125.
-- Which GeoData table fills that map has not been traced.
+- The key is the CRC of a name in GeoData `AreaOfEffects`: `360Explosion_Huge` is 0x76F04EAD, `360Explosion_Medium` 0xB51CB040.
 
 **Sender.** `FUN_00A50BF0` is the second entry of the callback table at `0x0131DB7C`, which
 `FUN_00A50BC0` installs. It sends only when its last argument is set. It clamps the values to
 the ranges above: size and radius × 8, position and direction × 64.
 
-The emulator has never received this RPC from a 36731 client. Its `AoETriggered` packet class
-writes this layout, but the server does not send it.
+**When the client sends it.** Once for every explosion of a projectile the player launched, right after
+[286 ProjectileImpacted](Client-RPCs#286-projectileimpacted). Captured with bombs: size 1, radius 0,
+position = the impact point, direction = the flight direction, effect `0x76F04EAD` for
+`Weapon_Explorer_Generic_Bomb_4` and `0xB51CB040` for `Weapon_Explorer_Generic_Bomb_1`. Example:
+
+```
+D1 BB 78 27 56 90 7C 0C 80 82 90 2C 3D 2D 04 00
+```
+
+The thrower's client draws its own explosion. The emulator passes the packet unchanged to every other
+player in the world, and their clients draw the explosion from it. Tested with two clients.
+
+Emulator: `Packets/AoETriggered.cs`.
 
 
 ## Messages

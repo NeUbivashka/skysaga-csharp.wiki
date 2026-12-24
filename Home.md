@@ -57,6 +57,7 @@ and client addresses are kept here.
 - [Devices and Interaction](Devices-and-Interaction): placeable devices, chests, stack rules
 - [Crafting](Crafting): recipe book, crafting queue, collecting, crafting XP
 - [Jobs and XP](Jobs-and-XP): job ranks, XP, job challenges
+- [Mail](Mail): mailbox, letters, attachments, reward letters (RPCs 103, 104, 143–149)
 - [Health and Death](Health-and-Death): health, damage, heals, combat results, respawn
 - [Creature AI](Creature-AI): creature AI data and the RPCs for creature actions
 - [Perks](Perks): perk data, clientperkcomponent, immobilise and bleed

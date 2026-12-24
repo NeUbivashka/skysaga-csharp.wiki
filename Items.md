@@ -26,7 +26,7 @@ hotbar, the equipped items, crafting slots and several RPCs.
 | kind | 11 | item table index |
 | materials: count | 3 | escaped count, escape 4 (`FUN_007E6140`) |
 | materials: each | 1 or 33 | optional u32: material name CRC, as in `materialcompositioncomponent` |
-| quantity | 1 or 33 | optional u32 |
+| taught item | 1 or 33 | optional u32: `inventoryitemcomponent.teachitemcrc` of the item |
 | item uuid | 1 or 129 | [UUID](Packet-Format#uuids) |
 | detail kind | 2 | ranged max 2 |
 | detail | varies | kind 0: UUID; kind 1: string; kind 2: nothing |
@@ -37,6 +37,11 @@ An empty reference (kind 0, no materials, nothing optional, detail kind 0 with n
 
 The client matches equipped and hotbar items to inventory items by UUID, so inventory item UUIDs
 must stay the same across sessions. The server saves them with the inventory.
+
+The taught item must match too. For a recipe scroll the client writes its `teachitemcrc` here in
+UISettingsSetHotbarSlotItemSpec (18). If the equipped or hotbar reference comes back without it,
+the scroll in hand is not linked to its inventory entity: its action runs, but
+EntityPerformedAbility reports the player as the item. Seen in the client before and after the fix.
 
 The material list must match the item's `materialcompositioncomponent`. With an empty list a
 material-based item in hand is not linked to its inventory entity: its actions run without an
@@ -64,6 +69,16 @@ The client keeps the slot as a 0x20-byte record (`FUN_00C08300` writes it): +0x0
 +0x10 CraftRandomSeed, +0x14 Amount, +0x18 LosableAmount, +0x1C item index (u16), +0x1E
 IsUnlimited (bit 0). In the item entity the record starts at +0x34, so the amount is at +0x48 and
 the item index at +0x50.
+
+## Currency
+
+`Coins`, `SkySagaHardCurrency`, `CrafterCurrency`, `ExplorerCurrency` and `GladiatorCurrency` are
+resources of ObjectType Currency, whose `OnCollectedByPlayerActions` is `GainCurrency`. They go to
+`clientwalletcomponent.walletcurrency`, never to an inventory slot, also when the inventory is full.
+The server does this for every way an item reaches the player: loot of a job challenge (659
+challenges can pay currency), pickups, taking from a letter, and moving out of a chest
+(`InventoryItems.CollectCurrency`). Challenge loot and letters are seen in the client; pickups and
+chests are not tested.
 
 ## Matching an item spec
 
@@ -109,6 +124,95 @@ leaves those components at their defaults.
 | `DurableInventoryItem` | + `clientdurabilitycomponent` | items with `RequiresDurability` in GeoData |
 | `MaterialBasedInventoryItem` | + `materialcompositioncomponent` | items with `MaterialCategories` |
 | `MaterialDurableInventoryItem` | both | both |
+
+### Items with their own entity type
+
+GeoData `Resources[].EntityBlueprint` names the entity type of an item **in an inventory**. It is
+not the entity that the item places in the world, see
+[Placing a device](Devices-and-Interaction#placing-a-device). The emulator follows it for all 308
+inventory items that set it, from `Data/ItemEntities.txt` (`Tools/maps/make_item_entities.py`, one
+line per item: name, entity type, MysteryBoxSpecs name or `-`).
+
+| Entity type | Items | Adds to the basic item |
+|---|---:|---|
+| `MysteryBox`, `MysteryBoxAlternate` | 131 | materials, prize count, time until usable |
+| `LogicNetworkInventoryItem` | 123 | materials, logic node data (doors, logic devices) |
+| `BasicPortalStone` | 14 | materials, `targetseed` |
+| `DurablePortalStone` | 12 | materials, durability, `targetseed` |
+| `PhotoMaterialBasedInventoryItem` | 8 | materials, `photouuid` |
+| `TeacherInventoryItem` | 5 | nothing |
+| `LogicNetworkDelayInventoryItem` | 4 | as logic, `countdowntime` |
+| `HomeIslandPromoter` | 2 | `islanduuid` |
+| one item each: `BlueprintConstructorInventoryItem`, `BlueprintConstructorInventoryItem_ftue`, `BlueprintStudioCreator`, `HomeIslandCreator`, `GuildIslandCreator`, `Firecracker`, `FireworkLauncherInventoryItem`, `CastingWandInventoryItem`, `LogicNetwork3DLetterInventoryItem` | 9 | see `Entities.json` |
+
+Only the materials, durability and taught item are filled. The logic, photo, blueprint and portal
+seed parameters are not.
+
+### Items that teach something
+
+`teachitemcrc` holds the lower-cased CRC32 of a GeoData name. Loot lists give it in
+`ItemSpec.TeachItem`, with one key per kind:
+
+| Key | Item | Entries in LootLists |
+|---|---|---:|
+| `RecipeVariant` | `Recipe_Teacher` | 4874 |
+| `MysteryBoxSpec` | Mystery Boxes | 253 |
+| `Emote` | `Emote_Teacher` | 12 |
+| `PlayerSigil` | `Scroll_PlayerSigil` | 5 |
+| `MapSpec` | `BlueprintStudioCreator`, `HomeIslandCreator` | 2 |
+| `Adventure` | `Keystone_ChristmasBonus` | 2 |
+| `Job` | `JobXPScroll` (loadouts, not loot) | 0 |
+
+A sixth key, `Palette`, sits on 6 ordinary items and is not a taught item. The value belongs to the
+stack: it is saved with inventories, chests, drops and letters (`inventory_items.teach_item`), and
+only stacks with the same value merge.
+
+568 `Recipe_Teacher` entries name a variant with `SelectRandomTier` (`<Recipe>_RANDOM`). The server
+replaces it with a real variant when the item is created. **Emulator choice:** first one of the
+recipe's tiers, then one variant of that tier, all with equal weight.
+
+**Learning.** The scroll is used from the hand. The client sends 77 EntityPerformedAbility with the
+scroll as the item, then 29 RunActionList with the list of the scroll's EquippedAction:
+
+| Action list | EquippedAction | AlwaysAction category |
+|---:|---|---|
+| 1662 | `Learn_Emote` | `LearnEmoteAction` |
+| 1671 | `Learn_Recipe` | `LearnRecipeAction` |
+
+The server adds the variant to `recipebookcomponent.recipelist`, or the emote to
+`clientemotecomponent.availableemotes`, and removes the scroll. A scroll for something already known
+is not used up (emulator choice). For an emote scroll the client also sends 34 SetCurrentEmote about
+10 ms before the RunActionList, so the emote must be accepted while its scroll is in use.
+`numberofemotescrollsused` and `numberofrecipescrollsused` are not counted.
+
+**An emote scroll without a valid emote crashes the client.** The tooltip (`FUN_008801B0`, case 2)
+looks the emote up with `FUN_00883910`; a CRC that is 0 or not in `Emotes` writes to the bad address
+0x4E0F ("Null GeoRef"). A scroll that is used up stays on the hotbar as an item reference, so its
+`teachitemcrc` must be saved with the hotbar (`TeachItem` of the hotbar entry in
+`characters.settings`); the inventory item is gone and cannot supply it after a restart. A saved
+scroll reference with no value and no item is dropped when the character loads.
+
+Not done: `Learn_PlayerSigil`, `Learn_HomeIslandTitle`, `Job_Challenge_Unlocker`, `JobXPScroll`.
+
+Code: `Managers/Player/TeacherItems.cs`, `RecipeVariantTable.cs`, `ActionListLearnTable.cs`,
+`Data/RecipeVariants.txt` (`make_recipes.py`), `Data/ActionListLearn.txt`
+(`make_action_list_learn.py`). Test command: `!give Recipe_Teacher 1 teach:<recipe variant>`.
+
+### Mystery Boxes and item validity
+
+A Mystery Box must carry the name CRC of its `MysteryBoxSpecs` entry in
+`inventoryitemcomponent.teachitemcrc` (presence bit, then a full-width u32; reader `FUN_007E7D10`
+through case 4 of `FUN_00C08060`). The spec is the entry whose `MysteryBoxResource` is the item.
+130 of the 131 boxes have one; `Quest_Item_Unique_Treasure_Amber` has none.
+
+`FUN_00C07170` tests whether an item is valid, and `FUN_00C3B4E0` clears every cell of a newly
+received inventory whose item is not:
+
+| Item | Valid when |
+|---|---|
+| Mystery Box | `teachitemcrc` is a `MysteryBoxSpecs` name |
+| Teacher item (first kind of `FUN_00BA57C0`) | `teachitemcrc` is a `RecipeVariants` name whose recipe can be taught |
+| Any other item | the item index is not 0 |
 
 ### clientdurabilitycomponent
 

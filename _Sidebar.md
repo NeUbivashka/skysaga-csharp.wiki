@@ -12,6 +12,8 @@
 
 **Gameplay data**
 - [Items](Items)
+- [Durability and Repair](Durability-and-Repair)
+- [NPC Trading](NPC-Trading)
 - [Equipment and Hotbar](Equipment-and-Hotbar)
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD)
 - [World Edits](World-Edits)
@@ -20,6 +22,7 @@
 - [Devices and Interaction](Devices-and-Interaction)
 - [Crafting](Crafting)
 - [Jobs and XP](Jobs-and-XP)
+- [Mail](Mail)
 - [Ore Veins](Ore-Veins)
 - [Trees](Trees)
 - [Test Maps](Test-Maps)
@@ -33,3 +36,4 @@
 - [Chat](Chat)
 - [Photos](Photos)
 - [Social Graph](Social-Graph)
+- [Groups](Groups)

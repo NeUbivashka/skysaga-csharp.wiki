@@ -36,16 +36,21 @@ Server handlers live in `Servers/Alpha10/SkySaga.Game/Packets`, one class per RP
 | 55 | `BD` | CollectCraftedItemInSlot | 38 | 6 |
 | 59 | `C1` | InventoryItemDrop | 48 or 73 | 7 or 11 |
 | 60 | `C2` | InventoryItemDestroy | 48 or 73 | 7 or 11 |
+| 65 | `C7` | InventoryItemTransferAll | 65 | 10 |
 | 66 | `C8` | InventoryCompact | 32 | 5 |
 | 67 | `C9` | InventorySort | 36 | 6 |
 | 68 | `CA` | InventoryArrange | 40 + 8 per slot | varies |
+| 75 | `D1` | [AoETriggered](Server-RPCs#75-aoetriggered) | 85 (117 with an effect) | 12 or 16 |
 | 76 | `D2` | SetInputMovement | 31 | 5 |
 | 90 | `E0` | AllowFriendToEditHomeIsland | 130 (2 without UUID) | 18 |
 | 135 | `FF 0E` | JoinDestinationSelectionWorld | 32 | 6 |
 | 155 | `FF 22` | EntityMoved | 64 | 10 |
 | 160 | `FF 27` | SetLookAtDirection | 30 | 6 |
 | 170 | `FF 31` | TouchedVoxelTrackingSyncUp | 7 + 40 per entry | varies |
+| 257 | `FF 88` | PlayerHitByAnother | 96 | 14 |
+| 260 | `FF 8B` | EquipmentMaterialChanged | 45 (13 without a material) | 8 |
 | 280 | `FF 9F` | PlayerDodged | 4 | 3 |
+| 286 | `FF A5` | ProjectileImpacted | 81 | 13 |
 | 295 | `FF AE` | PerformJump | 0 | 2 |
 
 ## Equipment
@@ -198,10 +203,50 @@ The fields use the same writers as [InventoryItemDrop](#59-inventoryitemdrop-and
 
 ### 65 InventoryItemTransferAll
 
-Only the name is left in the 36731 client: it has no send stub and no handler. In the inventory
-window the UI event `TakeAllExisting` (name `0x01301B4C`, event handle `DAT_01458EF0`) calls the
-method at vtable `+0x50` of the window's `+0x13C` object with 1; which RPCs that method sends is
-not traced yet.
+Sent when the player presses "Take all" in a chest window. The client moves nothing itself: it sends
+the RPC and waits for the server's sync.
+
+**Trigger.** The inventory window checks two UI events every frame in `FUN_009B9820`. Both call the
+method at vtable `+0x50` of the window's `+0x13C` inventory component (`FUN_00994040`, vtable
+`0x012FE518`), which calls the send stub `FUN_00996620`:
+
+| UI event | Event handle | Flag |
+|---|---|---:|
+| `TakeAll` (name `0x01301B44`) | `DAT_013FF65C` | 0 |
+| `TakeAllExisting` (name `0x01301B4C`) | `DAT_01458EF0` | 1 |
+
+The chest window has a button for `TakeAll` only; its sort list offers A - Z, Rarity and Type. Nothing
+that fires `TakeAllExisting` was found in the game, so flag 1 has not been seen on the wire.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| source | 32 | full-width u32, the entity whose inventory the window shows (component `+0xBC`) |
+| target | 32 | full-width u32, the entity that receives the items |
+| existingOnly | 1 | bit, 1 for `TakeAllExisting` |
+
+Total: 1 id byte + 65 bits = 10 bytes. Seen: `C7 00 00 00 AD 00 00 00 EF 00`, chest 173 to player 239.
+
+The client has no reply RPC. It shows the result from the entity sync, as for
+[InventoryCompact](#66-inventorycompact): `InventorySlotData` of changed stacks, `InventoryEntityList`
+of both inventories, then `EntityRemoved` for stacks that were merged away.
+
+What the server does with the items is not in the client. The emulator's rules:
+
+- One side must be the player and the other the entity the player is using
+  (`clientuseentitycomponent.usingentityid`), otherwise the request is ignored. A target with
+  `islootfountain` true is refused.
+- Source slots are processed in order from slot 9. Each stack first fills stacks of the same item (same
+  item name CRC and the same `MaterialList`) in the target up to the
+  [stack limit](Devices-and-Interaction#stack-limits); the rest takes the first free slot from 9.
+- What does not fit stays in the source.
+- With `existingOnly` set, only items the target already held before the request are moved. This
+  meaning is taken from the event name and is untested.
+
+Example, tested in game: a chest with 20 and 5 Apple, 3 Chest_Major_Wood and 2 Cart_Wood, and a player
+with 990 Apple. After "Take all" the chest is empty and the player has 999 and 16 Apple and the other
+two stacks.
+
+Emulator: `Packets/InventoryItemTransferAll.cs`.
 
 ### 59 InventoryItemDrop and 60 InventoryItemDestroy
 
@@ -225,12 +270,12 @@ Stub `FUN_00A51A10`. Sent for every use of an equipped item: each pickaxe swing 
 | Field | Bits | Encoding |
 |---|---:|---|
 | actionList | 32 | full-width u32. Seen: 1731 pickaxe swing; 1719, 1512, 1509 block placement; 1874 no voxel target |
-| entity | 32 | full-width u32, the acting entity (the player) |
+| entity | 32 | full-width u32, the acting entity: the player, or a [projectile](#286-projectileimpacted) the player launched |
 | unknown | 1 or 33 | optional u32 (`FUN_00799710`); constant for a given action within a session |
 | unknown | 1 or 33 | optional u32 |
 | origin | 49 | position (`FUN_00859080`): X 17, Y 15, Z 17 |
 | aim | 24 | direction (`FUN_008621B0`), 3 × 8 bits |
-| unknown | 6 | ranged max 0x20 (`FUN_009C2F80`); always 32 so far |
+| power | 6 | ranged max 0x20 (`FUN_009C2F80`), 32 = full strength. 32 for swings, throws and bow shots, however long the button was held (0.1 to 3 s tried); less than 32 for voxels away from the centre of an [explosion](Creature-AI#player-projectiles) |
 | target: hasVoxel | 1 | 1 when a voxel was hit |
 | target: voxel X | 11 | ranged max 0x400, world voxel coordinate (`FUN_00A51340`) |
 | target: voxel Y | 8 | ranged max 0xE0 |
@@ -258,6 +303,29 @@ A melee swing runs the area of effect list and the active window list of its equ
 and sends one RunActionList for each. Both carry the target entity when one is hit, but only the
 area of effect list holds entity actions. Id 1874 (seen with no target) is past the 198
 EquippedActions and has not been identified.
+
+**Ids of the other lists.** The lists are numbered one after another in this order, so the first
+EquippedAction list is 1262:
+
+| Table | Lists | First id |
+|---|---:|---:|
+| `AlwaysActions` (only actions that hold action lists, in table order) | 67 | 1150 |
+| `AnimatedSequences` | 16 | 1217 |
+| `Emotes` | 29 | 1233 |
+| `EquippedActions` | 198 × 3 | 1262 |
+| `ProjectileComponentData` | 2 each | 11311 |
+
+A projectile's list is 11311 + 2 × `ProjectileComponentData` index + slot, slot 0 `OnImpactActions`,
+1 `OnLifetimeExpiredActions`. The tables between EquippedActions and ProjectileComponentData have not
+been listed. Checked against the running client with three bombs:
+
+| Bomb | Launch list | Impact list | Explosion list |
+|---|---:|---:|---:|
+| `Weapon_Explorer_Generic_Bomb_0` | 1599 | 11335 | 1155 `BombExplode_Small` |
+| `Weapon_Explorer_Generic_Bomb_1` | 1608 | 11337 | 1154 `BombExplode_Medium` |
+| `Weapon_Explorer_Generic_Bomb_4` | 1635 | 11343 | 1152 `BombExplode_Huge` |
+
+Emulator: `Tools/maps/action_lists.py` (`always_action_lists`, `projectile_action_lists`).
 
 The target block is written by `FUN_00A51EC0`. A placed block goes to `voxel + normal`. World
 voxel `v` is chunk `v / 32`, local coordinate `v % 32`.
@@ -633,6 +701,27 @@ Emulator:
   `ischaractercustomised`.
 - The block is saved with the character.
 
+### 260 EquipmentMaterialChanged
+
+Stub `FUN_0089E390`, called from `FUN_0089D370`. The character creator sends it when the outfit
+colour changes, once for every worn piece whose first material may be recoloured. For the pilot
+suit these are torso, legs and arms.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| slot | 4 | equipment slot, ranged max 8 |
+| index | 8 | position in the item's material list, always 0 here |
+| material | 1 + 32 | optional CRC of the material name (`FUN_00799710`) |
+
+Example: `50 0D 10 70 32 C0` is arms, material 0, `Fabric_Blue` (`0xA20E0658`).
+
+Emulator:
+
+- The server changes the material of the worn item and syncs `equippeditemspecs`. The colour is
+  saved with the item, and other players see it.
+- It accepts the message only while `ischaractercustomised` is off, because the client sends it
+  only from the creator (emulator choice).
+
 ## World
 
 ### 135 JoinDestinationSelectionWorld
@@ -746,6 +835,20 @@ RPC.
 
 ## PvP
 
+### 257 PlayerHitByAnother
+
+Send stub `FUN_00A3CC40`, called from `FUN_00A3C880` (callback table `0x0131BFE4`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| time | 64 | full-width u64, milliseconds |
+| attacker | 32 | full-width u32, entity id |
+
+It is sent only when the victim and the attacker are both players and the victim's state (virtual
+`+0x44`) is neither 2 nor 3. The client has no handler for it. The layout is read from the stub; the
+RPC has not been captured, because players cannot hurt each other in the emulator yet. The server does
+not handle it.
+
 ### 96 PvPPlayerRequestJoinTeam
 
 Stub `FUN_008FB0B0`.
@@ -781,3 +884,52 @@ PlayerKickConfirmed when the dialog is closed, or at once if the dialog cannot o
 RPCs remove a player from the session; the kick attack is unrelated
 ([legactions](Equipment-and-Hotbar#equipped-items)).
 
+
+### 279 RepairItem
+
+Stub `FUN_0091F8C0`, sent by the repair window (`FUN_0091F770`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| inventory owner | 32 | full-width u32, the player's own entity |
+| slot | 8 | ranged max 0xF9, inventory slot of the item |
+
+The price is not sent. See [Durability and Repair](Durability-and-Repair#price).
+
+### 285 NPCShopSell
+
+Stub `FUN_00921580`, sent by the City Treasurer window (`FUN_009211E0`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| vendor | 32 | full-width u32, entity id |
+| item | varies | [item reference](Items#item-reference) (`FUN_0085A490`) |
+| quantity | 32 | full-width u32 |
+| condition | 8 | u8, durability in percent, 100 without durability |
+| slot | 8 | u8, inventory slot |
+
+The price is not sent. See [NPC Trading](NPC-Trading#selling).
+
+## Projectiles
+
+### 286 ProjectileImpacted
+
+Send stub `FUN_00B2F4A0`, two-byte id `FF A5`. The client that launched a projectile tests its flight
+itself and reports the first hit. The server sends the same RPC with the same layout for projectiles it
+simulates (handler `FUN_007D25B0`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| projectile | 32 | full-width u32, entity id |
+| position | 49 | X 17, Y 15, Z 17 bits, 1/64 units, Y stored + 0x3FC0 |
+
+- The projectile component decides whether it belongs to the local player in `FUN_00B2E4A0` (vtable
+  `+0x44`). Only then does a hit of its own ray (`FUN_00CF0E30`) lead to the impact
+  (`FUN_00B2E4C0`, vtable `+0x48`, second argument 0), which sends the RPC.
+- `FUN_00CF0A80` then runs the projectile's `OnImpactActions`. An explosion gives, in this order:
+  286, [75 AoETriggered](Server-RPCs#75-aoetriggered) and the [RunActionList](#29-runactionlist) calls,
+  whose entity is the projectile.
+- An impact received from the server (second argument 1) sends nothing back.
+
+What the server does with it: [Player projectiles](Creature-AI#player-projectiles).
+Emulator: `Packets/ProjectileImpacted.cs`.

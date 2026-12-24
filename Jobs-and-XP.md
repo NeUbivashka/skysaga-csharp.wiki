@@ -132,7 +132,11 @@ not known.
 `JobChallenges[].Awards` holds Experience, LootTable, LearnRecipeVariant, MailReward, EnableSigil,
 LearnEmote and EventScore. In 36731, 1152 challenges have a LootTable, and every one of them has
 `PutAwardsInInventory` set. 31 have LearnRecipeVariant, 16 MailReward, 46 EnableSigil, none
-LearnEmote. Item removals have a reason enum that includes QuestHandIn.
+LearnEmote. MailReward names a [reward letter](Mail#reward-letters). LearnRecipeVariant is a
+`RecipeVariants` name; the server puts it straight into the recipe book. Currency from the
+LootTable goes [to the wallet](Items#currency); an item that does not fit goes to the
+[mail](Mail). Item removals have a reason
+enum that includes QuestHandIn.
 
 `CompleteWhenProgressReached` is false for 468 of the 476 daily challenges.
 

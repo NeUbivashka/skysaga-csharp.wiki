@@ -81,6 +81,7 @@ equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feat
 | 78 | inputmovementdirection | `FUN_00BF46F0`, `FUN_007D6590` | 3 × 8 bits, `v * 64 + 0x40` |
 | 79 | inputmovementspeed | `FUN_00BF4580` | 7 bits, `v * 8`, ranged max 0x78 |
 | 81 | inventoryentitylist | `FUN_00BC7550` | escaped count, escape 0xF9 (8 bits); full-width u32 entity ids |
+| 111 | mailitemlist | `FUN_00CE9250` | see [Mail](Mail#mailitemlist) |
 | 113 | maxcraftingslots | `FUN_00C03230` | ranged max 12 (4 bits) |
 | 125 | numberofrecipescrollsused | `FUN_00BEE6B0` | ranged max 1000 (10 bits) |
 | 129 | owner | `FUN_007EA3B0` | [UUID](Packet-Format#uuids) (ClientOwnerComponent) |
@@ -394,5 +395,31 @@ Reader `FUN_00C4FEC0`, bindings vtable `0x013465FC`. Binding 0 is `resourceknowl
 | per list item | a presence bit and a full-width u32 |
 
 The client type names are `ResourceKnowledgeEntry` (up to 0x1000 per player) and
-`MaterialKnowledgeEntry` (up to 0x100 per resource). What the u32 values identify has not been
-confirmed.
+`MaterialKnowledgeEntry` (up to 0x100 per resource).
+
+The u32 of an entry is the CRC-32 of the resource name (the hash array of the resource table,
+`DAT_01487BCC + 0x3FC8`). `FUN_00C4F820` finds an entry by it, and `FUN_0078AB40` is its only
+caller, so the client uses nothing but the presence of a resource. The material u32 is taken to
+be the material name CRC, as in [item references](Items#item-reference); the client never reads
+it, nor the inner list and the bit.
+
+**Effect: the recipe list.** `FUN_0078AB40` gives every recipe output a state:
+
+| State | Meaning | Cell in the crafting window |
+|---:|---|---|
+| 0 | the resource is flagged hidden (`+0x10C`) | not listed |
+| 1 | resource not in `resourceknowledgelist` | `?` |
+| 2 | resource known, recipe not known | empty cell, no icon (`FUN_008A9B70` clears it below state 3) |
+| 3 | recipe known, cannot be crafted now | icon with a cross |
+| 4 | can be crafted now | icon with a tick |
+
+Seen in the 36731 client: with *Status: All* and the search `rope`, the four outputs the player
+had owned were empty cells and the other four stayed `?`.
+
+**Server.** The list is stored per character (`characters.known_resources`, jsonb). On login the
+items in the inventory are added without a notice. While playing, every change of the inventory
+list adds the resources and materials that are not in it yet and sends
+[NewResourceEncountered](Server-RPCs#58-newresourceencountered) for each new resource. Which
+event counts as an encounter is an emulator choice (the item enters the inventory), and so is
+sending no notice for a new material of a known resource. The inner list is sent empty and the
+bit as 0.

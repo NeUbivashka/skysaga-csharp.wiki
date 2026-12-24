@@ -102,22 +102,49 @@ The Royalist dagger has WeaponLevelModifier −1.5 and does 128.
 
 Item perks. An item's stats are its PhysicalProperties after the perks in its `PerkEntries`. For
 armour the PhysicalProperties hold only the class modifiers; the armour level itself comes from
-the tier perk. The generator evaluates each effect's condition for the `HomeIsland` game mode
-(`GameModeIs` tests, nested `ConditionOrList` and `ConditionAndList`; any other test counts as
-false). It skips effects with `ApplyToCharacterFinalStat`, and it ignores `VariablePerkEntries`
-(random rolls).
+the tier perk. `Data/ItemCombatStats.json` holds every item's own stats and the StatChange
+effects of its perks with their condition trees, and `ItemCombatStatTable` evaluates them for each
+hit. `VariablePerkEntries` (random rolls, 321 items) are still ignored.
+
+| Condition test | Evaluated against |
+|---|---|
+| `GameModeIs` | the game mode of the world |
+| `BiomeIs` | the biome in the map spec (`Desert`, `Forest`, `Jungle`, `Mountain`; Arctic is `Mountain`) |
+| `EntityHasTag`, `EntityType` SourceEntity | `taglist` of the attacker |
+| `EntityHasTag`, `EntityType` TargetEntity | `taglist` of the entity that is hit |
+| `ConditionOrList`, `ConditionAndList` | the nested references, each with its own Invert |
+
+Changes are applied in the order Add, Multiply, Override. Weapon biome perks carry
+`ApplyToCharacterFinalStat`: they multiply the sum of character, equipment and action, separately
+for WeaponLevel and WeaponLevelModifier. The item tooltip shows the strength without them (a tier
+1 sword, WeaponLevel 10, shows 137 = 7.2 × 10 + 65).
 
 | Perk | Adventure or EndGame | Other modes (home island, hub) |
 |---|---|---|
 | `Perk_ArmourTier_0` | ArmourLevel +0.25 | nothing |
 | `Perk_ArmourTier_1` to `_4` | ArmourLevel +2.5, +5, +7.5, +10 | ArmourLevel +1.25 (`PerkEffect_Armour_ArmourLevel_UGC`) |
 | `Perk_ArmourBiome_None` | ArmourLevel × 0.2 | ArmourLevel × 0.2 |
-| `Perk_ArmourBiome_<Biome>_tN` | × 0.2, or × 5 in an adventure of that biome | nothing |
+| `Perk_ArmourBiome_<Biome>_tN` | × 0.2, and × 5 more (so × 1) when `Condition_Adventure<Biome>Armour` holds | nothing |
+
+`Condition_Adventure<Biome>Armour` and `...Weapon` do not look at the world alone. They hold when
+the enemy has the tag `NativeTo<Biome>`, or when the world has that biome and the enemy is
+`Rawbone` or `Spittingplant`. So forest armour is weak against an arctic wolf even in a forest,
+and it works against a forest creature anywhere in an adventure.
 
 On a home island the starter `Armour_Explorer_Generic_Medium_1` set therefore gives armour 0, as
 in the original data, and every biome armour piece of tier 1 or higher gives 1.25 plus its class
-modifier (heavy torso +1.4, light torso −0.76). Adventures, which the emulator does not run yet,
-would need their own table.
+modifier (heavy torso +1.4, light torso −0.76).
+
+Seen in game in a forest adventure, bitten by `Forest_Skitterling_Fighter_0` (level −8.7), four
+pieces each:
+
+| Set | Armour | Damage |
+|---|---:|---:|
+| none | 0 | 86 |
+| `Armour_Forest_Royalist_Heavy_1` | 13.5 | 68 |
+| `Armour_Arctic_Exile_Heavy_1` | 2.7 | 79 |
+
+`Weapon_Forest_Royalist_Sword_1` with heavy tier 4 armour hit forest creatures with 11.6. `Weapon_Arctic_Exile_Sword_1` with tier 1 heavy armour hit a forest skitterling with 2.02.
 
 **Defence shown in the item tooltip.** The tooltip shows 72 × ArmourLevel + 37 for each piece,
 using the game mode from [MapDefinition](Connection#mapdefinition-8):
@@ -271,6 +298,9 @@ The inputs in 36731 GeoData:
   `KnockbackOffsetYaw`, `KnockbackPitchWithActionDirection`.
 
 The client does not contain the server formula that combines them.
+
+Bombs push away from the impact point and use the bomb's own stats:
+[Player projectiles](Creature-AI#player-projectiles).
 
 Player falls in the server logs accelerate at 20 m/s² (per-frame velocity step at 60 Hz, and real
 time over a 49 m fall).

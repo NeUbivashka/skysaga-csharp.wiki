@@ -139,7 +139,7 @@ is `Data/<template>.json` or `.json.gz`):
 | Kind | Template |
 |---|---|
 | CharacterCreation | `TestZoo` |
-| Ftue | `ftue` (`Bundled/36731/Worlds/ftue/WorldMap.json`) |
+| Ftue | `ftue` (`Bundled/36731/Worlds/ftue/WorldMap.json`) ; see [FTUE start](Test-Maps#ftue-start-in-the-old-city) |
 | Hub | `SocialHub` |
 | Island | `TestZoo` |
 | Adventure | `TestZoo` |
@@ -320,10 +320,16 @@ Example (FTUE_Adventure, seed 1120744009): `FF 0F 40 4E 20 94 16 47 66 56 E7 47 
   seeds come from a generator seeded with the day number, so the list changes once a day.
 - RequestAdventureStart decodes the whole spec (each slot is checked against its range) and
   sends the player to a new Adventure instance made with that spec, through the normal
-  [travel](#travel-requests). The map is the Adventure template (`TestZoo`); the map size slot is
-  replaced with the template's size. The real adventure terrain (`Adventure_Terrain`) is
-  procedural and the emulator has no generator for it yet.
-- The entry cost is checked by the client only. The server does not take the items yet.
+  [travel](#travel-requests). The map is the [region's map](Test-Maps#region-maps), or the Adventure
+  template (`TestZoo`) for a card without a region; the map size slot is replaced with the map's
+  size, and biome, region, palette and time of day with the
+  [map's settings](Test-Maps#map-settings) when it declares them. The real adventure terrain
+  (`Adventure_Terrain`) is procedural and the emulator has no generator for it yet.
+- The server takes the entry cost on RequestAdventureStart (`AdventureCosts.cs`, data
+  `AdventureCosts.txt` from `make_adventure_rotation.py`). It uses the cost of its own card for the
+  adventure, not the one in the packet, and refuses the start when an item is missing. Members who
+  follow a group leader pay nothing (emulator choice). Checked in game: Memories took 5 desert
+  fragments and 1 Fiery Heart.
 - The protocol for adventures was first found by the author of PR #28 (idkb8907), who built the
   three Mastery 01 cards by hand.
 
@@ -351,7 +357,7 @@ A card:
 | Field | Value |
 |---|---|
 | `uuid` | world id |
-| `mapSpec` | `[[17 named slots], ["", 0], [], ""]`; the named slots are `"Forest", 0, "Home_Island_Adventure", "Easy", "", <seed>, "BiomePalette_Forest_HomeIsland", 0, 0, 0, "Home_Island", 0, "Special", "HomeIsland_6x4x6", 0, "Home_Island_World", "NoEvent"` |
+| `mapSpec` | the MapSpec of the loaded world as names, see [below](#the-map-spec-of-a-card). For a world that no server has loaded: `[[17 named slots], ["", 0], [], ""]` with the named slots `"Forest", 0, "Home_Island_Adventure", "Easy", "", <seed>, "BiomePalette_Forest_HomeIsland", 0, 0, 0, "Home_Island", 0, "Special", "HomeIsland_6x4x6", 0, "Home_Island_World", "NoEvent"` |
 | `owner` | owner character id, or `""` |
 | `ownerName` | owner character name, or `""` |
 | `ownerType` | `"C"` (character) |
@@ -398,13 +404,33 @@ The client adds the owner only when MapDefinition sends the HomeIsland game mode
 [Connection](Connection#mapdefinition-8)). While the emulator sent Adventure for every world, the HUD showed just
 "Forest Ruins". Since islands are sent as HomeIsland, the title with the owner shows in game.
 
-The JSON mapSpec layout was taken from the earlier `server.py` stub and is accepted by the
-client for islands. It has not been decoded from the client: every world, the hub included,
-gets the island spec here (emulator placeholder).
+### The map spec of a card
+
+The HUD builds the island title from the card's `mapSpec`, not from RPC 8 MapDefinition
+(`FUN_0078A700`, `FUN_0078A130`). While every card carried the home island's spec, every adventure
+was called "Forest Ruins".
+
+`[[named slots], [cost name, cost], [], version]`, with table rows by name and `0` for an empty
+slot:
+
+| # | Slot | # | Slot | # | Slot |
+|---:|---|---:|---|---:|---|
+| 0 | Biomes | 6 | BiomePalettes | 12 | MapSizeCategories |
+| 1 | Regions | 7 | CreatureSets | 13 | MapSizes |
+| 2 | Adventures | 8 | CreatureSets | 14 | TerrainGenerators |
+| 3 | difficulty | 9 | CreatureSets | 15 | feature name |
+| 4 | adventure type | 10 | TimeOfDayPresets | 16 | Events |
+| 5 | seed | 11 | TimeOfDayPresetLists | | |
+
+The game server writes the spec of every world it loads to the `loaded_worlds` table
+(`MapSettings.ToJson`), and the web API copies it into the card. Checked in game: "The Old City",
+"Memories", "Brothers in Arms", "Missing" and "Treasure Hunter".
+
+The slot order comes from the earlier `server.py` stub. The parts the title needs (biome,
+adventure) are confirmed by the game; the rest is not decoded from the client.
 
 ## Not done yet
 
-- The JSON mapSpec for getSpecific: decode its schema and send each world's real spec.
 - FTUE routing, PvP and the destination selection airship.
-- Adventure terrain generation, groups and matchmaking, taking the entry cost.
+- Adventure terrain generation, matchmaking.
 - SkySaga.Host to run several game server processes and give each its worlds.

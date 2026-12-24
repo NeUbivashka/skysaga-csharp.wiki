@@ -37,6 +37,13 @@ Reader `FUN_00C4D5D0`, bindings vtable `0x01346564`. Binding order from `FUN_00E
 | 0 | recipelist | count ranged max 1000 (10 bits), at 1000 a bit and a full-width u32 count (`FUN_00C4D9C0`); per entry the recipe wire index ranged by the recipe table (10 bits, `FUN_00C4C820`), then the known variants: count ranged max 0x1E (5 bits) with the same escape, each a variant wire index ranged by the variant table (13 bits) (`FUN_00C4D760`) |
 | 1 | numberofrecipescrollsused | ranged max 1000 (10 bits, `FUN_00BEE6B0`) |
 
+The book holds variants, not only recipes: a recipe scroll or the LearnRecipeVariant award of a job
+challenge adds one variant (see [Items that teach something](Items#items-that-teach-something)). A
+new character gets every variant of the starting recipes. The server refuses to craft a variant that
+is not in the book. It saves a recipe name when all variants are known, otherwise the variant names
+(`characters.known_recipes`). Learning `Build_Hanging_Meat_A_Ultimate` from a scroll, the recipe
+showing in Hand Crafting and crafting it are seen in the client.
+
 ### clientcraftingcomponent
 
 Reader `FUN_00C03BD0`, bindings vtable `0x01341CE4`. Binding order from `FUN_00A9B050`.

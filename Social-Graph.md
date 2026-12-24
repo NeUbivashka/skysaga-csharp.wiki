@@ -242,9 +242,33 @@ to 0); no other instruction of the client stores to it. The footer therefore alw
 "Friends online: 0/N", whatever the server sends. Checked in game: a friend with the online bit
 set (location line shown) still counts as 0.
 
-The client also opens `wss://<host>:444/api/online-presence/onlineCharacterHandler`
-(`FUN_007156B0`) and announces itself with an `ONLINE_CHARACTER` message (`FUN_007183B0`). No
-handler of incoming presence messages was found, and the emulator does not serve this socket.
+The client also opens the [online-presence socket](#online-presence-socket). It does not feed this
+counter.
+
+## Online-presence socket
+
+`wss://<host>:444/api/online-presence/onlineCharacterHandler` (`FUN_007156B0`), on the same port as
+the chat server. The object is at app `+0x12C4` (vtable `0x012ADD78`, base class `0x01344D64`).
+
+- **Connect.** A thread (`FUN_00C18270`) does the TLS and WebSocket handshake with the header
+  `X-RWPVT`. State at `+0x0C`: 1 closed, 2 connecting, 3 connected. The thread sets the byte at
+  `+0x20` when the handshake has ended, whether it worked or not.
+- **Message.** After connecting the client sends one `ONLINE_CHARACTER` JSON message with the
+  character and a `reconnect` flag (`FUN_007183B0`). No handler for incoming messages was found.
+- **Keep-alive.** The client pings while connected (`FUN_00C17F50`). A closed socket is opened
+  again later.
+
+**A server must answer the handshake or close the connection.** The destructor `FUN_00C17F00`
+waits in an endless loop while the state is 2 and the byte at `+0x20` is 0. If port 444 accepts the
+connection and stays silent, the handshake never ends, and the game process never exits after
+Quit: it keeps drawing frames and has to be killed. The emulator had this fault while only the chat
+server listened on 444. Checked in game: with the socket served, the process exits 2.6 seconds
+after QuitGame.
+
+Emulator: the chat server looks at the first byte of a connection. `0x16` (TLS handshake) goes to
+`PresenceForwarder`, which ends TLS with a self-signed certificate and passes the WebSocket to
+SkySaga.Auth (`PresenceApi.cs`). The messages are only logged. A connection that sends nothing for
+500 ms is treated as chat (emulator choice).
 
 ## Emulator
 
@@ -331,6 +355,6 @@ Not done yet:
 - Online status: the location line shows in game for a friend in another world; the location
   for a friend on their own island is not checked yet.
 - `currentWorldSingleton` and the join state at `+0x398` (the Join button).
-- The online-presence websocket on port 444.
+- Using the presence messages for the online status.
 - The server-to-client RPCs `RPCPlayerAcceptedFriendInvite` and `RPCPlayerUnfriended`. Without
   them, the other player sees changes only after the screen asks again.
