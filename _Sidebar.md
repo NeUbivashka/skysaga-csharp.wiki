@@ -14,6 +14,7 @@
 - [Items](Items)
 - [Durability and Repair](Durability-and-Repair)
 - [NPC Trading](NPC-Trading)
+- [Mystery Boxes](Mystery-Boxes)
 - [Equipment and Hotbar](Equipment-and-Hotbar)
 - [Feature Unlocks and HUD](Feature-Unlocks-and-HUD)
 - [World Edits](World-Edits)

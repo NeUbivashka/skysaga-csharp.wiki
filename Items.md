@@ -200,6 +200,8 @@ Code: `Managers/Player/TeacherItems.cs`, `RecipeVariantTable.cs`, `ActionListLea
 
 ### Mystery Boxes and item validity
 
+Opening a box, its prizes and its shop: [Mystery Boxes](Mystery-Boxes).
+
 A Mystery Box must carry the name CRC of its `MysteryBoxSpecs` entry in
 `inventoryitemcomponent.teachitemcrc` (presence bit, then a full-width u32; reader `FUN_007E7D10`
 through case 4 of `FUN_00C08060`). The spec is the entry whose `MysteryBoxResource` is the item.

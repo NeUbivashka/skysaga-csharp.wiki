@@ -9,7 +9,7 @@ the handlers.
 | `NPCShop` | 17, for example `HUB_NPC_Trader`, `HUB_NPC_FoodShop`, `NPC_Travelling_Vendor` | buys |
 | `RecipeTradeIn` | `HUB_NPC_RecipeBuyerShop` ("City Treasurer") | sells any sellable item |
 | `NPCRepair` | `HUB_NPC_RepairShop` | [repairs](Durability-and-Repair) |
-| `NPCMysteryBox` | `HUB_NPC_MysteryBoxShop` | mystery boxes, not implemented |
+| `NPCMysteryBox` | `HUB_NPC_MysteryBoxShop` | opens and sells [Mystery Boxes](Mystery-Boxes) |
 
 ## Locked vendors
 
@@ -27,7 +27,8 @@ window. Buying sends [ShopPurchaseWithCurrency](RPC-Ordinals) with the vendor as
 The client data has no stock lists (`InstanceShopComponentData` only names them), so the stock is
 an emulator choice: `NpcShops.cs` gives `HUB_NPC_Trader` the common generic materials used by
 at least ten recipes (wood, iron, cotton, pelt, bamboo, vine, bone, wax, crystal) at their
-`TotalValue`. The other vendors have no stock yet.
+`TotalValue`, and `HUB_NPC_MysteryBoxShop` [boxes for Crafter marks](Mystery-Boxes#tao-yings-shop). The
+other vendors have no stock yet.
 
 ## Selling
 

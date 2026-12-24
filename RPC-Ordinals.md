@@ -177,10 +177,10 @@ handler: only their names are left in the table.
 | 162 | `FF 29` | RPCSaveCharacterName |
 | 163 | `FF 2A` | RPCCharacterCreationResponse |
 | 164 | `FF 2B` | [RPCSetPlayerSigil](Client-RPCs#164-setplayersigil) |
-| 165 | `FF 2C` | RPCStartOpeningMysteryBox |
-| 166 | `FF 2D` | RPCMysteryBoxPrizesDetermined |
-| 167 | `FF 2E` | RPCCompleteCollectionMysteryBox |
-| 168 | `FF 2F` | RPCMysteryBoxOpenedNotification |
+| 165 | `FF 2C` | [RPCStartOpeningMysteryBox](Mystery-Boxes#165-startopeningmysterybox-client--server) |
+| 166 | `FF 2D` | [RPCMysteryBoxPrizesDetermined](Mystery-Boxes#166-mysteryboxprizesdetermined-server--client) |
+| 167 | `FF 2E` | [RPCCompleteCollectionMysteryBox](Mystery-Boxes#167-completecollectionmysterybox-client--server) |
+| 168 | `FF 2F` | [RPCMysteryBoxOpenedNotification](Mystery-Boxes#168-mysteryboxopenednotification-server--client) |
 | 169 | `FF 30` | RPCSealedDoorOpenedNotification |
 | 170 | `FF 31` | [RPCTouchedVoxelTrackingSyncUp](Client-RPCs#170-touchedvoxeltrackingsyncup) |
 | 171 | `FF 32` | [RPCActivateJobChallenge](Jobs-and-XP#activatejobchallenge-171) |
@@ -431,8 +431,8 @@ ordinal missing here has no handler in 36731: the client ignores it when the ser
 | 158 | RPCSetClientLocalPlayerEntity | `FUN_007D10A0` | `FUN_007DD2B0` |
 | 159 | RPCPlayerSpawned | `FUN_007D5200` | `FUN_007DC590` |
 | 163 | RPCCharacterCreationResponse | `FUN_007D3140` | `FUN_007D98F0` |
-| 166 | RPCMysteryBoxPrizesDetermined | `FUN_007D3DF0` | `FUN_007DBA30` |
-| 168 | RPCMysteryBoxOpenedNotification | `FUN_007D3EA0` | `FUN_007DB950` |
+| 166 | [RPCMysteryBoxPrizesDetermined](Mystery-Boxes#166-mysteryboxprizesdetermined-server--client) | `FUN_007D3DF0` | `FUN_007DBA30` |
+| 168 | [RPCMysteryBoxOpenedNotification](Mystery-Boxes#168-mysteryboxopenednotification-server--client) | `FUN_007D3EA0` | `FUN_007DB950` |
 | 169 | RPCSealedDoorOpenedNotification | `FUN_007D4720` | `FUN_007DCF30` |
 | 234 | RPCRunMeandrosActions | `FUN_007D2910` | `FUN_007DCE50` |
 | 255 | RPCForcePhotoCapture | `FUN_007D4120` | `FUN_007DAED0` |
