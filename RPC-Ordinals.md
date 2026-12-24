@@ -124,26 +124,26 @@ handler: only their names are left in the table.
 | 109 | `F3` | RPCMenuOpened |
 | 110 | `F4` | RPCMenuClosed |
 | 111 | `F5` | RPCActionShowDialog |
-| 112 | `F6` | RPCBlueprintCreationSetName |
-| 113 | `F7` | RPCBlueprintCreationSetPhotoUUIDs |
-| 114 | `F8` | RPCBlueprintCreationSetTags |
-| 115 | `F9` | RPCBlueprintCreationSetAllowGenericProps |
-| 116 | `FA` | RPCBlueprintCreationDestroy |
-| 117 | `FB` | RPCBlueprintCreationSubmit |
-| 118 | `FC` | RPCBlueprintSubmissionNotification |
-| 119 | `FD` | RPCBlueprintConstructionConsumeDroppedItems |
-| 120 | `FE` | RPCBlueprintConstructionPurchaseRemainingItems |
-| 121 | `FF 00` | RPCBlueprintConstructionCompleteWithHardCurrency |
-| 122 | `FF 01` | RPCBlueprintConstructionComplete |
-| 123 | `FF 02` | RPCBlueprintShopPurchaseStudioScroll |
-| 124 | `FF 03` | RPCBlueprintShopPurchaseBlueprint |
-| 125 | `FF 04` | RPCBlueprintShopPurchaseFailed |
-| 126 | `FF 05` | RPCBlueprintShopRevoke |
-| 127 | `FF 06` | RPCBlueprintRevokeResult |
-| 128 | `FF 07` | RPCBlueprintRequestSourceData |
-| 129 | `FF 08` | RPCBlueprintSourceDataRequested |
-| 130 | `FF 09` | RPCBlueprintClaimBlueprintSalesCommission |
-| 131 | `FF 0A` | RPCBlueprintSaleClaimResult |
+| 112 | `F6` | [RPCBlueprintCreationSetName](Blueprints#in-the-studio-client---server) |
+| 113 | `F7` | [RPCBlueprintCreationSetPhotoUUIDs](Blueprints#in-the-studio-client---server) |
+| 114 | `F8` | [RPCBlueprintCreationSetTags](Blueprints#in-the-studio-client---server) |
+| 115 | `F9` | [RPCBlueprintCreationSetAllowGenericProps](Blueprints#in-the-studio-client---server) |
+| 116 | `FA` | [RPCBlueprintCreationDestroy](Blueprints#in-the-studio-client---server) |
+| 117 | `FB` | [RPCBlueprintCreationSubmit](Blueprints#in-the-studio-client---server) |
+| 118 | `FC` | [RPCBlueprintSubmissionNotification](Blueprints#118-submissionnotification) |
+| 119 | `FD` | [RPCBlueprintConstructionConsumeDroppedItems](Blueprints#at-the-projector-client---server) |
+| 120 | `FE` | [RPCBlueprintConstructionPurchaseRemainingItems](Blueprints#at-the-projector-client---server) |
+| 121 | `FF 00` | [RPCBlueprintConstructionCompleteWithHardCurrency](Blueprints#at-the-projector-client---server) |
+| 122 | `FF 01` | [RPCBlueprintConstructionComplete](Blueprints#at-the-projector-client---server) |
+| 123 | `FF 02` | [RPCBlueprintShopPurchaseStudioScroll](Blueprints#in-the-shop) |
+| 124 | `FF 03` | [RPCBlueprintShopPurchaseBlueprint](Blueprints#in-the-shop) |
+| 125 | `FF 04` | [RPCBlueprintShopPurchaseFailed](Blueprints#in-the-shop) |
+| 126 | `FF 05` | [RPCBlueprintShopRevoke](Blueprints#in-the-shop) |
+| 127 | `FF 06` | [RPCBlueprintRevokeResult](Blueprints#in-the-shop) |
+| 128 | `FF 07` | [RPCBlueprintRequestSourceData](Blueprints#in-the-shop) |
+| 129 | `FF 08` | [RPCBlueprintSourceDataRequested](Blueprints#in-the-shop) |
+| 130 | `FF 09` | [RPCBlueprintClaimBlueprintSalesCommission](Blueprints#in-the-shop) |
+| 131 | `FF 0A` | [RPCBlueprintSaleClaimResult](Blueprints#in-the-shop) |
 | 132 | `FF 0B` | RPCJoinPvPWorld |
 | 133 | `FF 0C` | [RPCJoinHomeWorld](Worlds-and-Travel#client-side-asking-to-travel) |
 | 134 | `FF 0D` | [RPCJoinSocialHub](Worlds-and-Travel#client-side-asking-to-travel) |
@@ -306,7 +306,7 @@ handler: only their names are left in the table.
 | 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
 | 292 | `FF AB` | RPCAllowHomeIslandToBeEdited |
 | 293 | `FF AC` | RPCExtraHomeIslandCreated |
-| 294 | `FF AD` | RPCExtraBlueprintStudioCreated |
+| 294 | `FF AD` | [RPCExtraBlueprintStudioCreated](Blueprints#294-extrablueprintstudiocreated) |
 | 295 | `FF AE` | [RPCPerformJump](Client-RPCs#295-performjump) |
 | 296 | `FF AF` | RPCEntityJumped |
 | 297 | `FF B0` | RPCPlayerAcceptedFriendInvite |

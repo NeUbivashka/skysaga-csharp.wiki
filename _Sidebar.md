@@ -40,3 +40,4 @@
 - [Groups](Groups)
 - [Guilds](Guilds)
 - [Island Publishing](Island-Publishing)
+- [Blueprints](Blueprints)
