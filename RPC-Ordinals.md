@@ -303,7 +303,7 @@ handler: only their names are left in the table.
 | 288 | `FF A7` | RPCDeleteNotification |
 | 289 | `FF A8` | RPCDebugAddNotification |
 | 290 | `FF A9` | RPCAiStateAudioEvent |
-| 291 | `FF AA` | RPCSetIslandPublished |
+| 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
 | 292 | `FF AB` | RPCAllowHomeIslandToBeEdited |
 | 293 | `FF AC` | RPCExtraHomeIslandCreated |
 | 294 | `FF AD` | RPCExtraBlueprintStudioCreated |
@@ -318,8 +318,8 @@ handler: only their names are left in the table.
 | 303 | `FF B6` | RPCAddPerk |
 | 304 | `FF B7` | RPCRemovePerk |
 | 305 | `FF B8` | [RPCSetFullBodyAnimationData](Mystery-Boxes#305-setfullbodyanimationdata-client--server) |
-| 306 | `FF B9` | RPCInformWorldLiked |
-| 307 | `FF BA` | RPCReportPublishWorldError |
+| 306 | `FF B9` | [RPCInformWorldLiked](Island-Publishing#306-informworldliked) |
+| 307 | `FF BA` | [RPCReportPublishWorldError](Island-Publishing#307-reportpublishworlderror) |
 | 308 | `FF BB` | [RPCGuildCreate](Guilds#308-guildcreate) |
 | 309 | `FF BC` | [RPCGuildIncreaseMemberLimit](Guilds#309-guildincreasememberlimit) |
 | 310 | `FF BD` | [RPCGuildLeave](Guilds#310-guildleave) |
@@ -347,10 +347,10 @@ handler: only their names are left in the table.
 | 332 | `FF D3` | RPCLogicNetworkDelayTimeUpdate |
 | 333 | `FF D4` | [RPCSyncLogicNetwork](Devices-and-Interaction#state) |
 | 334 | `FF D5` | RPCLogicNetworkAlphaNumericChange |
-| 335 | `FF D6` | RPCRewardTrackStageBuy |
-| 336 | `FF D7` | RPCRewardTrackStageClaimCompleted |
-| 337 | `FF D8` | RPCPromotionAddedToIsland |
-| 338 | `FF D9` | RPCBuyIslandPromotions |
+| 335 | `FF D6` | [RPCRewardTrackStageBuy](Island-Publishing#335-rewardtrackstagebuy-336-rewardtrackstageclaimcompleted) |
+| 336 | `FF D7` | [RPCRewardTrackStageClaimCompleted](Island-Publishing#335-rewardtrackstagebuy-336-rewardtrackstageclaimcompleted) |
+| 337 | `FF D8` | [RPCPromotionAddedToIsland](Island-Publishing#337-promotionaddedtoisland) |
+| 338 | `FF D9` | [RPCBuyIslandPromotions](Island-Publishing#338-buyislandpromotions) |
 | 339 | `FF DA` | RPCJoinBuildCompetition |
 | 340 | `FF DB` | RPCRequestBuildVolume |
 
