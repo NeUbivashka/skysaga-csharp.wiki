@@ -317,7 +317,7 @@ handler: only their names are left in the table.
 | 302 | `FF B5` | RPCDisplayPlayerJobRankUp |
 | 303 | `FF B6` | RPCAddPerk |
 | 304 | `FF B7` | RPCRemovePerk |
-| 305 | `FF B8` | RPCSetFullBodyAnimationData |
+| 305 | `FF B8` | [RPCSetFullBodyAnimationData](Mystery-Boxes#305-setfullbodyanimationdata-client--server) |
 | 306 | `FF B9` | RPCInformWorldLiked |
 | 307 | `FF BA` | RPCReportPublishWorldError |
 | 308 | `FF BB` | RPCGuildCreate |

@@ -11,8 +11,13 @@ what was inside. She also sells boxes.
 | Packet layouts, order and directions | Read from the client code |
 | Rolling, saving, claiming, notifying others, Tao Ying's stock and prices | Implemented |
 | Server logic, checked by a test program on the built server code: all 130 boxes opened 40 times each, repeated and wrong 165/167, full backpack, wallet prizes, mail, saving and restoring the prizes, the shop list | Passed |
-| The window and a purchase on the screen | **Not tested yet** |
-| Second player's view (166, 168) and the notification setting; reconnect and server stop during an opening with a real client | **Not tested yet** |
+| Tao Ying's window, the possible contents, *Purify*, the prize, *CLAIM*; closing the opening with Esc instead of *CLAIM* gives the prize too | Seen in the client |
+| Shop: stock, prices, a purchase, a purchase with a full backpack (mailed, with the notice of 104) | Seen in the client |
+| Second player: the opening above the opener's head, its end after the claim, and the chat line | Seen in the client |
+| *Hide Treasure Amber chat messages*: no line while it is on, the line is back when it is off | Seen in the client |
+| Server stop and lost connection during an opening: the prize is given once on the next load, the box is gone | Passed with real clients |
+| Prize that does not fit: 50 single items, 2 into the backpack, 48 into one letter | Passed with real clients |
+| `MysteryBox_<Biome>_4_Master` with its second prize, travel during an opening | Test program only |
 
 ## Opening, step by step
 
@@ -24,6 +29,11 @@ what was inside. She also sells boxes.
 | 4 | Client | Loads the model of the prize, plays the opening, waits the delay of 166, then shows the prize and the *CLAIM* button. |
 | 5 | Client | On *CLAIM* it sends 167 with the same entity id. |
 | 6 | Server | Removes the box, gives the prizes, and sends 168 to the other players. |
+
+The opener's client also reports its pose with
+[SetFullBodyAnimationData](#305-setfullbodyanimationdata-client--server): animation 6 when the window
+opens, 4 with the box as target during the opening, 6 again after the claim, and 10 (stop) when the
+window closes. The server passes it on to the other players.
 
 Until step 6 the box entity must exist on every client: the opening runs in the
 `ClientMysteryBoxComponent` **of the item entity**, not of the player, and both 166 and 168 look the
@@ -86,6 +96,39 @@ The client drops it when any of these is true, so the server may send it to ever
 - the box entity or the opener entity does not exist on this client;
 - the opener's character id is in the list at +0x24 of the receiver's `ClientFriendsListComponent`
   (`FUN_00C63B70`; which list this is, is not known).
+
+### 305 SetFullBodyAnimationData (client → server)
+
+Sender `FUN_007C3EE0` (raw 0x131), called from `FUN_007C3CF0` whenever the animation of the local
+player changes. It is not only for Mystery Boxes: every full-body animation of a window goes through
+it.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| animation | 4 | ranged 10; 10 = none |
+| target entity | 32 | full-width u32, 0 for none |
+| mode | 3 | ranged 4 |
+| flag | 1 | meaning not known, always 0 so far |
+
+Values seen:
+
+| Animation | Target | Mode | When |
+|---:|---|---:|---|
+| 6 | 0 | 0 | Tao Ying's window opens |
+| 4 | the box | 2 | the opening starts |
+| 6 | 0 | 1 | after the claim |
+| 9 | 0 | 0 | on arrival at the home island |
+| 10 | 0 | 4 | stop |
+
+`FUN_0094F4A0` applies the mode: 0 replaces the current animation, 1 queues the new one after it, 2
+interrupts and remembers the old one, 3 returns to the remembered one.
+
+The server answers nothing. It writes the same four fields, in the same order, into the synced
+parameter `setanimationdata` of the player's `clientfullbodyanimationcomponent` (sync index 147,
+reader `FUN_00C686D0`) and sends it to **everyone except the owner**, whose client already plays the
+animation.
+
+Example: `FF B8 40 00 00 09 F4` is animation 4, target 159, mode 2.
 
 ### Prize
 
@@ -168,6 +211,7 @@ at least `OpenMysteryBoxParams.MinimumRarity`.
 ## In the emulator
 
 Code: `Managers/Player/MysteryBoxes.cs`, `MysteryBoxTable.cs`, `NpcShops.cs`, the four packet classes,
+`SetFullBodyAnimationData.cs`, `ClientFullBodyAnimationComponent.cs`,
 `Data/MysteryBoxes.txt` (`Tools/maps/make_mystery_boxes.py`).
 
 **A box is used exactly once.** From 165 on, the save of the character no longer has the box and has
@@ -184,7 +228,7 @@ destroyed, sold or moved to another inventory.
 | Window closed (`MenuClosed` `NPCMysteryBox`) without 167 | claim |
 | Travel to another world | claim before the character is saved |
 | Disconnect or server stop | the saved prizes are put into the inventory when the character next loads |
-| Backpack full | the box frees its own slot; what still does not fit goes into one mail |
+| Backpack full | the box frees its own slot; what still does not fit goes into one mail. The letter window draws only the first six attachments, *Take all* asks for every one of them |
 | Currency prize | goes to the wallet |
 
 Emulator choices, not from client data: the delay in 166 (3 s), one 168 per prize, sending 168 only to
@@ -221,5 +265,8 @@ A player with entity 500 opens a `MysteryBox_Wood`, entity 812:
 A shop entry must carry the box's `teachitemcrc`, like the item itself. Buying uses
 [ShopPurchaseWithCurrency](NPC-Trading#buying). Its flag chooses the price: 0 for the first cost list
 of the entry, 1 for the second (`FUN_00A04030`). Boxes that do not fit are mailed.
+
+The shop window shows "Shop content refreshes in: 30seconds" all the time, because the emulator
+does not send a refresh time; the stock does not change.
 
 She stands in the hub at (55, 32, 68), next to the other vendors; the position is an emulator choice.
