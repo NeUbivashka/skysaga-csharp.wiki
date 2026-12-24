@@ -203,7 +203,7 @@ stage, keeps the surplus and moves on. The last stage repeats.
 ### Engagements and promotions
 
 Entering a published island starts a photo quest: `HI_TakePhotoOfViewpoints` when the island has a
-viewpoint, otherwise `HI_TakePhotoOfPlayer`. Together with it starts `HI_EngageWithPromotedIsland` when a
+viewpoint, otherwise `HI_TakePhotoOfPlayer`, which needs another player in the picture. Together with it starts `HI_EngageWithPromotedIsland` when a
 reward is available, otherwise `HI_EngageWithNonPromotedIsland`. Finishing the photo quest finishes the
 engagement. A rewarded one uses up one promotion and is possible once per character and island. If the
 island gained or lost its promotions during the visit, the quest is swapped at that moment.
@@ -246,12 +246,13 @@ the islands, travelled and were sent home for real.
 | Cage on the original and on the copy | empty / creature spawned |
 | Buy a stage, claim it, claim too early | paid 2, mail received, refused |
 | Buy 50 promotions, take promoters from the mail | 50 each |
-| Photo quest on an island promoted during the visit | rewarded, promotion used, ordinary quest completed; the swap to the promoted quest was added after this run |
+| Photo quest on a promoted island | promoted quest completed, 100 XP, mail with 3 attachments, promotion used |
+| Photo quest on an island promoted during the visit | quest swapped to the promoted one, same reward |
 | Search, sort, counters, likes, favourites over HTTP | ok, with and without a session |
 
 **Not tested:** the publish window, the island browser and its cards, the like button, the reward track
 window and every text on screen; whether the client answers 299 with 300 by itself (in the runs the
-timeout was used); promoted quest and its mail; `Current_Home_Island_Promoter`; photos and viewpoints;
+timeout was used); `Current_Home_Island_Promoter`; photos and viewpoints;
 explosions and attacks on a copy; featured islands with content.
 
 ## Not done yet
