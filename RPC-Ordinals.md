@@ -7,8 +7,8 @@ uses the same numbering in `Servers/Alpha10/SkySaga.Game/PacketId.cs`.
 **Wire id** is the packet's first byte(s), in hex (see [Packet Format](Packet-Format#packet-id)).
 RPCs with a decoded payload link to the page that describes them. RPCs 45
 DebugRequestBasicGearLoadout and 47 DebugRequestPVPLoadout have no
-sender in the 36731 client, and 94 HandInCQItems and 97 PvPWaitingInfo have neither a sender nor a
-handler: only their names are left in the table.
+sender in the 36731 client, and 94 HandInCQItems has neither a sender nor a
+handler: only its name is left in the table.
 
 | Ordinal | Wire id | Name |
 |---:|---|---|
@@ -109,7 +109,7 @@ handler: only their names are left in the table.
 | 94 | `E4` | RPCHandInCQItems |
 | 95 | `E5` | [RPCPvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam) |
 | 96 | `E6` | [RPCPvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam) |
-| 97 | `E7` | RPCPvPWaitingInfo |
+| 97 | `E7` | [RPCPvPWaitingInfo](PvP-and-Game-Queues#rpcs-1) |
 | 98 | `E8` | [RPCMakeAFriendChallengeEvent](Client-RPCs#98-makeafriendchallengeevent) |
 | 99 | `E9` | [RPCMovementConsumesStamina](Client-RPCs#99-movementconsumesstamina) |
 | 100 | `EA` | [RPCEndRace](Server-RPCs#100-endrace) |
@@ -144,7 +144,7 @@ handler: only their names are left in the table.
 | 129 | `FF 08` | [RPCBlueprintSourceDataRequested](Blueprints#in-the-shop) |
 | 130 | `FF 09` | [RPCBlueprintClaimBlueprintSalesCommission](Blueprints#in-the-shop) |
 | 131 | `FF 0A` | [RPCBlueprintSaleClaimResult](Blueprints#in-the-shop) |
-| 132 | `FF 0B` | RPCJoinPvPWorld |
+| 132 | `FF 0B` | [RPCJoinPvPWorld](PvP-and-Game-Queues#132-joinpvpworld) |
 | 133 | `FF 0C` | [RPCJoinHomeWorld](Worlds-and-Travel#client-side-asking-to-travel) |
 | 134 | `FF 0D` | [RPCJoinSocialHub](Worlds-and-Travel#client-side-asking-to-travel) |
 | 135 | `FF 0E` | [RPCJoinDestinationSelectionWorld](Client-RPCs#135-joindestinationselectionworld) |
@@ -254,7 +254,7 @@ handler: only their names are left in the table.
 | 239 | `FF 76` | RPCDebugSetInfiniteSpawnDistance |
 | 240 | `FF 77` | RPCDebugRenderAIEntityDetails |
 | 241 | `FF 78` | RPCDebugRenderInfoAllAIEntities |
-| 242 | `FF 79` | RPCDebugSetBuildOffState |
+| 242 | `FF 79` | [RPCDebugSetBuildOffState](PvP-and-Game-Queues#voting) |
 | 243 | `FF 7A` | RPCDebugSetShortResetProgressDeadlines |
 | 244 | `FF 7B` | RPCDebugSetShortExpiryDeadlines |
 | 245 | `FF 7C` | RPCDebugCommand |
@@ -271,7 +271,7 @@ handler: only their names are left in the table.
 | 256 | `FF 87` | RPCRefreshPhotoMetadata |
 | 257 | `FF 88` | [RPCPlayerHitByAnother](Client-RPCs#257-playerhitbyanother) |
 | 258 | `FF 89` | RPCBuildingGridActivated |
-| 259 | `FF 8A` | RPCSetBuildOffScores |
+| 259 | `FF 8A` | [RPCSetBuildOffScores](PvP-and-Game-Queues#voting) |
 | 260 | `FF 8B` | [RPCEquipmentMaterialChanged](Client-RPCs#260-equipmentmaterialchanged) |
 | 261 | `FF 8C` | [RPCTodoListTaskErase](Jobs-and-XP#todolistsettasktimestamp-264) |
 | 262 | `FF 8D` | [RPCTodoListTaskAdd](Jobs-and-XP#todolistsettasktimestamp-264) |
@@ -336,11 +336,11 @@ handler: only their names are left in the table.
 | 321 | `FF C8` | [RPCGroupKickPlayer](Groups#rpcs) |
 | 322 | `FF C9` | [RPCGroupJoinLeader](Groups#rpcs) |
 | 323 | `FF CA` | [RPCGroupNotification](Groups#323-groupnotification) |
-| 324 | `FF CB` | RPCInstanceOpenForMatchmakingNewPlayersState |
+| 324 | `FF CB` | [RPCInstanceOpenForMatchmakingNewPlayersState](PvP-and-Game-Queues#rpcs) |
 | 325 | `FF CC` | [RPCGroupOpenInstanceForMatchmakingNewPlayers](Groups#rpcs) |
-| 326 | `FF CD` | RPCGameQueueRequest |
-| 327 | `FF CE` | RPCGameQueueRespondToInvite |
-| 328 | `FF CF` | RPCGameQueueInviteFailed |
+| 326 | `FF CD` | [RPCGameQueueRequest](PvP-and-Game-Queues#rpcs) |
+| 327 | `FF CE` | [RPCGameQueueRespondToInvite](PvP-and-Game-Queues#rpcs) |
+| 328 | `FF CF` | [RPCGameQueueInviteFailed](PvP-and-Game-Queues#rpcs) |
 | 329 | `FF D0` | RPCDebugNeverQueueForGames |
 | 330 | `FF D1` | [RPCAddLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |
 | 331 | `FF D2` | [RPCRemoveLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |

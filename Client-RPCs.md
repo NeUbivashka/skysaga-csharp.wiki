@@ -866,7 +866,8 @@ Sent from two places:
 The answer is [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam). The server does
 not handle this RPC.
 
-94 HandInCQItems and 97 PvPWaitingInfo have neither a send stub nor a handler in 36731.
+94 HandInCQItems has neither a send stub nor a handler in 36731. 97 PvPWaitingInfo is server to client,
+see [PvP and Game Queues](PvP-and-Game-Queues#rpcs-1).
 
 ## Session
 

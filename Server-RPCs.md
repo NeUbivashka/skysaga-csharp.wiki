@@ -298,8 +298,8 @@ Wire id `E5`. Reader `FUN_007FB870` (vtable `0x012C0910`, registered by `FUN_007
 The handler needs net `+0x1C` bits 5 and 6. It builds a message with the string and the two
 values and passes it on (`FUN_007DE990`). Which value is the old team and which the new one has
 not been traced. Only PvP game modes use it; the server does not send it. The client's request
-is [96 PvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam). 97 PvPWaitingInfo has
-neither a handler nor a sender in 36731.
+is [96 PvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam). 97 PvPWaitingInfo is
+on [PvP and Game Queues](PvP-and-Game-Queues#rpcs-1).
 
 ## Races
 
