@@ -256,14 +256,13 @@ in; that must be ignored. In the chat window the channel is `/3 Guild`. See [Cha
 Checked with two clients: creation (the 5000 Coins are taken), a name in use, both limit windows, invite,
 decline, accept, leave, removal while standing on the guild island, disbanding by the last member, chat
 in both directions, tag above players including its disappearance after leaving, members tab, Kora's shop,
-using a deed, travel of the leader and a member to the islands, a leader placing a block, and the guild
-and a pending invitation surviving a server restart.
+using a deed, travel of the leader and a member to the islands, a leader and a member placing a block, a
+deed used by a member ("You need to be a guild leader to create guild islands", nothing is created), and
+the guild and a pending invitation surviving a server restart.
 
-Implemented but not tested in game: a tag in use, a full guild, the limits 50 and 100, a member building,
-a deed used by a non-leader, the "came online" line, how the "you were kicked" notice looks, logging in on
+Implemented but not tested in game: a tag in use, a full guild, the limits 50 and 100, the "came online" line, how the "you were kicked" notice looks, logging in on
 a guild island after being removed while offline, and reply 473 for a stranger joining the channel.
 
 ## Not done yet
 
-- Publishing islands, so Visit and Publish in the browser do nothing.
 - A profanity check for names.
