@@ -5,20 +5,17 @@ is still missing.
 
 ## Status in the emulator
 
-**This feature needs more work.** Trees appear in the world, can be placed in a map or with a chat
-command, can be cut part by part and drop loot. Not every type has been checked in detail.
+Trees appear in the world, can be placed in a map or with a chat command, take the colours of the map's
+palette, fall when cut and drop logs and leaves.
 
-Known problems and gaps:
+Known gaps:
 
-| Problem | Details |
+| Gap | Details |
 |---|---|
 | Growth rules are not the original ones | Heights, branch positions and the choice of parts are the emulator's own. The client data only says which parts exist. The original generator was not found. |
-| Floating leaves on bamboo | Some leaf parts stand away from the stem. The part placement has not been checked against the client. |
-| Roots and tree-type ivy do not grow properly | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them, so they go through the forest rules. Root has no parts in mesh slots 0 to 2, so nothing is placed. Ivy has them, so it would grow as a wrong trunk-like column. For vines and ivy on blocks see [Vines and ivy](#vines-and-ivy). |
-| Trees do not fall | Cutting a part removes only that part. Everything above it stays in the air. |
+| Roots and tree-type ivy | Their part tables are loaded, but `TreeGrowth.Grow` has no rules for them and refuses the type. For vines and ivy on blocks see [Vines and ivy](#vines-and-ivy). |
 | `!tree` is lost on restart | Only trees in the map file come back. |
-| Fixed materials | All trees use `Wood_Brown` and `Plant_Green`, cactus `Plant_Green` and `Plant_Pink`, in every biome. |
-| No regrowth | A cut tree stays cut. |
+| No regrowth | A cut tree stays cut. Nothing in the client data describes regrowth. |
 
 ## Adding a tree to a map
 
@@ -170,8 +167,8 @@ is solid and can be dug. The server sends these with PartialChunkEditsSync and d
 | Type | Rule |
 |---|---|
 | ForestTree, MountainTree | Height 7 to 15. Base from mesh slot 0 or 1, trunk from slot 2, top from slot 8, top leaves from slot 12. Junctions from slots 7 and 4 take turns, every 2 to 3 levels from level 3 or 4. Arms use slots 9 and 10, end leaves slot 15, trunk leaves slots 13 and 14. MountainTree has no junctions, so it gets rings of leaves from a third of its height. |
-| PalmTree | Height 4 to 8 above the base. `ScatterPalmTreeBase*`, `ScatterPalmTreeMid`, `ScatterPalmTreeTop*`, then four `ScatterPalmTreeLeaf*` fronds at yaw 0, 90, 180 and −90. |
-| BambooTree | Height 5 to 9. One yaw for the whole stem. `ScatterBambooTreeLeafMid*` on every second level from level 2, then a crown like the palm's. |
+| PalmTree | Height 4 to 8 above the base. `ScatterPalmTreeBase*`, `ScatterPalmTreeMid`, `ScatterPalmTreeTop*`, then at yaw 0, 90, 180 and −90 one corner frond and one straight frond, all of one set (A and B, or C and D). |
+| BambooTree | Height 5 to 9. One yaw for the whole stem. `ScatterBambooTreeLeafMid*` on every second level from level 2, then a crown of three parts, A, B and C of one set, all at the yaw of the stem. |
 | DesertCactus | Height 4 to 7. One junction with a corner and 1 to 2 upright pieces, a flower on the arm and a cap on the top. |
 
 Junction meshes decide the arms, before the part's yaw is applied:
@@ -184,6 +181,36 @@ Junction meshes decide the arms, before the part's yaw is applied:
 | 6 | −X, +Z, −Z |
 | 7 | +X, −X, +Z, −Z |
 
+### Crowns
+
+The bounds in GeoData `ExportedMeshInfos` show how the leaf meshes fit together. Y is up, the origin is the
+middle of the block.
+
+| Part | Reaches | Use |
+|---|---|---|
+| `ScatterBambooTreeLeafAA`, `AB`, `AC` | +Z, +X, −X | three pieces of one crown, same yaw |
+| `ScatterBambooTreeLeafBA`, `BB`, `BC` | −X and +X and +Z, +X, −X and −Z | the other crown, same yaw |
+| `ScatterPalmTreeLeafAA`, `AB`, `CA`, `CB` | the quarter +X +Z | corner frond |
+| `ScatterPalmTreeLeafBA`, `BB`, `DA`, `DB` | +Z only | straight frond |
+
+The top of the bamboo stem leans, so a crown with another yaw stands away from it. That was the reason for
+the floating leaves.
+
+## Colours
+
+`MapSettings.TreeMaterials` takes the materials from the `BiomePalettes` entry of the map card:
+
+| Material | Source | Example, Arctic Aurora Night |
+|---|---|---|
+| wood | voxel in the slot `Wood_1` | `Wood_Blue` |
+| leaves | voxel in the slot `Biome_2` (`Leaves_*`) | `Plant_Purple` |
+| flower | `Materials.DefaultMaterialInfo.Plant.Material1` | `Plant_Brown` |
+
+Trees get [wood, leaves], the cactus [leaves, flower], vines [leaves]. `Wood_1` is backed by the palette
+descriptions in the string tables ("{Voxel_Wood_1} Trees"). That `Biome_2` is the colour of the leaves is a
+conclusion from its `Leaves_*` voxels. Without a palette the tree is brown and green.
+`Tools/maps/make_adventure_rotation.py` writes the values to `Data/MapSpecNames.txt`.
+
 ## Cutting
 
 A hit on a tree reaches the normal dig path of [World Edits](World-Edits#digging):
@@ -191,22 +218,39 @@ A hit on a tree reaches the normal dig path of [World Edits](World-Edits#digging
 target through instead of treating it as an attack. Damage and healing work as for any block, see
 [Voxel Damage](Voxel-Damage).
 
-When the block breaks, `ResourcePickups` asks `WorldManager.CutTreeBlock`. It sets that part in
-`partsdestroyed` and returns the loot table:
+When the block breaks, `WorldManager.CutTreeBlock` removes that part and every part that grows from it
+(the parent index in the description), so a tree cut at the root falls whole, and a cut vine loses what
+hangs below. The other blocks become air. This is the emulator's choice: the client has no falling animation
+or message for it, it only hides the parts in `partsdestroyed`.
 
-| Type | Loot table |
+Each removed part rolls one loot table, and equal drops are joined into one pickup at the cut block:
+
+| Part | Loot table |
 |---|---|
-| DesertCactus | `Tree_Cactus_LootTable` |
-| BambooTree | `Bamboo_LootTable` |
-| others | `Tree_Trunk_LootTable` |
+| wood of DesertCactus | `Tree_Cactus_LootTable` |
+| wood of BambooTree | `Bamboo_LootTable` |
+| Vine | `Vine_LootTable` |
+| other wood | `Tree_Trunk_LootTable` |
+| leaves of ForestTree, PalmTree, BambooTree | `Tree_Leaves_LootTable` |
+| leaves of MountainTree | `Tree_Pine_Leaves_LootTable`, which is empty |
+
+The client component has the parameters `trunkloottable` and `decorationloottable`, so wood and leaves had
+tables of their own. Which table belongs to which type is concluded from the names. The loot lists ask for the
+material of the entity, so a blue tree gives blue logs.
 
 The break is saved as a normal voxel edit. When the map loads again, a part whose block has a saved
 edit and is no longer voxel 19 is sent as already destroyed, so cut trees stay cut.
 
+## Tested
+
+26 December 2026, two clients: colours in the Forest home palette, Arctic Aurora Night and Desert Blue Sands;
+a forest tree cut at the root (51 parts, 31 logs, 20 leaves) and one block higher (33 of 34 parts); a cactus,
+a bamboo, a vine; a second player sees the tree gone; cut trees stay cut after a server restart.
+
+Not tested: cutting a palm or a mountain tree, a tree broken by an explosion or by the
+[volume build tool](Volume-Build-Tool), the Jungle palettes.
+
 ## To finish this feature
 
-1. Find the client's or the original tools' growth rules, or compare with screenshots of the real game.
-2. Check part placement on bamboo against the meshes.
-3. Add rules for vines, roots and ivy; `TreeVine` and `TreeIvy` have `isclimbable` on by default.
-4. Decide what happens to parts above a cut one.
-5. Pick materials by biome.
+1. Find the original growth rules, or compare with screenshots of the real game.
+2. Add rules for roots and tree-type ivy.
