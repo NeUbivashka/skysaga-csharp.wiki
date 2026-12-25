@@ -61,7 +61,7 @@ items of every player) is not among the synced parameters of a chest, so it was 
    `EndInteractionWithEntity` for a loot chest.
 2. The server checks the distance and the state, and adds the player to `UserInventoryStateList` with `IsEmpty` true. The client
    plays the lid and its effects from this.
-3. The server rolls the loot table and creates one [pickup](Resource-Pickups) per item stack above the chest, assigned to the player
+3. The server rolls the loot table and creates one [pickup](Resource-Pickups) per roll above the chest, assigned to the player
    (`owningentity`). The client flies them to the player and sends `FinalizeCollectionResourcePickup` for each. Without room in the
    inventory a pickup stays above the chest without an owner, and any player can take it with E.
 4. `Grinder_FindChest` gives 15 XP (`GrinderAwards.Experience`) with the text "Found Chest" ([XP](Jobs-and-XP)).
@@ -81,8 +81,9 @@ GeoData has no link from a chest to its table. The names match, and the emulator
 | `Chest_Adventure_End` | `LootChest_Adventure` (guess) |
 | `ChestMinorLootPvP` | `ChestMinorLootPvP_LootTable` |
 
-The biome of the map filters the entries as in every [loot table](Resource-Pickups). Rolls of the same item are put into one stack:
-a Knots chest rolls its list 1250 times.
+The biome of the map filters the entries as in every [loot table](Resource-Pickups). Each roll is a pickup of its own, as in
+recordings of the original (several "Gathered ... Iron Chunks" messages after one chest). The emulator joins rolls of the same item
+when there are more than 10: a Knots chest rolls its list 1250 times.
 
 ## Quests
 

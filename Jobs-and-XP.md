@@ -232,13 +232,53 @@ labelled `H`.
 
 ## Where XP comes from
 
-In 36731 XP comes almost entirely from job challenges (`JobChallenges[].Awards.Experience`,
-1989 entries). The 21 `Grinder_*` challenges give XP on every occurrence
-(`GrinderAwards.Experience`), but in PvE only `Grinder_FindChest` (15) is non-zero; kills,
-harvesting and discovering landmarks give 0. `Resources[].XPForHarvesting` is 0 for all but two
-items (`Metal_Ore` and `Keystone_Fragment`, 1 each). `Jobs[].GrinderXPMultipliers` is 5, 4, 3,
-2, 1 for Crafter, Explorer and Unified. A screenshot of the original game shows "Gathered Brown
-Iron Chunks +4XP" at Unified rank 2; what selects the multiplier is not known
-([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)). Until then the emulator gives
-1 XP for every gathered pickup (`Grinder_Harvest`) and every kill (`Grinder_Kill`), and the 15 of the data for a
-[loot chest](Loot-Chests).
+Most XP comes from job challenges (`JobChallenges[].Awards.Experience`, 1989 entries). The 21
+`Grinder_*` challenges give XP on every occurrence. Their `GrinderAwards.Experience` is 15 for
+`Grinder_FindChest`, set for the PvP grinders, and 0 for kills, harvesting, repairing, learning a
+recipe, discovering a landmark and completing an adventure. For harvesting the amount comes from
+other data; for kills no amount was found in the client.
+
+### Harvesting
+
+XP = quantity of the pickup x `Resources[].XPForHarvesting` x rank multiplier x difficulty multiplier,
+rounded down.
+
+| Factor | Data |
+|---|---|
+| `XPForHarvesting` | 1 for `Metal_Ore` and `Keystone_Fragment`, 0 for every other item. Other items give no XP and no message |
+| rank multiplier | `Jobs[].GrinderXPMultipliers[rank - 1]`: 5, 4, 3, 2, 1. From rank 5 on it stays 1 |
+| difficulty multiplier | `Adventures[].XPDifficultyMultipliers` of the current adventure for Easy / Medium / Hard: 1/2/3, 0.5/2/4, 1/1/1 or 0/1/2. 1 outside of adventures |
+
+Evidence from videos and a screenshot of the original game: "Gathered Grey Iron Chunks +5XP" at rank 1,
+"Gathered Brown Iron Chunks +4XP" at rank 2
+([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)); at rank 8 in an adventure only iron and
+keystone fragments give a message, with +2, +4, +5 and +9. The place of the difficulty multiplier in the
+formula is a conclusion from its name, not read from a recording.
+
+### Kills
+
+The formula is fitted to recordings, not taken from data: XP = round(0.5 x sqrt(maximum health)), divided by
+the number of players who hit the creature within the last 15 seconds and rounded down, at least 1. Every one of
+these players gets it.
+
+| Creature | Health | Formula | Recorded |
+|---|---|---|---|
+| Chicken | 150 | 6 | 6 |
+| Bear | 1500 | 19, or 9 for two players | 19 and 9 |
+| 1000 health (Wolf) | 1000 | 16, or 8 for two players | Outlaws 16 and 8 |
+
+The health of the recorded outlaws is not known. "Killed Bear Whelp +9XP" does not fit: 750 health gives 14 or 7.
+
+### Other sources
+
+| Source | Emulator | Recorded in the original |
+|---|---|---|
+| [Loot chest](Loot-Chests) | 15, from the data | +5, +12 and +18. The rule is not known |
+| Discovering a landmark | not implemented | "Discovered The End Chamber +18XP" |
+| Completing an adventure | not implemented | `Biomes[].XPForCompletingAdventure` is 75 |
+
+`Tools/maps/make_grinder_xp.py` writes the multipliers to `Data/GrinderXp.txt`.
+
+Checked in game: iron from a chest at rank 3 on Medium (4 x 3 x 2 = 24 per pickup), a bear (19), a
+chicken (6), a wolf killed by two players (8 each), the message for a bear. The strikes for the kills came
+from a server command, not from the mouse. Not checked: keystone fragments, Easy and Hard, ranks other than 3, ore from veins.
