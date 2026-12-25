@@ -356,5 +356,6 @@ Not done yet:
   for a friend on their own island is not checked yet.
 - `currentWorldSingleton` and the join state at `+0x398` (the Join button).
 - Using the presence messages for the online status.
-- The server-to-client RPCs `RPCPlayerAcceptedFriendInvite` and `RPCPlayerUnfriended`. Without
-  them, the other player sees changes only after the screen asks again.
+- The other player sees a change only after the screen asks again. The client has no handler for
+  `RPCPlayerAcceptedFriendInvite` (297) and `RPCPlayerUnfriended` (298). 297 is a request of the client about
+  [NPC friends](Client-RPCs#requests-the-server-can-ignore).

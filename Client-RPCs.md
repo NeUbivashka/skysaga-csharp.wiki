@@ -953,6 +953,25 @@ Stub `FUN_00921580`, sent by the City Treasurer window (`FUN_009211E0`).
 
 The price is not sent. See [NPC Trading](NPC-Trading#selling).
 
+## Requests the server can ignore
+
+| RPC | Payload | Sent when |
+|---|---|---|
+| 138 DisableTeleportingAnim | bit | `FUN_0086BF90`, a virtual method; not seen |
+| 157 UnlockPosition | nothing | in the handler of PlayerSpawned (`FUN_007E5770`), so after every arrival. The emulator accepts it and does nothing |
+| 161 SetDefaultFacePose | ranged 10, the [pose](Entity-Sync#face-pose-clientfaceanimationcomponent) | the local component's default pose changes (`FUN_00853340`); not seen |
+| 173 QuestContinueChoice | u32 challenge name CRC, choice ranged 4 | see below |
+| 258 BuildingGridActivated | nothing | `FUN_00797D30`, from the UI update `FUN_0078F030`; not seen |
+| 288 DeleteNotification | u32 id | the player removes an entry of `notificationlist` (`FUN_009C52B0`); the emulator sends none |
+| 297 PlayerAcceptedFriendInvite | optional UUID | an NPC becomes a friend: `FUN_009E0830` adds it to the client's SystemCharacterFriendList first |
+| 303 AddPerk | u32 entity, perk data | the client's own perk component adds a perk (`FUN_00B2BB60`); not seen |
+| 304 RemovePerk | u32 entity, u32 perk CRC | the same for a removal (`FUN_00B2BC00`); not seen |
+
+**173 QuestContinueChoice.** The screen 0x56 shows two answers (keys: 0 none, 1 first, 2 second, 3 a third event). Only one challenge has
+such a screen (`Chain.SplashScreen`): `OldCity_SpeakTo_GladiatorLeader_Dilemma`, "Who do you want to save?". Each answer may have
+Actions, Mails and ChoiceCancelsChain; in this challenge all are empty. The client itself starts the conversation in
+`NarrativeListTransition`. So the emulator accepts the request and does nothing.
+
 ## Projectiles
 
 ### 286 ProjectileImpacted

@@ -297,7 +297,8 @@ The server takes BoostCost Keystones for status 3 and syncs the letter with the 
 ### 103 DailyRewardSentToMailbox
 
 Server to client, `ED`. Payload: full-width u32 entity id (stub `FUN_007EFCB0`, handler
-`FUN_007D3680`). Fires entity event 0x7E. The emulator does not send it.
+`FUN_007D3680`). Fires entity event 0x7E. When a [daily reward](Daily-Rewards) does not fit the
+inventory. The emulator does not send it.
 
 ### 104 ShopItemsSentToMailbox
 
@@ -341,4 +342,3 @@ Emulator choices, not known from the original:
 
 - Flag bit 3 and the HomeIslandActivity values.
 - The content of JobMessageData, PlayerSigilMessageData and EventMessageData.
-- When the original server sent DailyRewardSentToMailbox.

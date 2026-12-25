@@ -25,7 +25,7 @@ number about wear: `GlobalConstants.Combat.MaxWeaponDurabilityDamage` = 20.
 | Event | Loss | Source |
 |---|---|---|
 | Weapon hits an entity | the damage done, at most 20 | the cap is GeoData, using the damage is an emulator choice |
-| Tool hits a voxel | the damage done to the voxel | emulator choice |
+| Tool hits a voxel | 1 | the [volume build tool](Volume-Build-Tool) compares the durability with the number of hits (`FUN_00A7E310`) |
 | Player is hit by a creature | the damage taken, split evenly over the unbroken worn armour pieces, rounded up | emulator choice |
 
 Shields and hits by falling or magma do not wear anything yet.

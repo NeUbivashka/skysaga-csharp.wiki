@@ -78,7 +78,10 @@ the fifth hit breaks it, which matches the client's crack animation. The emulato
 `Data/ToolStats.txt` (combined DigLevel and tier per tool) with `Tools/maps/make_tool_stats.py`.
 
 `FUN_00A7EC50` and `FUN_00D2FD90` use the same damage rule for the volume build tool
-(`Tool_Settler_Generic_VolumeBuild`, `FUN_00D2F4D0`).
+(`Tool_Settler_Generic_VolumeBuild`, `FUN_00D2F4D0`), see [Volume Build Tool](Volume-Build-Tool).
+
+Only action lists with a `DigAction` in `Data/ActionListVoxelActions.txt` dig. The gauntlet also sends
+RunActionList with a hit voxel (lists 1214 and 1854) and must not dig with it.
 
 Blocks broken this way go straight into the player's inventory. The item is the first resource
 of the voxel's loot: GeoData `Voxels[].LootTable` → `LootTables[].Entries[].LootTableOrList` →

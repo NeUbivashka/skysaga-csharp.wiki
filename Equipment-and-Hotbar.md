@@ -110,6 +110,20 @@ slot again unequips both hands.
 The right mouse button uses the item in the right hand. With the pickaxe held, the client sends
 EntityPerformedAbility (77) and RunActionList (29, action list 1731) about every 0.35 s.
 
+### Items in the hands when a world loads
+
+After a world loads the client does not equip the item of `lastactivatedslot` and sends no equip request. It holds what
+slots 0 and 1 of `equippeditemspecs` say in the first sync of the player. So the server has to keep the held items itself.
+
+The emulator saves the item UUID of each hand with the client settings (`HeldLeft`, `HeldRight` in the JSON column `settings`; a save
+without them means empty hands). On arrival it looks the UUIDs up in the inventory and fills the two slots before the player is sent.
+An item that is not in the inventory leaves the hand empty. The held block of each hand is restored too, so a block can be placed
+at once. In matches and the Blueprint Studio, which have a temporary inventory, the values from outside are kept.
+
+Tested in game: an item in the right hand stays after travelling from an island to the hub and another player sees it; a stone
+block in the left hand stays after a restart of the client and can be placed without selecting it again. Not tested: two-handed items, the
+hands after a match or the Studio.
+
 ### Two-handed items
 
 Resources with `IsTwoHanded` (resource `+0x10E`, 788 items in 36731, among them windows, doors

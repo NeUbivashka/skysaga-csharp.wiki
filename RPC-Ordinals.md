@@ -114,7 +114,7 @@ handler: only its name is left in the table.
 | 99 | `E9` | [RPCMovementConsumesStamina](Client-RPCs#99-movementconsumesstamina) |
 | 100 | `EA` | [RPCEndRace](Server-RPCs#100-endrace) |
 | 101 | `EB` | RPCPlacedVoxel |
-| 102 | `EC` | RPCCollectDailyReward |
+| 102 | `EC` | [RPCCollectDailyReward](Daily-Rewards#rpcs) |
 | 103 | `ED` | [RPCDailyRewardSentToMailbox](Mail#103-dailyrewardsenttomailbox) |
 | 104 | `EE` | [RPCShopItemsSentToMailbox](Mail#104-shopitemssenttomailbox) |
 | 105 | `EF` | RPCNarrativeCompleted |
@@ -150,7 +150,7 @@ handler: only its name is left in the table.
 | 135 | `FF 0E` | [RPCJoinDestinationSelectionWorld](Client-RPCs#135-joindestinationselectionworld) |
 | 136 | `FF 0F` | [RPCRequestAdventureStart](Worlds-and-Travel#requestadventurestart-136-ff-0f) |
 | 137 | `FF 10` | [RPCRequestWorldTeleport](Worlds-and-Travel#client-side-asking-to-travel) |
-| 138 | `FF 11` | RPCDisableTeleportingAnim |
+| 138 | `FF 11` | [RPCDisableTeleportingAnim](Client-RPCs#requests-the-server-can-ignore) |
 | 139 | `FF 12` | [RPCRequestCharacterServerTeleport](Social-Graph#139-requestcharacterserverteleport-ff-12) |
 | 140 | `FF 13` | [RPCTransferToServer](Worlds-and-Travel#transfertoserver-and-teleportbegins-payloads) |
 | 141 | `FF 14` | RPCDebugSetTeleporterTarget |
@@ -162,18 +162,18 @@ handler: only its name is left in the table.
 | 147 | `FF 1A` | [RPCTakeMailAttachment](Mail#147-takemailattachment) |
 | 148 | `FF 1B` | [RPCRemoteMailSynced](Mail#148-remotemailsynced) |
 | 149 | `FF 1C` | [RPCSetMailBoostStatus](Mail#149-setmailbooststatus) |
-| 150 | `FF 1D` | RPCRequestMOTD |
-| 151 | `FF 1E` | RPCMessageOfTheDay |
-| 152 | `FF 1F` | RPCUpdateDailyInfo |
+| 150 | `FF 1D` | [RPCRequestMOTD](Daily-Rewards#rpcs) |
+| 151 | `FF 1E` | [RPCMessageOfTheDay](Daily-Rewards#151-messageoftheday) |
+| 152 | `FF 1F` | [RPCUpdateDailyInfo](Daily-Rewards#rpcs) |
 | 153 | `FF 20` | [RPCEntityAdd](Entity-Sync#entityadd) |
 | 154 | `FF 21` | [RPCEntitySync](Entity-Sync#sync-block) |
 | 155 | `FF 22` | [RPCEntityMoved](Client-RPCs#155-entitymoved) |
 | 156 | `FF 23` | RPCEntityRemoved |
-| 157 | `FF 24` | RPCUnlockPosition |
+| 157 | `FF 24` | [RPCUnlockPosition](Client-RPCs#requests-the-server-can-ignore) |
 | 158 | `FF 25` | RPCSetClientLocalPlayerEntity |
 | 159 | `FF 26` | [RPCPlayerSpawned](Health-and-Death#respawn) |
 | 160 | `FF 27` | [RPCSetLookAtDirection](Client-RPCs#160-setlookatdirection) |
-| 161 | `FF 28` | RPCSetDefaultFacePose |
+| 161 | `FF 28` | [RPCSetDefaultFacePose](Client-RPCs#requests-the-server-can-ignore) |
 | 162 | `FF 29` | RPCSaveCharacterName |
 | 163 | `FF 2A` | RPCCharacterCreationResponse |
 | 164 | `FF 2B` | [RPCSetPlayerSigil](Client-RPCs#164-setplayersigil) |
@@ -185,7 +185,7 @@ handler: only its name is left in the table.
 | 170 | `FF 31` | [RPCTouchedVoxelTrackingSyncUp](Client-RPCs#170-touchedvoxeltrackingsyncup) |
 | 171 | `FF 32` | [RPCActivateJobChallenge](Jobs-and-XP#activatejobchallenge-171) |
 | 172 | `FF 33` | RPCActivateCommunityQuest |
-| 173 | `FF 34` | RPCQuestContinueChoice |
+| 173 | `FF 34` | [RPCQuestContinueChoice](Client-RPCs#requests-the-server-can-ignore) |
 | 174 | `FF 35` | RPCEnableGMPower |
 | 175 | `FF 36` | RPCDebugRequestAddItemToInventory |
 | 176 | `FF 37` | RPCDebugRequestGenerateInventoryItemJSON |
@@ -270,7 +270,7 @@ handler: only its name is left in the table.
 | 255 | `FF 86` | RPCForcePhotoCapture |
 | 256 | `FF 87` | RPCRefreshPhotoMetadata |
 | 257 | `FF 88` | [RPCPlayerHitByAnother](Client-RPCs#257-playerhitbyanother) |
-| 258 | `FF 89` | RPCBuildingGridActivated |
+| 258 | `FF 89` | [RPCBuildingGridActivated](Client-RPCs#requests-the-server-can-ignore) |
 | 259 | `FF 8A` | [RPCSetBuildOffScores](PvP-and-Game-Queues#voting) |
 | 260 | `FF 8B` | [RPCEquipmentMaterialChanged](Client-RPCs#260-equipmentmaterialchanged) |
 | 261 | `FF 8C` | [RPCTodoListTaskErase](Jobs-and-XP#todolistsettasktimestamp-264) |
@@ -300,7 +300,7 @@ handler: only its name is left in the table.
 | 285 | `FF A4` | [RPCNPCShopSell](Client-RPCs#285-npcshopsell) |
 | 286 | `FF A5` | [RPCProjectileImpacted](Client-RPCs#286-projectileimpacted) |
 | 287 | `FF A6` | RPCBatch |
-| 288 | `FF A7` | RPCDeleteNotification |
+| 288 | `FF A7` | [RPCDeleteNotification](Client-RPCs#requests-the-server-can-ignore) |
 | 289 | `FF A8` | RPCDebugAddNotification |
 | 290 | `FF A9` | RPCAiStateAudioEvent |
 | 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
@@ -309,14 +309,14 @@ handler: only its name is left in the table.
 | 294 | `FF AD` | [RPCExtraBlueprintStudioCreated](Blueprints#294-extrablueprintstudiocreated) |
 | 295 | `FF AE` | [RPCPerformJump](Client-RPCs#295-performjump) |
 | 296 | `FF AF` | RPCEntityJumped |
-| 297 | `FF B0` | RPCPlayerAcceptedFriendInvite |
+| 297 | `FF B0` | [RPCPlayerAcceptedFriendInvite](Client-RPCs#requests-the-server-can-ignore) |
 | 298 | `FF B1` | RPCPlayerUnfriended |
 | 299 | `FF B2` | [RPCPlayerKicked](Client-RPCs#300-playerkickconfirmed) |
 | 300 | `FF B3` | [RPCPlayerKickConfirmed](Client-RPCs#300-playerkickconfirmed) |
 | 301 | `FF B4` | RPCPlayerRankedUp |
 | 302 | `FF B5` | RPCDisplayPlayerJobRankUp |
-| 303 | `FF B6` | RPCAddPerk |
-| 304 | `FF B7` | RPCRemovePerk |
+| 303 | `FF B6` | [RPCAddPerk](Client-RPCs#requests-the-server-can-ignore) |
+| 304 | `FF B7` | [RPCRemovePerk](Client-RPCs#requests-the-server-can-ignore) |
 | 305 | `FF B8` | [RPCSetFullBodyAnimationData](Mystery-Boxes#305-setfullbodyanimationdata-client--server) |
 | 306 | `FF B9` | [RPCInformWorldLiked](Island-Publishing#306-informworldliked) |
 | 307 | `FF BA` | [RPCReportPublishWorldError](Island-Publishing#307-reportpublishworlderror) |
@@ -352,7 +352,7 @@ handler: only its name is left in the table.
 | 337 | `FF D8` | [RPCPromotionAddedToIsland](Island-Publishing#337-promotionaddedtoisland) |
 | 338 | `FF D9` | [RPCBuyIslandPromotions](Island-Publishing#338-buyislandpromotions) |
 | 339 | `FF DA` | RPCJoinBuildCompetition |
-| 340 | `FF DB` | RPCRequestBuildVolume |
+| 340 | `FF DB` | [RPCRequestBuildVolume](Volume-Build-Tool#340-requestbuildvolume) |
 
 ## Client handlers
 
