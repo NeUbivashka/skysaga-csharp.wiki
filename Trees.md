@@ -95,7 +95,7 @@ The cell of each part must be voxel 19 `Tree`, otherwise the vine has no collisi
 { "name": "Tree", "x": 16, "y": 13, "z": 97, "treeType": "Vine", "seed": 1 }
 ```
 
-`TreeGrowth.GrowVine` hangs a chain downward from that block: part 23, then part 30 at the bottom, 6 or 7 parts long. The length is an emulator choice. Tested in game: the player climbs it, a part breaks and drops a green vine (`Vine_LootTable`), and the parts below stay hanging. Client 36731 has no code or data found for parts falling with their support: `PartsDestroyed` is synced per part, and no constant or string for it was found, so the original behaviour is not known.
+`TreeGrowth.GrowVine` hangs a chain downward from that block: part 23, then part 30 at the bottom, 6 or 7 parts long. The length is an emulator choice. Tested in game: the player climbs it, a part breaks and drops a green vine (`Vine_LootTable`), and the parts below fall with it, see [Cutting](#cutting). Client 36731 has no code or data found for parts falling with their support: `PartsDestroyed` is synced per part, and no constant or string for it was found, so the original behaviour is not known.
 
 `SparseTreeVine` draws the same parts as a decoration and cannot be climbed, as its data says:
 
