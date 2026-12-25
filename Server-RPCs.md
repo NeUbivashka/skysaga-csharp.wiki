@@ -334,5 +334,5 @@ game state service (`FUN_00BE05D0`) and, if there is one, stops its timer (`FUN_
 - it stores the current time in milliseconds at `+0x80`;
 - it calls `FUN_009598D0`.
 
-What the u32 means (a finish time or a place) has not been traced. The server does not send
-this RPC.
+The handler does not use the u32. The server sends the time in milliseconds when a player finishes a
+race, see [Leaderboards and Races](Leaderboards-and-Races).

@@ -561,20 +561,7 @@ player, prizes, a player who leaves and one whose client is killed, the way home
 
 ## Leaderboards
 
-Used by published islands of the PvP and race types and by the leaderboard devices. The client has these
-paths:
-
-| Path | Fields seen in the request |
-|---|---|
-| `/api/leaderboards/boards/_create` | `boardUUID`, `ownerUUID`, `config` {`closed`, `maintainTotal`, ...}, `minimumReportingThreshold` |
-| `/api/leaderboards/boards/_get` | not read |
-| `/api/leaderboards/boards/_search` | `boardUUID`, `limit` |
-| `/api/leaderboards/boards/members/_get` | not read |
-| `/api/leaderboards/boards/members/_query` | `boardUUID`, `pageSize`, `useMinThreshold` |
-| `/api/leaderboards/boards/members/_score` | `boardUUID`, `memberUUID`, `score`, `delta` |
-
-Devices: `Leaderboard` (`usertimetrial`), `Leaderboard_PVP` (`userpvp`), `Leaderboard_CQ`,
-`Leaderboard_EndGame`. All have `leaderboarddisplay` 26 and `presetuuid` 38.
+Moved to [Leaderboards and Races](Leaderboards-and-Races).
 
 ## Order of implementation
 
@@ -582,7 +569,7 @@ Devices: `Leaderboard` (`usertimetrial`), `Leaderboard_PVP` (`userpvp`), `Leader
 2. Done: the stages, photos, visits, votes and prizes.
 3. Done: damage between players with teams, respawn and spectating, TDM.
 4. Done: CTF.
-5. Leaderboards, then the PvP and race activities of [published islands](Island-Publishing).
+5. Done: [leaderboards and races](Leaderboards-and-Races), the PvP and race activities of published islands.
 
 ## Open questions
 

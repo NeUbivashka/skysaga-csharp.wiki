@@ -683,7 +683,7 @@ an error; the sound itself was not listened to.
 - **Spike and spring traps** have no `clientlogiccomponent`. They work by touch (voxel 130), not by wire.
 - `Lumo_Viewpoint_Titan`: purpose unknown.
 
-Not implemented although the client has them: race timers, `LogicNetwork_Output_FireworkLauncher`, 3D letters (RPC 334, sent by
+[Race timers](Leaderboards-and-Races#race-timers) are described on their own page. Not implemented although the client has them: `LogicNetwork_Output_FireworkLauncher`, 3D letters (RPC 334, sent by
 `FUN_008B9D60`), changing the time of a delay (RPC 332). Devices that a map file places are not nodes; no adventure map has any.
 
 ### Seen in the client

@@ -42,3 +42,4 @@
 - [Island Publishing](Island-Publishing)
 - [Blueprints](Blueprints)
 - [PvP and Game Queues](PvP-and-Game-Queues)
+- [Leaderboards and Races](Leaderboards-and-Races)

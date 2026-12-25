@@ -37,7 +37,7 @@ for all 2010 entries. It applies to `activerewardtracklist` and to RPCs 335 and 
 
 | Id | Name | What must stand on the island (`FUN_00be1240`) |
 |---|---|---|
-| 0 | PVP | start and end triggers, leaderboard |
+| 0 | PVP | a leaderboard device of the type UserPvP |
 | 1 | Race | start and end triggers, leaderboard |
 | 2 | PhotoLandmark | `Lumo_Viewpoint_Titan` |
 | 3 | PhotoPlayer | nothing |
@@ -246,9 +246,10 @@ stage, keeps the surplus and moves on. The last stage repeats.
 
 ### Engagements and promotions
 
-Entering a published island starts a photo quest: `HI_TakePhotoOfViewpoints` when the island has a
-viewpoint, otherwise `HI_TakePhotoOfPlayer`, which needs another player in the picture. Together with it starts `HI_EngageWithPromotedIsland` when a
-reward is available, otherwise `HI_EngageWithNonPromotedIsland`. Finishing the photo quest finishes the
+Entering a published island starts the quest of its activity: `HI_PVPKill`, `HI_WinRace`,
+`HI_TakePhotoOfViewpoints` or `HI_TakePhotoOfPlayer`, which needs another player in the picture. See
+[Leaderboards and Races](Leaderboards-and-Races#activities-of-published-islands). Together with it starts `HI_EngageWithPromotedIsland` when a
+reward is available, otherwise `HI_EngageWithNonPromotedIsland`. Finishing that quest finishes the
 engagement. A rewarded one uses up one promotion and is possible once per character and island. If the
 island gained or lost its promotions during the visit, the quest is swapped at that moment.
 
@@ -315,7 +316,5 @@ the devices of a copy; islands of a second home island slot; more than two playe
 
 ## Not done yet
 
-* PvP and race activities: they can be chosen, but cannot be completed. The visitor gets the photo quest
-  instead.
 * The check that the activity's devices stand on the island is left to the client.
 * The player parameter `notificationlist` (sync index 121) and its notifications.
