@@ -63,10 +63,13 @@ parameter count. Components hang off `entity+0x90`. A component's bindings objec
 - When a component property's name differs from the sync parameter name, `SetIfChanged` must be
   given the parameter name explicitly. Otherwise a runtime change never sets its mask bit and
   never reaches the client.
-- `GetSyncData` clears the marks of changed parameters, so call it with `clearDirty: false` whenever the data
-  goes to only some of the players: when a player enters, for the entities of the others. Otherwise a
-  change made in the same tick never reaches the players who are already there. Found with the Group Play
-  button of [Build Off](PvP-and-Game-Queues), which stayed grey for the leader when a member arrived.
+- `GetSyncData` clears the marks of changed parameters. When a player enters, the pending changes must
+  therefore go out to the players who are already initialised before the full entity data is built for
+  the new one (`WorldInstance.SyncBeforeEntering`). Otherwise a change made in the same tick never
+  reaches them. Found with the Group Play button of [Build Off](PvP-and-Game-Queues), which stayed grey
+  for the leader when a member arrived. Keeping the marks with `clearDirty: false` is not a substitute
+  there: every parameter of a new entity is marked, and the resulting flood of updates crashed the
+  clients.
 - `SKYSAGA_SYNC_TRACE=1` logs every parameter the server writes: sync index, component, name and
   width.
 
