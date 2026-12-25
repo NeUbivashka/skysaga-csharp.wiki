@@ -222,17 +222,24 @@ The parameters belong to `clientpvpcomponent`, reader `FUN_00CFF810` (bindings v
 | gamemodeclosing | 1 bit |
 
 `gamestate` is the phase. The game mode component fills one list of UI screens per phase
-(`FUN_007B1140` for TDM, `FUN_00B302E0` and `FUN_00B30F70` for two other modes) and `FUN_0094B880` opens the
+(`FUN_00B30F70` TDM, `FUN_007B1140` CTF, `FUN_00B302E0` SoleSurvivor) and `FUN_0094B880` opens the
 list when the parameter arrives (`FUN_0094B500` sets the flag, `FUN_0094B410` runs every tick):
 
-| Value | Phase | Screens in TDM |
+| Value | Phase | Screens |
 |---|---|---|
 | 0 | none | |
-| 1, 2 | waiting for players, preparing | 0x1C TDMPlayers, 0x1B PVPTeamAssignment ("Joined Red") |
+| 1, 2 | waiting for players, preparing | players, 0x1B PVPTeamAssignment ("Joined Red") |
 | 3, 4, 5 | countdown | 0x28 PVPCountIn |
-| 6 | in game | 0x17 TDMHud |
-| 7 | round over | 0x1C, 0x26 PVPResults |
-| 8 | match over | 0x1C, 0x26 |
+| 6 | in game | HUD |
+| 7 | round over | players, 0x26 PVPResults |
+| 8 | match over | players, 0x26 |
+
+| Screen | TDM | CTF | SoleSurvivor |
+|---|---|---|---|
+| players | 0x1D | 0x1C | 0x71 |
+| HUD | 0x18 | 0x17 | 0x70 |
+
+The screen ids are indexes into the name table at `0x0140C150`.
 
 The screens open every time the parameter is received, also with an unchanged value. The results screen
 (`FUN_00926650`) shows a draw as "Victory to Blue". This is a client bug.
@@ -274,7 +281,7 @@ The flags are resources 1123 `PVP_Flag_Blue` and 1124 `PVP_Flag_Red` with the ac
 Health and `isdead` are described in [Health and Death](Health-and-Death). In a team game:
 
 1. The player dies. The client opens the death screen 0x29 (`FUN_008FB590`) with "Defeated!" and a countdown
-   of `RespawnDelay`. The screen closes all open screens of its type for good, also the score (0x17).
+   of `RespawnDelay`. The screen closes all open screens of its type for good, also the score (0x18).
 2. After `SpectateDelay` the server sets `isspectator` of the player aspects. The client moves the body to
    (0, 255, 0) and the camera follows a player, first of the own team, otherwise anyone
    (`FUN_006ED790`, `FUN_00779300`). With nobody to follow it uses the fly camera.
