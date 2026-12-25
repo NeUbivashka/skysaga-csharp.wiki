@@ -295,8 +295,8 @@ handler: only its name is left in the table.
 | 280 | `FF 9F` | [RPCPlayerDodged](Client-RPCs#280-playerdodged) |
 | 281 | `FF A0` | [RPCEntityDodged](Creature-AI#281-entitydodged-ff-a0) |
 | 282 | `FF A1` | RPCNarrativeDidNotComplete |
-| 283 | `FF A2` | RPCShopPurchaseWithCurrency |
-| 284 | `FF A3` | RPCShopPurchaseWithInventoryItem |
+| 283 | `FF A2` | [RPCShopPurchaseWithCurrency](Client-RPCs#283-shoppurchasewithcurrency) |
+| 284 | `FF A3` | [RPCShopPurchaseWithInventoryItem](Client-RPCs#284-shoppurchasewithinventoryitem) |
 | 285 | `FF A4` | [RPCNPCShopSell](Client-RPCs#285-npcshopsell) |
 | 286 | `FF A5` | [RPCProjectileImpacted](Client-RPCs#286-projectileimpacted) |
 | 287 | `FF A6` | RPCBatch |

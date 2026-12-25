@@ -909,6 +909,36 @@ Stub `FUN_0091F8C0`, sent by the repair window (`FUN_0091F770`).
 
 The price is not sent. See [Durability and Repair](Durability-and-Repair#price).
 
+### 283 ShopPurchaseWithCurrency
+
+Stub `FUN_00A05020`, two-byte id `FF A2`, sent by the shop window (`FUN_00A04030`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| shop owner | 32 | full-width u32, entity id of the vendor or the player |
+| shop index | 1 | ranged max 1 |
+| item index | 11 | ranged max 0x7FF |
+| alternate | 1 | bit, 1 pays the AlternateCostList |
+| quantity | 32 | full-width u32 |
+
+See [NPC Trading](NPC-Trading#buying).
+
+### 284 ShopPurchaseWithInventoryItem
+
+Stub `FUN_008A10E0`, two-byte id `FF A3`, sent only by the Keystone Crafting window
+(`FUN_0089F770`, `FUN_008A08D0`).
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| shop owner | 32 | full-width u32, the player's own entity |
+| shop index | 1 | ranged max 1, always 1 |
+| item index | 11 | ranged max 0x7FF |
+| inventory owner | 32 | full-width u32, entity that holds the paying stack |
+| slot | 8 | ranged max 0xF9, inventory slot of the paying stack |
+| quantity | 32 | full-width u32, number of purchases, not of paid items |
+
+See [NPC Trading](NPC-Trading#keystone-crafting).
+
 ### 285 NPCShopSell
 
 Stub `FUN_00921580`, sent by the City Treasurer window (`FUN_009211E0`).

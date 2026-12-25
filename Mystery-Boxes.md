@@ -266,7 +266,7 @@ A shop entry must carry the box's `teachitemcrc`, like the item itself. Buying u
 [ShopPurchaseWithCurrency](NPC-Trading#buying). Its flag chooses the price: 0 for the first cost list
 of the entry, 1 for the second (`FUN_00A04030`). Boxes that do not fit are mailed.
 
-The shop window shows "Shop content refreshes in: 30seconds" all the time, because the emulator
-does not send a refresh time; the stock does not change.
+The stock does not change; the window shows the time to the next
+[refresh of all shops](NPC-Trading#shop-component).
 
 She stands in the hub at (55, 32, 68), next to the other vendors; the position is an emulator choice.

@@ -28,6 +28,11 @@ a field of a record the client holds at net `+0x102C` (which one has not been tr
 Messages go out as `PRIVMSG #<channel> :<text>` (`FUN_00C70570`) and whispers as
 `PRIVMSG <nick> :<text>`.
 
+Several clients can log in at the same moment, each on its own thread. The emulator keeps clients
+and channels in concurrent dictionaries, sends to one client one line at a time, and an old
+connection that closes late does not remove the new connection with the same nickname. With plain
+dictionaries three simultaneous logins left the server without answers.
+
 ## Help text on the first message
 
 The chat screen's constructor (`FUN_008FC0F0`) sets `+0x6EE0`. The first message added to the
