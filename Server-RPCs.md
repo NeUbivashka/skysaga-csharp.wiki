@@ -45,8 +45,20 @@ Readers `FUN_007F9A50` and `FUN_007FA4F0`: one string each. Both handlers (`FUN_
 
 ### 43 PlayerJoinedPvP
 
-Reader `FUN_007F9D80`: a string (player name), then a team ranged max 9. Handler `FUN_007D4EF0`
-needs net `+0x1C` bits 5 and 6 and posts a message with the player name and the team's name.
+Reader `FUN_007F9D80`: a string (player name), then the kind of game ranged max 9. Handler `FUN_007D4EF0`
+needs net `+0x1C` bits 5 and 6 and posts "{player} joined a {game} game" to the chat.
+
+| Kind | Game |
+|---:|---|
+| 0 | PvP |
+| 1 | Team Deathmatch |
+| 2 | Capture the Flag |
+| 3 | Build Off |
+| 4 | Sole Survivor |
+| 5 | Shattered Frontier |
+| 6 | Strike |
+| 7 | Fortress |
+| 8 | Lair |
 
 ## Actions and effects
 
@@ -297,7 +309,8 @@ Wire id `E5`. Reader `FUN_007FB870` (vtable `0x012C0910`, registered by `FUN_007
 
 The handler needs net `+0x1C` bits 5 and 6. It builds a message with the string and the two
 values and passes it on (`FUN_007DE990`). Which value is the old team and which the new one has
-not been traced. Only PvP game modes use it; the server does not send it. The client's request
+not been traced. Only PvP game modes use it. The server sends it as old team, new team when a team changes in
+[Team Deathmatch](PvP-and-Game-Queues#team-deathmatch-in-the-emulator); the text was not checked in the game. The client's request
 is [96 PvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam). 97 PvPWaitingInfo is
 on [PvP and Game Queues](PvP-and-Game-Queues#rpcs-1).
 

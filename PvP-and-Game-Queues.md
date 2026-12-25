@@ -4,11 +4,11 @@ Players join a **game queue** from the destination screen or a PvP post. When en
 server creates a world and invites them. The same queues serve three kinds of games: team fights (Team
 Deathmatch, Capture the Flag), the building contest **Build Off** and the end-game dungeons.
 
-**Status in the emulator:** the queues and **Build Off** work and were played through with three 36731
-clients. The team games, the end-game dungeons and the leaderboards are not implemented; their sections
-are the result of reading the client and GeoData. Conclusions that were not read directly are marked
-*(inferred)*. What exists already for the team games: `CanDamagePlayers` follows the game mode, see
-[Connection](Connection), and the player gets the permission `game.pvp.access`.
+**Status in the emulator:** the queues, **Build Off** and **Team Deathmatch** work and were played through
+with three 36731 clients. Capture the Flag, the end-game dungeons and the leaderboards are not implemented;
+their sections are the result of reading the client and GeoData. Conclusions that were not read directly
+are marked *(inferred)*. `CanDamagePlayers` follows the game mode, see [Connection](Connection), and the
+player gets the permission `game.pvp.access`.
 
 ## Game queues
 
@@ -121,7 +121,7 @@ players who accepted go back into the queue with their old waiting time.
 
 ### In the emulator
 
-- `GameQueueTable` reads `Data/GameQueues.json`, only Build Off has `Playable` true.
+- `GameQueueTable` reads `Data/GameQueues.json`, only Build Off and TDM have `Playable` true.
   `GameQueues` (one per server) holds the waiting players and the invites, checks them every 0.5 s and
   keeps nothing over a restart.
 - An invite lasts `InviteTimeoutSeconds` plus the grace. When all have answered or the time is over, the
@@ -163,8 +163,11 @@ SoleSurvivor are marked as debug.
 - `PlayersCanCreateDevices` false, `PlayersCanDamageDevices` true, `AllowCheckpoints` false.
 - `BackupPlayerInventoryOnEnter` true and `ItemsToLimit` `PVP_Standard_Filter`: the player keeps their
   own items except what the filter limits. Its entries have quantity 0 (bombs, food).
-- `AutoRespawn` false, `RespawnDelay` 5 s, spectating while waiting (after 2 s in TDM, 3 s in CTF), the
-  respawn is started with E.
+- `AutoRespawn` false, `RespawnEnabled` true, `RespawnDelay` 5 s, spectating while waiting
+  (`SpectateDelay` 2 s in TDM, 3 s in CTF), `UseEToRespawnInSpectate` and `UseEToRespawnInFlyCam` true.
+  See [Death, spectating and respawn](#death-spectating-and-respawn).
+- `LoseGainedInventoryItemsOnDeath` true, `FallingOutOfWorldKillsPlayers` true.
+- `KillAssistTimeWindow` 15 s, `KnockOffEdgeTimeWindow` 1 s.
 - `PrimaryJob` Gladiator, kill feed on.
 
 SoleSurvivor removes all items, adds `SoleSurvivor_AddItems` and allows friendly fire.
@@ -179,8 +182,8 @@ SoleSurvivor removes all items, adds `SoleSurvivor_AddItems` and allows friendly
 | `PVP_CTF_Town` | `Pvp_Map_2_Towns` | CTF |
 | `PVP_TDM_Town_v2` | `Pvp_Map_2_Towns_v2` | TDM |
 
-All are `MapSize_10x5x10`. The remaining `PVP_*` adventures have `IsDebug` true. Whether the map files
-themselves are in our data was not checked.
+All are `MapSize_10x5x10`. The remaining `PVP_*` adventures have `IsDebug` true. The original PvP maps are
+not in our data. The emulator uses its own arena, see [Team Deathmatch in the emulator](#team-deathmatch-in-the-emulator).
 
 ### Mode entity
 
@@ -204,13 +207,47 @@ Only CTF: `flagresetoncapturetime` 0 (5 s), `flagresetongroundtime` 1 (7 s),
 `numteam1flagstolenthismatch` 6, `numteam1flagstolenthisround` 7, `numteam2flagstolenthismatch` 8,
 `numteam2flagstolenthisround` 9, `teamflagdata` 23.
 
-`gamestate` *(the table at `0x01404D38` fits, the link to the parameter is inferred)*: 0
-WaitingForPlayers, 1 Begin, 2 InGame, 3 Failed, 4 Complete.
+The parameters belong to `clientpvpcomponent`, reader `FUN_00CFF810` (bindings vtable `0x01357150`):
+
+| Parameter | Encoding |
+|---|---|
+| gamestate | ranged max 9 |
+| team1size, team2size, team1noofactiveplayers, team2noofactiveplayers | ranged max 0x20 |
+| team1score, team2score, roundwinningscore | ranged max 0xFFFF |
+| totalkillsthisround, totalkillsthismatch, the four `numteam*flagstolen*` | ranged max 0xFFFF |
+| team1roundswon, team2roundswon, roundsdrawn, matchwinroundpoints | ranged max 8 |
+| roundduration, roundclosedtonewplayersbeforeendingseconds | ranged max 0x34BC0 |
+| roundendtime | u64, RakNet time in ms |
+| mostrecentkill | optional UUID of the killer: 1 bit present, then 128 bits |
+| gamemodeclosing | 1 bit |
+
+`gamestate` is the phase. The game mode component fills one list of UI screens per phase
+(`FUN_007B1140` for TDM, `FUN_00B302E0` and `FUN_00B30F70` for two other modes) and `FUN_0094B880` opens the
+list when the parameter arrives (`FUN_0094B500` sets the flag, `FUN_0094B410` runs every tick):
+
+| Value | Phase | Screens in TDM |
+|---|---|---|
+| 0 | none | |
+| 1, 2 | waiting for players, preparing | 0x1C TDMPlayers, 0x1B PVPTeamAssignment ("Joined Red") |
+| 3, 4, 5 | countdown | 0x28 PVPCountIn |
+| 6 | in game | 0x17 TDMHud |
+| 7 | round over | 0x1C, 0x26 PVPResults |
+| 8 | match over | 0x1C, 0x26 |
+
+The screens open every time the parameter is received, also with an unchanged value. The results screen
+(`FUN_00926650`) shows a draw as "Victory to Blue". This is a client bug.
 
 ### Teams and flags
 
 Team 0 is red, 1 is blue, 2 is no team. `PVPFlagPickup_Red` has `teamindex` 0, `PVPFlagPickup_Blue` 1, the
-player has `teamindex` 155 with the default 2. `team1` in the names above is red *(inferred)*.
+player has `teamindex` 155 with the default 2. `team1` in the names above is red.
+
+- `teamcomponent.teamindex` is ranged max 2 (`FUN_00BD0380`). The client colours the names, the minimap and
+  the shields from it and opens a chat channel for the own team ("/2 Red Team").
+- `scorecomponent` `kills`, `deaths` and `score` are full-width u32 (`FUN_00E24570`). The scoreboard (Tab,
+  `FUN_00A120D0`) shows kills and deaths.
+- The kill banner under the score (`FUN_00A15CA0`, `FUN_00A147C0`) is made from
+  [KillOccurred](Health-and-Death).
 
 | Entity | Parameters |
 |---|---|
@@ -225,12 +262,60 @@ The flags are resources 1123 `PVP_Flag_Blue` and 1124 `PVP_Flag_Red` with the ac
 ### RPCs
 
 - [43 PlayerJoinedPvP](Server-RPCs#43-playerjoinedpvp) and
-  [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam) feed the messages.
+  [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam) feed the chat messages.
 - [96 PvPPlayerRequestJoinTeam](Client-RPCs#96-pvpplayerrequestjointeam): 0 red, 1 blue, 2 no team.
 - **97 PvPWaitingInfo**, server -> client, `E7`: one u64 (`FUN_00925950`). The reader stands next to the
   window "waiting for players" (`FUN_00925080`), so it is most likely the time the wait ends
   *(inferred)*.
 - [257 PlayerHitByAnother](Client-RPCs#257-playerhitbyanother): the victim's client reports the hit.
+
+### Death, spectating and respawn
+
+Health and `isdead` are described in [Health and Death](Health-and-Death). In a team game:
+
+1. The player dies. The client opens the death screen 0x29 (`FUN_008FB590`) with "Defeated!" and a countdown
+   of `RespawnDelay`. The screen closes all open screens of its type for good, also the score (0x17).
+2. After `SpectateDelay` the server sets `isspectator` of the player aspects. The client moves the body to
+   (0, 255, 0) and the camera follows a player, first of the own team, otherwise anyone
+   (`FUN_006ED790`, `FUN_00779300`). With nobody to follow it uses the fly camera.
+3. After `RespawnDelay` the server clears `isdead` and `isspectator` and moves the player to the base. The
+   death screen closes when `isdead` is false.
+4. The score comes back only with a new `gamestate`, so the server sends the parameter again to this one
+   player after the respawn.
+
+**There is no working "press E" while following a player.** The text and the key belong to the screen 0x27
+`ui_pvp_spectator` (`FUN_00927030`), but no code in 36731 that opens it was found, and it does not appear in
+the game. RequestRespawn (142) can come from three places: this screen, the button of the death screen
+(event `0x01457690`; no button was visible in the test) and the fly camera (`FUN_007733D0`). That is why the
+server respawns the player itself although `AutoRespawn` is false. This is an emulator choice; it also
+accepts RequestRespawn after the delay.
+
+### Team Deathmatch in the emulator
+
+`TeamMatch` (one per world) and `TeamGameRules` with `Data/TeamGames.json`. The arena
+`Data/TeamDeathmatchArena.json.gz` is made by `Tools/maps/make_team_deathmatch.py`: two bases, red in the south
+and blue in the north, and a path between them.
+
+- Players are put alternately into red and blue. Before every round the teams are balanced to a difference
+  of at most one. A player may change to a team that is not larger.
+- **Phases:** waiting up to 60 s, preparing 10 s, countdown 3 x 1 s, the round, round over 10 s, match over
+  15 s, then everybody travels home. These times are our own, the data has none.
+- During preparation and countdown a player who leaves the base is put back.
+- A round ends at 20 points or after 300 s. Two won rounds win the match. After three rounds the match
+  ends in any case (our own limit).
+- A kill gives the team one point. The killer is the enemy of the last hit; a fall within 1 s after a hit
+  counts for the hitter. Other enemies who hit the victim in the last 15 s get an assist. Falling without a
+  hit gives no point.
+- Team mates cannot hurt each other. Nobody can be hurt outside phase 6.
+- After a death the player loses the items gained in the match and keeps the ones brought. After the match
+  the inventory from before is restored, job XP stays.
+- If only one team is left it wins the match.
+- Blocks in the bases cannot be changed, elsewhere only during the round.
+
+Tested with three clients and shortened queue times: queue, all phases, sword and bow, team mate not hurt,
+kill, assist, score, kill banner, scoreboard, XP, fall out of the world, spectating, respawn, lost items, end
+by score, by time and by a team that left, return home. **Not tested:** the change of team (the pause menu
+of 36731 shows only Continue, Options and Quit Game, so the request could not be sent), the real queue times with four or more players, first kill and revenge challenges, the block limits in the bases.
 
 ### Job challenges
 
@@ -391,12 +476,12 @@ Devices: `Leaderboard` (`usertimetrial`), `Leaderboard_PVP` (`userpvp`), `Leader
 
 1. Done: queues with Build Off.
 2. Done: the stages, photos, visits, votes and prizes.
-3. Damage between players with teams, respawn and spectating, then TDM.
+3. Done: damage between players with teams, respawn and spectating, TDM.
 4. CTF: bases, flags, `teamflagdata`.
 5. Leaderboards, then the PvP and race activities of [published islands](Island-Publishing).
 
 ## Open questions
 
-- The binary form of `mostrecentkill` and `teamflagdata`.
+- The binary form of `teamflagdata`.
 - The names of the invite statuses, the fields of 132.
-- Whether the PvP map files are available.
+- What opens the spectator screen 0x27 in other builds.

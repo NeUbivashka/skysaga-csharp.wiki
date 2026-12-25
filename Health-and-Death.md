@@ -35,7 +35,7 @@ without damage. The server regenerates and syncs once a second.
 
 With AutoRespawn true the death screen (tick `FUN_008FBB10`) counts down and the client does not send
 RequestRespawn (ordinal 142, sender `FUN_00773AA0`). The server revives the player itself after the delay: full health, `isdead` false, and a PlayerSpawned (159) at the spawn point.
-The modes with AutoRespawn false (CTF, Fortress, Lair, ShatteredFrontier, SoleSurvivor, Strike, TDM) respawn through RequestRespawn, which the emulator does not handle.
+The modes with AutoRespawn false (CTF, Fortress, Lair, ShatteredFrontier, SoleSurvivor, Strike, TDM) were meant to respawn through RequestRespawn. In 36731 the client offers no way to send it while it follows another player, so the emulator respawns the player after the delay in every mode and also accepts RequestRespawn. See [PvP: death, spectating and respawn](PvP-and-Game-Queues#death-spectating-and-respawn).
 
 The emulator reads the delay from `Data/GameModes.txt` (`Tools/maps/make_game_modes.py`). While the player is dead it drops SetInputMovement, PerformJump, RunActionList, ExecuteEntityAction and PerformVoxelActions and sets the movement speed to 0 (emulator choice).
 

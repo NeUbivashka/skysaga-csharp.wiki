@@ -857,8 +857,8 @@ Send stub `FUN_00A3CC40`, called from `FUN_00A3C880` (callback table `0x0131BFE4
 
 It is sent only when the victim and the attacker are both players and the victim's state (virtual
 `+0x44`) is neither 2 nor 3. The client has no handler for it. The layout is read from the stub; the
-RPC has not been captured, because players cannot hurt each other in the emulator yet. The server does
-not handle it.
+RPC was not seen in sword and bow fights between players in
+[Team Deathmatch](PvP-and-Game-Queues#team-deathmatch-in-the-emulator). The server does not handle it.
 
 ### 96 PvPPlayerRequestJoinTeam
 
@@ -874,8 +874,9 @@ Sent from two places:
   2 it also closes the screen;
 - the pause menu (`UiPauseMenu_Update`), always with 2.
 
-The answer is [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam). The server does
-not handle this RPC.
+The answer is [95 PvPPlayerChangedTeam](Server-RPCs#95-pvpplayerchangedteam). In
+[Team Deathmatch](PvP-and-Game-Queues#team-deathmatch-in-the-emulator) the server changes the team when the wanted
+team is not larger than the other one.
 
 94 HandInCQItems has neither a send stub nor a handler in 36731. 97 PvPWaitingInfo is server to client,
 see [PvP and Game Queues](PvP-and-Game-Queues#rpcs-1).
