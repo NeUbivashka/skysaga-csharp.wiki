@@ -22,6 +22,7 @@
 - [Resource Pickups](Resource-Pickups)
 - [Devices and Interaction](Devices-and-Interaction)
 - [Crafting](Crafting)
+- [Fireworks](Fireworks)
 - [Jobs and XP](Jobs-and-XP)
 - [Mail](Mail)
 - [Ore Veins](Ore-Veins)

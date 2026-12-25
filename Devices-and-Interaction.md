@@ -683,8 +683,27 @@ an error; the sound itself was not listened to.
 - **Spike and spring traps** have no `clientlogiccomponent`. They work by touch (voxel 130), not by wire.
 - `Lumo_Viewpoint_Titan`: purpose unknown.
 
-[Race timers](Leaderboards-and-Races#race-timers) are described on their own page. Not implemented although the client has them: `LogicNetwork_Output_FireworkLauncher`, 3D letters (RPC 334, sent by
-`FUN_008B9D60`), changing the time of a delay (RPC 332). Devices that a map file places are not nodes; no adventure map has any.
+[Race timers](Leaderboards-and-Races#race-timers) and [the firework launcher](Fireworks) are described on their own pages.
+`RPCLogicNetworkDelayTimeUpdate` (332) exists only as a name in the client: no code sends it and no code reads it, so the time
+of a delay is fixed by its template. Devices that a map file places are not nodes; no adventure map has any.
+
+### 3D letters
+
+`LogicNetwork_Output_3DLetters_A` is an output node with one input pin and no output; it glows while its input is on. Interacting
+opens the window `ui_logic_3DLetterSelect` (screen 0x62, `FUN_008B9130`, only for the owner). A click on a letter (`FUN_008B95D0`)
+sends `RPCLogicNetworkAlphaNumericChange` (334, stub `FUN_008B9D60`).
+
+| Field | Type |
+|---|---|
+| device entity id | u32 |
+| letter | flag bit, then u32 (`FUN_00799710`) |
+
+The letter is the name CRC of an entry of the GeoData table `LogicNetworkAlphaNumericalNodes`. It has 36 entries, A to Z and 0 to 9; each
+names a NodeOverride `LogicNetwork_Output_3DLetters_<X>`, which is the model.
+
+The client draws `nodecrc` of `clientnodecomponent` (flag bit, then u32, `FUN_00BC64C0`): the CRC of the NodeOverride, not of the
+table entry. The server checks the letter against the table, checks that the player may edit the device, and sets `nodecrc`.
+The emulator keeps the letter in `placed_devices.logic` (`Letter`). The wires stay when the letter changes.
 
 ### Seen in the client
 
@@ -697,6 +716,8 @@ an error; the sound itself was not listened to.
 - Turret alone against a creature, by wire, and stopped by a closed `LogicNetwork_Output_Door`.
 - Cage with a new creature after each death, none without the signal, a lamp on its output, and removal with a live creature.
 - A visitor steps on pads but cannot wire.
+- 3D letters: the window, a change to K and to 7, the change of a letter that is already wired, light on and off by a switch, the
+  letter and the wire after a server restart.
 
 ## Chests
 
@@ -764,4 +785,5 @@ the player: a chest with `maxinventoryslots` 55 shows 46 cells. Items at indices
 are not shown. A reference chest filled from index 0 showed 23 of its 32 items, the first nine
 missing. The client's transfer RPCs number the first visible chest cell as slot 9.
 
-A server filling a chest, or looking for a free cell in one, starts at index 9.
+A server filling a chest, or looking for a free cell in one, starts at index 9. The list needs its zeros from the start:
+the emulator fills it when the device is spawned, an empty chest included.

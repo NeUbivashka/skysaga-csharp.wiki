@@ -344,9 +344,9 @@ handler: only its name is left in the table.
 | 329 | `FF D0` | RPCDebugNeverQueueForGames |
 | 330 | `FF D1` | [RPCAddLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |
 | 331 | `FF D2` | [RPCRemoveLogicNetworkConnection](Devices-and-Interaction#add-and-remove-a-wire) |
-| 332 | `FF D3` | RPCLogicNetworkDelayTimeUpdate |
+| 332 | `FF D3` | [RPCLogicNetworkDelayTimeUpdate](Devices-and-Interaction#not-supported-by-the-36731-data) |
 | 333 | `FF D4` | [RPCSyncLogicNetwork](Devices-and-Interaction#state) |
-| 334 | `FF D5` | RPCLogicNetworkAlphaNumericChange |
+| 334 | `FF D5` | [RPCLogicNetworkAlphaNumericChange](Devices-and-Interaction#3d-letters) |
 | 335 | `FF D6` | [RPCRewardTrackStageBuy](Island-Publishing#335-rewardtrackstagebuy-336-rewardtrackstageclaimcompleted) |
 | 336 | `FF D7` | [RPCRewardTrackStageClaimCompleted](Island-Publishing#335-rewardtrackstagebuy-336-rewardtrackstageclaimcompleted) |
 | 337 | `FF D8` | [RPCPromotionAddedToIsland](Island-Publishing#337-promotionaddedtoisland) |
