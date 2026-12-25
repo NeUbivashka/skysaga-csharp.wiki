@@ -323,8 +323,8 @@ Example (FTUE_Adventure, seed 1120744009): `FF 0F 40 4E 20 94 16 47 66 56 E7 47 
   [travel](#travel-requests). The map is the [region's map](Test-Maps#region-maps), or the Adventure
   template (`TestZoo`) for a card without a region; the map size slot is replaced with the map's
   size, and biome, region, palette and time of day with the
-  [map's settings](Test-Maps#map-settings) when it declares them. The real adventure terrain
-  (`Adventure_Terrain`) is procedural and the emulator has no generator for it yet.
+  [map's settings](Test-Maps#map-settings) when it declares them. Cards with the feature `Adventure_Terrain`
+  open a procedural island instead, see [Terrain Generation](Terrain-Generation).
 - The server takes the entry cost on RequestAdventureStart (`AdventureCosts.cs`, data
   `AdventureCosts.txt` from `make_adventure_rotation.py`). It uses the cost of its own card for the
   adventure, not the one in the packet, and refuses the start when an item is missing. Members who
@@ -432,5 +432,5 @@ adventure) are confirmed by the game; the rest is not decoded from the client.
 ## Not done yet
 
 - FTUE routing, PvP and the destination selection airship.
-- Adventure terrain generation, matchmaking.
+- Matchmaking for adventures; features and chests on the [generated islands](Terrain-Generation).
 - SkySaga.Host to run several game server processes and give each its worlds.

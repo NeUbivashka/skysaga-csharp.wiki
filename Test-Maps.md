@@ -127,7 +127,7 @@ The RPCs that run these sequences (107, 108, 268 to 272) are not decoded yet.
 
 ## Region maps
 
-Every card with a region opens the map of that region, `Data/Adventure_<Region>.json.gz`, for example `Adventure_DesertRegion1`. There is one for each of the 24 regions, written by `Tools/maps/make_adventure_maps.py`. They are emulator stand-ins for the real terrain (`Adventure_Terrain`), which is procedural and has no generator yet. Cards without a region (the `EndGame_Adventure_*` cards and `FTUE_Adventure`) and a region with no such file open the Adventure template, `TestZoo`.
+Every card with a region opens the map of that region, `Data/Adventure_<Region>.json.gz`, for example `Adventure_DesertRegion1`. There is one for each of the 24 regions, written by `Tools/maps/make_adventure_maps.py`. Cards with the feature `Adventure_Terrain` take only the creature names from it and build their own island, see [Terrain Generation](Terrain-Generation). The rest of this section is about the other cards and the files themselves. Cards without a region (the `EndGame_Adventure_*` cards and `FTUE_Adventure`) and a region with no such file open the Adventure template, `TestZoo`.
 
 | Part of the map | Where it comes from |
 |---|---|
