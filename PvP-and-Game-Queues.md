@@ -4,10 +4,11 @@ Players join a **game queue** from the destination screen or a PvP post. When en
 server creates a world and invites them. The same queues serve three kinds of games: team fights (Team
 Deathmatch, Capture the Flag), the building contest **Build Off** and the end-game dungeons.
 
-**Status in the emulator:** not implemented. This page is the result of reading the 36731 client and
-GeoData, nothing here was run in game. Conclusions that were not read directly are marked *(inferred)*.
-What exists already: `CanDamagePlayers` follows the game mode, see [Connection](Connection), and the
-player gets the permission `game.pvp.access`.
+**Status in the emulator:** the queues and **Build Off** work and were played through with three 36731
+clients. The team games, the end-game dungeons and the leaderboards are not implemented; their sections
+are the result of reading the client and GeoData. Conclusions that were not read directly are marked
+*(inferred)*. What exists already for the team games: `CanDamagePlayers` follows the game mode, see
+[Connection](Connection), and the player gets the permission `game.pvp.access`.
 
 ## Game queues
 
@@ -28,8 +29,9 @@ GeoData `GameQueueEncatchments`. Queues are sent as the CRC of the name.
 - The columns are `MinPlayerCount`, `RecommendedPlayerCount`, `MaxPlayerCount`, `MinTimeoutSeconds`,
   `RecommendedTimeoutSeconds`, `InviteTimeoutGraceSeconds` and `MinimumGroupPlaySize`.
   `InviteTimeoutSeconds` is 60 for all.
-- The names suggest this rule *(inferred)*: start at once with the maximum, after the recommended
-  timeout with the recommended number, after the minimum timeout with the minimum number.
+- The names suggest this rule *(inferred, used by the emulator)*: start at once with the maximum, after
+  the recommended timeout with the recommended number, after the minimum timeout with the minimum number.
+  The wait is counted from the player who waits longest.
 - `ViableMapSpecs` names the map spec. For BuildOff, CTF and TDM it is `MapSpec_EncatchmentPartial_*`
   with an empty adventure, so the server picks an adventure with the same `PVPType` *(inferred)*.
 
@@ -44,22 +46,31 @@ off by the developers, only Build Off and the dungeons were open.
 | Parameter | Index | Contents |
 |---|---|---|
 | gamequeueinvitestatus | 52 | the invite, see below |
-| gamequeuesavailable | 53 | list, each: `GameQueueEncatchment` CRC, `QueueAction`, `GroupPlayState` |
-| gamequeuesjoined | 54 | list of joined queues, element format not read |
+| gamequeuesavailable | 53 | list, see below |
+| gamequeuesjoined | 54 | escaped count, max 0x20; each: 1 bit present + u32 queue CRC (`FUN_00bd9c30`) |
 
-`QueueAction` decides what the button does (`FUN_009b7f20`):
+An entry of `gamequeuesavailable` (escaped count, max 0x20): 1 bit present + u32 queue CRC, `QueueAction`
+ranged max 5, `GroupPlayState` ranged max 3.
 
-| Value | Text | Click |
-|---|---|---|
-| 0 | GAMEQUEUE_ACTIONTYPE_DISABLED *(inferred)* | - |
-| 1 | GAMEQUEUE_ACTIONTYPE_REQUIREMENTSNOTMET *(inferred)* | - |
-| 2 | GAMEQUEUE_ACTIONTYPE_FEATURELOCKED *(inferred)* | - |
-| 3 | GAMEQUEUE_ACTIONTYPE_LEAVEQUEUE | sends 326 with 0, no question |
-| 4 | GAMEQUEUE_ACTIONTYPE_JOINQUEUE | dialog JOINDIALOG_QUEUE, then 326 with 1 |
-| 5 | GAMEQUEUE_ACTIONTYPE_MATCHMAKING | dialog JOINDIALOG_MATCHMAKE, then 326 with 1 |
+`QueueAction` **on the wire is not the value of the interface**. `FUN_00ce1e60` converts it:
 
-`GroupPlayState`: 2 is enabled, its button asks JOINDIALOG_GROUPPLAY and sends 326 with 2. The other two
-values are hidden and disabled *(order not read)*.
+| Wire | Interface | Text | Click |
+|---|---|---|---|
+| 0 | 0 | GAMEQUEUE_ACTIONTYPE_DISABLED ("Unavailable") | - |
+| 1 | 1 | GAMEQUEUE_ACTIONTYPE_REQUIREMENTSNOTMET | - |
+| 2, queue is in `gamequeuesjoined` | 3 | GAMEQUEUE_ACTIONTYPE_LEAVEQUEUE | sends 326 with 0, no question |
+| 2, queue is not joined | 4 | GAMEQUEUE_ACTIONTYPE_JOINQUEUE | dialog JOINDIALOG_QUEUE, then 326 with 1 |
+| 3 | 5 | GAMEQUEUE_ACTIONTYPE_MATCHMAKING | dialog JOINDIALOG_MATCHMAKE, then 326 with 1 |
+| 4 | 2 | GAMEQUEUE_ACTIONTYPE_FEATURELOCKED | -, the place on the Atlas shows a lock |
+
+So the server sends 2 for a queue the player may use and never has to choose between join and leave.
+The Atlas places look at the queues of their type (`FUN_009b4fb0`): Build Off at type 4 subtype 3,
+Gladiator Arena at type 2 subtypes 2 and 1. A place without a queue in the list is unavailable.
+
+`GroupPlayState`: 0 hidden, 1 disabled, 2 enabled. The button asks JOINDIALOG_GROUPPLAY and sends 326
+with 2. The client **greys the button out itself** after the click and lights it up only when
+`gamequeuesavailable` arrives again. When the server refuses the request it has to send the parameter
+again even though nothing changed.
 
 **Invite** (`FUN_007e9570`), the same structure in the parameter and in RPC 328:
 
@@ -70,13 +81,29 @@ values are hidden and disabled *(order not read)*.
 | 3 | TargetInstanceUUID | optional UUID |
 | 4 | TimeOutSet | 1 bit |
 | 5 | HasExpiryTime | 1 bit |
-| 6 | ExpiryTimestamp | u64 |
+| 6 | ExpiryTimestamp | u64, **RakNet time of the server in ms**, not Unix time |
 | 7 | Accepted | 1 bit |
 | 8 | Status | ranged, max 7 (3 bits) |
 | 9 | InviteFailureHandled | 1 bit |
 
-The names of the statuses are not in the client as text. The status window has these texts:
-INVITED, WAITINGFORINPUT, WAITINGFORPLAYERS, LOADINGGAME, INVITEEXPIRED, QUEUED.
+How the client uses the status (`FUN_008cfad0`, `FUN_00ce2060`), while `TargetInstanceUUID` is set:
+
+| Status | Status window | Invite dialog |
+|---|---|---|
+| 0, 1, 3 | "Awaiting accept or decline" with the time left, "Invite expired" afterwards | opens |
+| 2 | "Game loading", only when `Accepted` is false | - |
+| 4 - 7 | hidden; 7 is the default | - |
+
+- With `Accepted` true the window shows "Waiting for other players to respond" and the time, whatever the
+  status is, and the dialog does not open (`FUN_00a705b0`).
+- The dialog opens for the component of **any** player the client sees, not only the own one. So
+  `clientgamequeuecomponent` has to be sent to its owner alone (`Data/OwnerOnly.txt`), otherwise the leader of a
+  group game gets the invites of the members standing next to them.
+- The dialog is closed only by its own buttons or its own timer, and when the timer runs out it sends 327
+  with 0. It does **not** close when the server clears the invite. 327 carries no invite UUID. If the
+  server withdraws an invite early and sends the next one, the old dialog declines the new invite. So an
+  invite must stay open until everybody has answered or it has expired, even when it can no longer
+  succeed.
 
 ### RPCs
 
@@ -88,9 +115,23 @@ INVITED, WAITINGFORINPUT, WAITINGFORPLAYERS, LOADINGGAME, INVITEEXPIRED, QUEUED.
 | 327 | `FF CE` | GameQueueRespondToInvite | C -> S | 1 bit present + u32, 1 bit accepted |
 | 328 | `FF CF` | GameQueueInviteFailed | S -> C | the invite structure |
 
-The first field of 327 is written like a queue CRC (`FUN_00799710`). 328 shows
+The first field of 327 is the queue CRC (`FUN_00799710`). 328 shows
 `GAMEQUEUE_INVITEFAILURE_MESSAGE`: not enough players accepted, "re-queuing for the next game". So the
-players who accepted stay in the queue *(inferred)*.
+players who accepted go back into the queue with their old waiting time.
+
+### In the emulator
+
+- `GameQueueTable` reads `Data/GameQueues.json`, only Build Off has `Playable` true.
+  `GameQueues` (one per server) holds the waiting players and the invites, checks them every 0.5 s and
+  keeps nothing over a restart.
+- An invite lasts `InviteTimeoutSeconds` plus the grace. When all have answered or the time is over, the
+  match starts if at least the minimum accepted, otherwise it fails: 328 to those who accepted and back
+  into the queue, all others are out.
+- A player who declined may join again at once. A player who disconnects leaves the queue and declines.
+- Group play is open to the leader when at least `MinimumGroupPlaySize` members are online and in no
+  match. The leader counts as accepted. If it fails nobody is put into the queue.
+- The unlock condition `Condition_FTUE_Unlock_Buildoff` is not checked, because the
+  FTUE is not finished.
 
 The world of a queue game carries its `GameQueueCRC` in [ClientConnected](Connection#clientconnected-3).
 
@@ -210,19 +251,19 @@ Adventure `PVP_Build_Off_Arena` (115), `MapSize_12x4x12`, fixed midday.
 ### Stages
 
 `GlobalConstants.BuildOff.Stages`. The numbers are the values of `currentstate` (table at `0x01404D10`,
-used by `FUN_009ad450`).
+used by `FUN_009ad450`). What the player sees:
 
-| State | Name | Seconds |
-|---|---|---|
-| 0 | WaitingForPlayers | 30 |
-| 1 | Begin | 5 |
-| 2 | Build | 600, sound warnings at 60 and 30 s |
-| 3 | Finished | 5 |
-| 4 | TakePhoto | 30 |
-| 5 | Visit | 15, per plot *(inferred)* |
-| 6 | Vote | 30 |
-| 7 | Awards | 30 |
-| 8 | TooManyQuitters | 1, then the consolation prize |
+| State | Name | Seconds | Screen |
+|---|---|---|---|
+| 0 | WaitingForPlayers | 30 | lobby (0x1E) with "Starting in" and Leave Lobby |
+| 1 | Begin | 5 | the topic (0x1A) |
+| 2 | Build | 600, sound warnings at 60 and 30 s | HUD with topic and time (0x19) |
+| 3 | Finished | 5 | "Time's Up" (0x23) |
+| 4 | TakePhoto | 30 | HUD and the camera (0x32); after the own `PhotoUUID` is set, a waiting text (0x24) |
+| 5 | Visit | 15 per plot, every player walks through all other plots | "Visiting next Island in" (0x20) |
+| 6 | Vote | 30 | photos of the others and three tokens (0x1F) |
+| 7 | Awards | 30 | Results, after Continue Rewards (0x22) |
+| 8 | TooManyQuitters | 1, then the consolation prize | Rewards with an apology (0x21) |
 
 ### Entity `BuildOff`
 
@@ -234,15 +275,36 @@ used by `FUN_009ad450`).
 | trackerkey | 3 |
 | userdatalist | 4 |
 
-An entry of `userdatalist`: `UserUUID`, `PhotoUUID`, `Score`, `Rank`,
-`Disqualified`, `CurrentIslandOwner`. The last one is the owner of the plot being visited
-*(inferred)*.
+- `currentstate` is ranged, max 9.
+- `timerexpirytime` is u64, the **RakNet time of the server in ms** when the stage ends (`FUN_00c715b0`
+  converts it with the clock difference, `FUN_00cd0340` shows it). Unix time gives an absurd countdown.
+- `topiccrc` is 1 bit present + u32, the CRC of the topic name.
+- `userdatalist` is an escaped count, max 0x20. Each entry:
+
+| # | Field | Encoding |
+|---|---|---|
+| 1 | UserUUID | optional UUID, the character |
+| 2 | PhotoUUID | optional UUID |
+| 3 | Score | ranged, max 0xFF |
+| 4 | Rank | ranged, max 0x10; from 1, 0 is no rank |
+| 5 | Disqualified | 1 bit, shown red without a rank |
+| 6 | CurrentIslandOwner | optional UUID, the owner of the plot this player visits now |
+
+**Leave Lobby** sends [JoinSocialHub](Worlds-and-Travel) with the id of the `BuildOff` entity in place of the player's
+own one, so the server has to accept both.
+
+The functions that JSON names lead to (`CompareWithDefault`) read JSON. The bit readers are in the second
+vtable of the component.
+
+The photo is an ordinary [NotifyPhotoCaptured](Photos) after the question "Do you want to
+keep your photo?"; the server puts its UUID into `userdatalist`.
 
 ### Voting
 
 **259 SetBuildOffScores**, client -> server, `FF 8A` (`FUN_00893900`): escaped count, max 3 (2 bits; at 3 one
 more bit, and when it is 1 the real count as u32). Each entry: optional UUID of the player voted for,
-score ranged max 3 (2 bits). A player hands out tokens, and one building can get at most 3 of them.
+score ranged max 3 (2 bits). Every player has **3 tokens in total** and Submit works only when all are
+placed. All other players are in the list, also with 0; the own building is not offered.
 
 The server must check that the entries are other players of this match, that the total does not exceed
 the tokens of a player and that each player votes once. A player who does not submit in time is
@@ -259,6 +321,52 @@ devices, crafting takes at most 1 s and needs no workbench.
 There are 173 `BuildOffTopics` in 18 categories. All use `BuildOffRewardSet_Default`: 500 XP and the loot
 tables `BuildOffReward_1stPlace`..`_6thPlace` (64-69), or `BuildOffReward_Consolation` (70). Prizes come by
 mail (`BUILDOFF_REWARD_MAIL_TITLE`, `_BODY`).
+
+### The Rewards window: `delayedrewardslist`
+
+`PVPInventoryComponent` of the player, parameter `delayedrewardslist` (index 44). Without it the window
+shows six placeholders. `FUN_00897ab0` takes the last entry of type 0.
+
+| Level | Encoding |
+|---|---|
+| list | escaped count, max 10 |
+| entry | list of prizes, 1 bit present + u32 mail title CRC, 1 bit present + u32 mail body CRC, type ranged max 1 (0 Build Off) |
+| list of prizes | escaped count, max 10; each is one present in the window |
+| prize | escaped count of stacks, max 8 |
+| stack (`FUN_00cd9bc0`) | item spec (`FUN_0085a490`), u32 quantity, u8, escaped count max 8 of 1 bit + u32 |
+
+The u8 and the last list were not read, the emulator sends 0 and an empty list. The two buttons are
+"tweet the photo" and BUILDOFF_RESULTS_NEXTGROUPGAME ("Next Round"); in the test both were grey and sent
+nothing.
+
+### In the emulator
+
+- `BuildOffMatch` runs one match in a world of the kind `BuildOff`, `Data/BuildOff.json` holds the
+  stages, topics, prizes and plots. `Tools/maps/make_build_off.py` makes both that file and the arena,
+  because **the original arena is not in our data**: six plots of 40 x 40 blocks with a floor that can be
+  dug 3 deep, and chests with all building items in front of each. The layout is ours. `Flag_A` is among the
+  items because challenge `QC_BuildOff_04a` asks for five placed flags.
+- The chests are unlimited like those of the [blueprint studio](Blueprints), a taken stack never runs
+  out. The client names the item of the chest when it is dragged straight to the hotbar, so the server
+  replaces that UUID with the one of the player's own copy.
+- The own inventory is put aside like in the studio and comes back at home. XP, mail and the wallet are
+  real.
+- Blocks can be changed only in the Build stage and only on the own plot.
+- Less than 3 players before Vote ends the match with state 8 and the consolation prize for those who
+  stayed. Leavers get nothing.
+- Players with the same score share the rank. A player who did not vote is disqualified and gets the
+  consolation prize without XP.
+- The photo stage ends early when all have a photo, the vote when all have voted.
+- The challenges with the action `BuildOff` count the match and the rank (`RankRequired`), `Place` with the
+  adventure `PVP_Build_Off_Arena` counts blocks. `FriendsRequired` of 02a is not checked. Build Off quests
+  are not offered as daily quests.
+
+Checked in game with three clients: join and leave, invite, decline, expired invite, group play, all
+stages, building on the own plot (also with a block dragged from the chest straight to the hotbar), refused
+digging on another plot, no damage between players, visits, votes, results with a disqualified
+player, prizes, a player who leaves and one whose client is killed, the way home with the own items.
+
+**Not checked in game:** four to six players, crafting in the arena beyond opening its window. A server restart ends the match without prizes, the players come back to the hub.
 
 `BuildCompetitions` is a different, older feature with NPC judges and a single tutorial competition.
 
@@ -281,17 +389,14 @@ Devices: `Leaderboard` (`usertimetrial`), `Leaderboard_PVP` (`userpvp`), `Leader
 
 ## Order of implementation
 
-1. Queues with Build Off: 326-328, the three player parameters, a world per match. Build Off is the only
-   PvP queue that was open in this build, and it needs no combat between players.
-2. The stages, photos, visits, 259, prizes by mail.
+1. Done: queues with Build Off.
+2. Done: the stages, photos, visits, votes and prizes.
 3. Damage between players with teams, respawn and spectating, then TDM.
 4. CTF: bases, flags, `teamflagdata`.
 5. Leaderboards, then the PvP and race activities of [published islands](Island-Publishing).
 
 ## Open questions
 
-- The binary form of the list parameters (`gamequeuesavailable`, `gamequeuesjoined`, `userdatalist`,
-  `mostrecentkill`, `teamflagdata`).
-- The invite statuses, the first two values of `GroupPlayState`, the fields of 132.
-- The number of tokens of a voter.
+- The binary form of `mostrecentkill` and `teamflagdata`.
+- The names of the invite statuses, the fields of 132.
 - Whether the PvP map files are available.

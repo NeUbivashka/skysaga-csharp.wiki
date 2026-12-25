@@ -260,8 +260,13 @@ using a deed, travel of the leader and a member to the islands, a leader and a m
 deed used by a member ("You need to be a guild leader to create guild islands", nothing is created), and
 the guild and a pending invitation surviving a server restart.
 
-Implemented but not tested in game: a tag in use, a full guild, the limits 50 and 100, the "came online" line, how the "you were kicked" notice looks, logging in on
-a guild island after being removed while offline, and reply 473 for a stranger joining the channel.
+Also checked (2026-12-25): a tag in use is refused regardless of case ("The guild tag is already in use"); the
+limits 50 and 100, at 100 the button to raise it disappears; a member removed while offline logs in to the hub
+and is refused the guild chat channel. The "came online" notification is sent at login (seen in the server log
+only).
+
+Implemented but not tested in game: a full guild, how the "you were kicked" notice looks, and reply 473 for a
+stranger joining the channel.
 
 ## Not done yet
 
