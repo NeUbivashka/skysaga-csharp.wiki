@@ -30,6 +30,7 @@
 - [Ore Veins](Ore-Veins)
 - [Trees](Trees)
 - [Terrain Generation](Terrain-Generation)
+- [Loot Chests](Loot-Chests)
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
 - [Temperature](Temperature)

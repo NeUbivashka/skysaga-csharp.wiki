@@ -240,4 +240,5 @@ items (`Metal_Ore` and `Keystone_Fragment`, 1 each). `Jobs[].GrinderXPMultiplier
 2, 1 for Crafter, Explorer and Unified. A screenshot of the original game shows "Gathered Brown
 Iron Chunks +4XP" at Unified rank 2; what selects the multiplier is not known
 ([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)). Until then the emulator gives
-1 XP for every gathered pickup (`Grinder_Harvest`) and every kill (`Grinder_Kill`).
+1 XP for every gathered pickup (`Grinder_Harvest`) and every kill (`Grinder_Kill`), and the 15 of the data for a
+[loot chest](Loot-Chests).

@@ -13,7 +13,7 @@ The client has the parsers of these tables, but no generator was found in it: th
 chunks. The tables are original; **how they are combined is reconstructed**, and an island of the real game with the same seed
 looked different.
 
-Not done: features (ruins, camps, caves, dungeons, bridges), chests, `Vegetation`, `Terrain` and `TerrainRock` spawn points,
+Not done: features (ruins, camps, caves, dungeons, bridges), `Vegetation`, `Terrain` and `TerrainRock` spawn points,
 `Island3DNoise` (overhangs), the `Subterranean` terrain. Not tested in game: `Jungle_Island_NoSea` and the smaller map sizes.
 
 ## Tables
@@ -75,6 +75,7 @@ Then the spawn points:
 | Trees | `TreeSpread` and `TreeClumped` of the topography, with its separation and selection noise. At least 5 apart, at most 220, none within 14 of the airship | data, limits are emulator choice |
 | Tree types | Per biome, as before | emulator choice |
 | Creatures | 14 packs of 3 on even ground, 40 from the airship and 34 from each other. The names come from the [region map](Test-Maps#region-maps) | emulator choice |
+| [Chests](Loot-Chests) | One big chest, major chests beside creature packs and minor chests on even ground, 24 from each other | limits from the data, places are emulator choice |
 | [Metal ore](Ore-Veins) | Up to 60 veins of up to 3 blocks: 40 on cliff faces, the rest inside the rock | emulator choice; the data has underground spawn points only |
 | Metal of a vein | `Metal_1`, `Metal_2`, `Metal_3` of the palette with frequencies 10 : 5 : 1 | `BiomeRandomMaterialFrequencies` |
 
@@ -88,7 +89,6 @@ A 12 x 4 x 12 island has about 5.5 million blocks and takes 2 to 3 seconds to bu
 
 `MapGeneratorGlobalConstants` has numbers that are not used yet:
 
-- At most 6 major and 8 minor chests per map, for every difficulty.
 - Creature packs: terrain budget 44, 11 per voxel area squared, times 0.9, 1.0 or 1.1 by difficulty and 1.05 at night. What a
   creature costs from the budget was not traced.
 - Rock proportions by difficulty: Easy 0.6 / 0.3 / 0.1, Medium 0.5 / 0.35 / 0.15, Hard 0.4 / 0.35 / 0.25.

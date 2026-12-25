@@ -724,7 +724,8 @@ The emulator keeps the letter in `placed_devices.logic` (`Letter`). The wires st
 Every chest type in 36731 has `clientperuserinventorystorecomponent.islootfountain` = true in
 `Entities.json`. Bindings (`FUN_00AE5920`): UserList, UserInventoryStateList, IsLootFountain (a
 single bit). With the flag set the client only lets the player take items; it never sends a
-transfer into the chest. A storage chest needs it sent as false.
+transfer into the chest. A storage chest needs it sent as false. With `islootchest` set as well it is a
+[loot chest](Loot-Chests), which has no window.
 
 Chest_Generic_Major has `owneronly` = true; the chest needs `clientownercomponent.owner` set to
 the player's character for interaction.
