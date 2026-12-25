@@ -304,7 +304,7 @@ handler: only its name is left in the table.
 | 289 | `FF A8` | RPCDebugAddNotification |
 | 290 | `FF A9` | RPCAiStateAudioEvent |
 | 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
-| 292 | `FF AB` | RPCAllowHomeIslandToBeEdited |
+| 292 | `FF AB` | [RPCAllowHomeIslandToBeEdited](Island-Publishing#292-allowhomeislandtobeedited) |
 | 293 | `FF AC` | RPCExtraHomeIslandCreated |
 | 294 | `FF AD` | [RPCExtraBlueprintStudioCreated](Blueprints#294-extrablueprintstudiocreated) |
 | 295 | `FF AE` | [RPCPerformJump](Client-RPCs#295-performjump) |

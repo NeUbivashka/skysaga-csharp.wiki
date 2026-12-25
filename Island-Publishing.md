@@ -5,8 +5,8 @@ Publishing puts a snapshot of a home island or a guild island into the community
 Visits advance a reward track, likes and favourites are kept per character, promotions pay visitors for
 playing the activity of the island.
 
-**Status in the emulator:** implemented. The server side was checked with two real clients on
-2026-12-25, the windows of the client were **not**, see [Tests](#tests).
+**Status in the emulator:** implemented. The packets, the web API and the windows of the client were
+checked with two real clients on 2026-12-25, see [Tests](#tests).
 
 ## Data
 
@@ -17,15 +17,19 @@ playing the activity of the island.
 | Mail for the first publish | `Published_Island_Reward_Mail` (3 attachments, 50 `Home_Island_Promoter` among them) |
 | Price of promotions | 5 hard currency for 50 |
 | `EngagementRewardPromisedTimeSeconds` | 600 |
-| Reward track | job challenge `RewardTrack_PublishedHomeIsland`, index 1539 |
+| Reward track | job challenge `RewardTrack_PublishedHomeIsland`, table index 1539, id 1540 |
 | Track stages | 3, 10, 15, 25, 50, 60, 75, 80, 90, 100 visits, mails `Island_Visits_Reward_Track_Mail_01`..`_10` |
 | `ProgressForOneHardCurrency` | 1.0, one missing visit costs one hard currency |
 | `RepeatFinalStage` | true |
-| Island quests | `HI_*`, indexes 1131-1136: the promoted engagement gives 100 XP and `HomeIslandEngagement_Reward_Mail`, the ordinary one 50 XP |
+| Island quests | `HI_*`, table indexes 1131-1136 (ids 1132-1137): the promoted engagement gives 100 XP and `HomeIslandEngagement_Reward_Mail`, the ordinary one 50 XP |
 | `Home_Island_Promoter` | `OnCollectedByPlayerActions` -> PromoteIsland |
 | `Current_Home_Island_Promoter` | equipped action PromoteCurrentIsland, category `PromoteIslandAction`, id 1728 |
 
 The mail texts use `{islandName}` and `{islandOwnerName}`.
+
+**Job challenge ids start at 1.** The client numbers its 2010 job challenges 1 to 2010 and uses 0 for
+"none", so the id on the wire is the index in the table plus 1. This was compared with the client memory
+for all 2010 entries. It applies to `activerewardtracklist` and to RPCs 335 and 336.
 
 ## In the client
 
@@ -64,6 +68,24 @@ The mail texts use `{islandName}` and `{islandOwnerName}`.
 The CRC is the usual text hash: CRC32 with polynomial 0x04C11DB7, initial value 0, not reflected,
 over the lowercase text.
 
+### Windows
+
+| Window | Where | Notes |
+|---|---|---|
+| Publish | key Y, or "Publishing" in the HUD on an own island | tabs Details, Tags, Photos; the client checks the name itself |
+| Community browser | Atlas (N), Island Browser | tabs Community, My Islands, Favourites; name search and sorting |
+| My Islands | Atlas, Home Islands | visits, likes, reward track, "Friends can edit" |
+| Featured islands | three slots on the Atlas | an empty slot shows "Invalid Island" |
+| Island Details | opens on entering a published island | activity text and promotional rewards; it takes the input until "Let's Go!" |
+
+A My Islands row (`FUN_00a2cce0`) shows the reward track of the island. While the progress is below the
+stage it offers "Claim Now!" with the price in hard currency (RPC 335), at the full stage it offers
+"Claim your reward!" (RPC 336). With an unknown challenge id the row shows a price of 0.
+
+The browser asks for the details of a card only when the card is not cached. A card that is known without
+details keeps an inactive like button until something else asks for them, for example entering the island.
+That is the client's own behaviour.
+
 ## RPCs
 
 ### 291 SetIslandPublished
@@ -83,6 +105,13 @@ Server -> client, `FF BA`, one u32. The table is at `0x012F9880`:
 
 There is no success RPC. The client sees success through `published` of HomeIslandCustomisation.
 
+### 292 AllowHomeIslandToBeEdited
+
+Client -> server, `FF AB`, 130 bits: optional island UUID, 1 bit allow. It is the check box "Friends can
+edit" of the My Islands row. `FUN_00968200` flips the box and sends
+`POST /api/persistent-record/world/buildpermission/set`; the callback `FUN_00969D90` sends this RPC only
+when the web call succeeded, otherwise it puts the box back.
+
 ### 299 PlayerKicked and 300 PlayerKickConfirmed
 
 299 is server -> client, reason ranged max 2: 0 `PLAYER_KICKED_UNPUBLISHED`, 1
@@ -90,11 +119,15 @@ There is no success RPC. The client sees success through `published` of HomeIsla
 
 ### 306 InformWorldLiked
 
-Client -> server, `FF B9`: island UUID, 1 bit liked, 1 bit own island.
+Client -> server, `FF B9`: island UUID, 1 bit "the owner is a friend" (card `+0x18` bit 0, from
+`relationship/info`), 1 bit "own island" (card `+0xC0` bit 1). It is sent only after a successful
+`world/like`, never after an unlike, and it does not say whether the island is liked. The web calls store
+the like; this RPC only tells the game server to notify the owner.
 
 ### 335 RewardTrackStageBuy, 336 RewardTrackStageClaimCompleted
 
-Client -> server, `FF D6` and `FF D7`: challenge index ranged (count - 1), island UUID.
+Client -> server, `FF D6` and `FF D7`: challenge id ranged (max 2010, the number of
+challenges), island UUID. The id is the table index plus 1.
 
 ### 337 PromotionAddedToIsland
 
@@ -129,12 +162,14 @@ All paths start with `/api/persistent-record`. Requests that take a list accept 
 | `GET character/favourite/findAll/<character>` | list of UUIDs, own character only |
 | `POST world/buildpermission/batch` | `{<uuid>: bool}` |
 | `POST world/buildpermission/character/batch` | `[{world, worldPermission, characterPermission}]` |
+| `POST world/buildpermission/set` | `{}`; request `{"world": <uuid>, "canBuild": bool}` |
 | `POST curatedcontent/ugcbrowserworldcontent/_search` | search, see below |
 | `POST curatedcontent/dsscontent/_search` | `{worlds: [{id}]}`, featured islands |
 
 `world/like/character/batch` is parsed by `FUN_0096B400`, which walks an array of named entries. The
-emulator answers `{"result":[{"<uuid>"},1,...]}`, which is not valid JSON. This format comes from the
-decompiled parser and was not confirmed on screen.
+emulator answers `{"result":[{"<uuid>"},1,...]}`, which is not valid JSON. The parser `FUN_00c0b1e0` keeps
+the name that has no value and gives it to the next element. Confirmed on screen: the thumb of a liked
+island is blue again after the client has reloaded the island.
 
 **Island card:** `ownerType` is `C` for a character and `G` for a guild, `created` and `updated` are
 milliseconds, `photoIds` is an array of UUID strings, `engagement` is the activity name, elements of
@@ -143,7 +178,8 @@ milliseconds, `photoIds` is an array of UUID strings, `engagement` is the activi
 **Search** request: `first`, `pageSize`, `promotedCount`, `sort`, `nameSearch`, `ownerNameSearch`.
 `sort` is one of `hotness`, `likes`, `visits`, `oneDayLikes`, `oneDayVisits`, `sevenDayLikes`,
 `sevenDayVisits`. Response: `totalHotWorldCount`, `hotUgcWorlds` and `promotedUgcWorlds`, both lists of
-`{id, thumbnails}`. The client then asks for the cards and counters of these ids.
+`{id, thumbnails}`. `thumbnails` is a list of complete [photo records](Photos#photo-record), not of ids. The
+client then asks for the cards and counters of these ids.
 
 ## Implementation
 
@@ -190,6 +226,14 @@ request.
 * Creature cages never spawn on the original home island. On a copy, a cage without wires is always open
   and a wired one follows its signal. See [Creature AI](Creature-AI).
 
+### Friends can edit
+
+`world/buildpermission/set` sets `worlds.build_access` of an own home island to `Friends` or back to
+`Owner`. A friend of the owner may then build on that island only; a grant to one Hero
+([RPC 90](Client-RPCs#90-allowfriendtoedithomeisland)) still covers all islands of the owner. RPC 292
+applies the change at once to the visitors who stand there (`canEditMap`, `canCreateDevices`,
+`canDamageDevices`). Every voxel action is checked again on the server.
+
 RPCs 63 and 64 also refuse the inventory of another player, a creature or an NPC. Before this change a
 forged packet could take items from them on any world.
 
@@ -207,6 +251,9 @@ viewpoint, otherwise `HI_TakePhotoOfPlayer`, which needs another player in the p
 reward is available, otherwise `HI_EngageWithNonPromotedIsland`. Finishing the photo quest finishes the
 engagement. A rewarded one uses up one promotion and is possible once per character and island. If the
 island gained or lost its promotions during the visit, the quest is swapped at that moment.
+
+The viewpoint is not in the entity list of the photo packet: the server checks it itself, see
+[Quest photos](Photos#quest-photos).
 
 The bit "reward promised" of RPC 137 reserves the reward for 600 seconds.
 
@@ -230,9 +277,9 @@ These are not in the client data:
 
 ## Tests
 
-Two real clients, 2026-12-25, against a copy of the database. The RPC handlers were called on the server
-with the packet bits of the tables above, because the windows could not be operated. The clients loaded
-the islands, travelled and were sent home for real.
+Two real clients, 2026-12-25, against a copy of the database. The rows of the first table were started on
+the server with the packet bits of the tables above. The rows of the second table were done with mouse and
+keyboard in the client.
 
 | Checked | Result |
 |---|---|
@@ -250,10 +297,21 @@ the islands, travelled and were sent home for real.
 | Photo quest on an island promoted during the visit | quest swapped to the promoted one, same reward |
 | Search, sort, counters, likes, favourites over HTTP | ok, with and without a session |
 
-**Not tested:** the publish window, the island browser and its cards, the like button, the reward track
-window and every text on screen; whether the client answers 299 with 300 by itself (in the runs the
-timeout was used); `Current_Home_Island_Promoter`; photos and viewpoints;
-explosions and attacks on a copy; featured islands with content.
+| Checked in the client | Result |
+|---|---|
+| Publish window: name check, activities, tags, photos, Publish, Republish, Unpublish, Buy 50 | ok, congratulation shown |
+| Kick after an unpublish | the client answers 299 with 300 |
+| Browser: cards, pictures, sorting, search, View profile, Go to published | ok |
+| Like, unlike, state after travelling; remove a favourite | ok |
+| Featured slot with an island, confirmation, travel | ok |
+| My Islands: claim 3/3, then 0/10, buy the stage | mail opened, 10 hard currency paid, 10/10 |
+| Friends can edit on and off with a friend on the island | a bomb damages the block / does not |
+| Bomb on a copy | no block damaged |
+| Photo of the viewpoint on a promoted island | "Island Completed!", 100 XP, mail, promotions 100 -> 99 |
+| `Current_Home_Island_Promoter` used on the own island | banner "1 promotions added", 99 -> 100 |
+
+**Not tested:** adding a favourite with the button (it was added over HTTP); the report button; attacks on
+the devices of a copy; islands of a second home island slot; more than two players.
 
 ## Not done yet
 
@@ -261,4 +319,3 @@ explosions and attacks on a copy; featured islands with content.
   instead.
 * The check that the activity's devices stand on the island is left to the client.
 * The player parameter `notificationlist` (sync index 121) and its notifications.
-* `world/buildpermission/set`.

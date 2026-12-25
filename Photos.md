@@ -28,8 +28,8 @@ Client → server, stub `FUN_00862610`.
 | Field | Bits | Encoding |
 |---|---:|---|
 | capture id | 1+7 or 1+32 | bit 0 then ranged max 0x7F, or bit 1 then a full-width u32 (`FUN_008622D0`) |
-| camera position | 49 | X 17, Y 15, Z 17 bits ([fixed point](Packet-Format#fixed-point-values), `FUN_00859080`) |
-| player position | 49 | same |
+| player position | 49 | X 17, Y 15, Z 17 bits ([fixed point](Packet-Format#fixed-point-values), `FUN_00859080`) |
+| camera position | 49 | same |
 | player facing | 24 | three `v * 64 + 0x40`, ranged max 0x80, clamped to ±1 (`FUN_008621B0`, `FUN_0077A3B0`) |
 | camera direction | 24 | same |
 | avatar | 1 | 1 for the automatic avatar photo |
@@ -37,7 +37,27 @@ Client → server, stub `FUN_00862610`.
 | entity list | | escaped count, escape 0x80 (`FUN_008633E0`), then a full-width u32 each |
 
 The capture id is the client's own counter (`PhotoManager +0x64`); the server only echoes it.
-The two positions and directions come from `FUN_007B7220`: the camera object and the player.
+The two positions and directions come from `FUN_007B7220`: the camera object and the player. The order was
+checked with a selfie: the first position is on the ground, the second is 3 m in front of the player, and
+the second direction points back at the player.
+
+## Quest photos
+
+A `TakePhoto` job challenge is evaluated by `FUN_00DEAC90`. The client runs it every frame in photo mode
+(`FUN_009165D0` -> `FUN_00BB7620`) for the text "Quest subject is in frame", but it sends no result: the
+server has to decide from the packet. `MustBePhotoOf` selects the test:
+
+| Value | Subject | Test |
+|---|---|---|
+| 1 Creature, 2 NPC, 4 Player | entities within `MaxDistance` of the camera | must be in the entity list of the packet, and close to the camera direction |
+| 3 Landmark | landmarks of the map | the camera ray of length `MaxDistance` hits the box |
+| 5 Viewpoint | `Lumo_Viewpoint_Titan` | the centre of its box is closer than `MaxRadius` to the segment from the camera along the camera direction, `MaxDistance` long |
+
+`HI_TakePhotoOfViewpoints` uses `MaxDistance` 20 and `MaxRadius` 3. A viewpoint is **not** in the entity list;
+the list of a correct viewpoint photo can be empty.
+
+The emulator tests Player and Viewpoint. The centre of the viewpoint is the middle of its linked voxels. For
+a player it checks the entity list and the distance to the camera, not the angle.
 
 ## PhotoValidated (267)
 
@@ -107,13 +127,13 @@ constants); a mismatch logs "Hash for downloaded photo … doesn't match" and re
 
 | Request | Body | Response |
 |---|---|---|
-| `GET /api/binary-storage/photos/<uuid>` (HTTPRPCPhotoGetMetadata) | | `results`: array, the first item is the record (`FUN_00820980`) |
+| `GET /api/binary-storage/photos/<uuid>` (HTTPRPCPhotoGetMetadata) | | the record itself is the `result`; inside a `results` array the picture stays empty |
+| `POST .../_searchRandomByWorldId` | `id`: world UUID | `totalHits`, `results` (one random record) |
 | `POST .../<uuid>/access` | `params`: `photoUUID`, `visibleFriends`, `visiblePublic` (booleans) (`FUN_00862EC0`) | |
 | `POST .../_searchByCharacterAndWorldId` | `characterId`, `worldId`, `pageStart`, `pageSize` at the top level; the profile album sends no `worldId` | `totalHits`, `results` (records) (`FUN_009E1E60`) |
 | `POST .../_searchAvatarByCharacterId` | `{"id": <character uuid>}` | `results`: array; the first item's `uuid` is fetched with GetMetadata (`FUN_008986D0`) |
 
-Other photo requests in the client: `_searchByName`, `_searchRandomByWorldId`,
-`_searchByMapSpec`, `_multiLikeGet`, `_whichIsCooler`, `_whichIsCoolerOutcome`, `_report`, and
+Other photo requests in the client: `_searchByName`, `_searchByMapSpec`, `_multiLikeGet`, `_whichIsCooler`, `_whichIsCoolerOutcome`, `_report`, and
 `/api/persistent-record/curatedcontent/ugcbrowserphotocontent/_search`.
 
 ## Emulator
@@ -126,5 +146,6 @@ Other photo requests in the client: `_searchByName`, `_searchRandomByWorldId`,
 - A new avatar photo replaces the owner's older avatar photos (emulator choice).
 - `_searchByCharacterAndWorldId` returns the owner's non-avatar photos, of `worldId` when the
   request names one and of every world otherwise; other players see only photos with
-  `visiblePublic`. The other searches answer empty.
+  `visiblePublic`. `_searchRandomByWorldId` picks one public photo of the world. The other searches answer
+  empty.
 - PhotoDelete deletes the row when the sender owns it.
