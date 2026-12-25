@@ -197,7 +197,7 @@ not need to handle it. The layout, for reference:
 | Field | Bits | Encoding |
 |---|---:|---|
 | slot | 8 | ranged max 0xF9 (`FUN_008575B0`); `FUN_00993D70` clamps it to 0xF9 first |
-| quantity | 1+7 or 1+32 | bit clear: ranged max 0x40; bit set: full-width u32 (`FUN_00857520`) |
+| quantity | 1+7 or 1+32 | see [Item amounts](#item-amounts) |
 
 The fields use the same writers as [InventoryItemDrop](#59-inventoryitemdrop-and-60-inventoryitemdestroy).
 
@@ -256,9 +256,20 @@ Stubs `FUN_00857880` (drop) and `FUN_00995800` (destroy), same fields:
 |---|---:|---|
 | entity | 32 | full-width u32, the inventory owner |
 | slot | 8 | ranged max 0xF9 (`FUN_008575B0`) |
-| quantity | 1+7 or 1+32 | bit clear: ranged max 0x40; bit set: full-width u32 (`FUN_00857520`) |
+| quantity | 1+7 or 1+32 | see [Item amounts](#item-amounts) |
 
 Seen: drop `C1 00 00 06 A6 0D 01` (slot 13, 1), destroy `C2 00 00 06 A6 09 03` (slot 9, 3).
+
+### Item amounts
+
+RPCs that take an amount of items out of a stack write it with `FUN_00857520`:
+
+* 1 bit 0, then a ranged number with maximum 0x40 (7 bits), for amounts up to 64;
+* 1 bit 1, then 32 bits with the bytes of the number in **little-endian** order. This is not the
+  full-width u32 of the other fields, which is big-endian. 100 is sent as `64 00 00 00`.
+
+Used by 59, 60, 63, 64, 71 and [119](Blueprints#at-the-projector-client---server). Read as big-endian,
+moving more than 64 items at once asks for a huge number. Emulator: `BitStreamExtensions.ReadItemAmount`.
 
 ## Actions
 

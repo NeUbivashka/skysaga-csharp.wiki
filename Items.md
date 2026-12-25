@@ -31,6 +31,20 @@ hotbar, the equipped items, crafting slots and several RPCs.
 | detail kind | 2 | ranged max 2 |
 | detail | varies | kind 0: UUID; kind 1: string; kind 2: nothing |
 
+The client builds the detail in `FUN_00C059E0`. The first one that the item has is used:
+
+| Item has | Detail |
+|---|---|
+| BlueprintDataStoreComponent | the [blueprint](Blueprints#projector-and-its-item) UUID |
+| PhotoComponent | the photo UUID (`FUN_00C08E00`) |
+| MysteryCraftingPropertiesComponent | its reference, UUID or string (`FUN_00B2FB60`) |
+| HomeIslandReferenceComponent | the island UUID (`FUN_0093DFD0`) |
+
+After every change of the equipped items the client compares kind, materials, taught item, item UUID and
+detail with its inventory entity (`FUN_00BFEFD0`, `FUN_00796FF0`, `FUN_00798F70`). If one of them differs
+it empties the hand. The server fills in the detail of a blueprint. Photos and mystery items in the hand
+were **not tested**.
+
 An empty reference (kind 0, no materials, nothing optional, detail kind 0 with no UUID) is
 **19 bits**. A reference to an item by its UUID, with detail kind 0 and no detail UUID, is
 **147 bits**.

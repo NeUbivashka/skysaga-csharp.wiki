@@ -10,6 +10,7 @@ the handlers.
 | `RecipeTradeIn` | `HUB_NPC_RecipeBuyerShop` ("City Treasurer") | sells any sellable item |
 | `NPCRepair` | `HUB_NPC_RepairShop` | [repairs](Durability-and-Repair) |
 | `NPCMysteryBox` | `HUB_NPC_MysteryBoxShop` | opens and sells [Mystery Boxes](Mystery-Boxes) |
+| `BlueprintShop` | `HUB_NPC_BlueprintShop` | takes a free [Blueprint Draft](Blueprints#in-the-interface) |
 
 ## Locked vendors
 

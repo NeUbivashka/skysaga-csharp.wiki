@@ -718,7 +718,7 @@ putting into one):
 | source | 32 | full-width u32, the inventory's entity |
 | target | 32 | full-width u32 |
 | slot | 8 | ranged max 0xF9, slot in the source |
-| quantity | 8 or 33 | bit 0 then ranged max 0x40, or bit 1 then 32 bits (`FUN_00857520`) |
+| quantity | 8 or 33 | [item amount](Client-RPCs#item-amounts): bit 0 then ranged max 0x40, or bit 1 then 32 bits little-endian (`FUN_00857520`) |
 | option | 4 + 2 | ranged max 9, then two bits (`FUN_00998140`) |
 | flag | 1 | |
 
