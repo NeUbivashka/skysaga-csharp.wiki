@@ -4,8 +4,8 @@ Players join a **game queue** from the destination screen or a PvP post. When en
 server creates a world and invites them. The same queues serve three kinds of games: team fights (Team
 Deathmatch, Capture the Flag), the building contest **Build Off** and the end-game dungeons.
 
-**Status in the emulator:** the queues, **Build Off** and **Team Deathmatch** work and were played through
-with three 36731 clients. Capture the Flag, the end-game dungeons and the leaderboards are not implemented;
+**Status in the emulator:** the queues, **Build Off**, **Team Deathmatch** and **Capture the Flag** work and
+were played through with three 36731 clients. The end-game dungeons and the leaderboards are not implemented;
 their sections are the result of reading the client and GeoData. Conclusions that were not read directly
 are marked *(inferred)*. `CanDamagePlayers` follows the game mode, see [Connection](Connection), and the
 player gets the permission `game.pvp.access`.
@@ -260,10 +260,10 @@ player has `teamindex` 155 with the default 2. `team1` in the names above is red
 |---|---|
 | `PVPBase` | `dimensions` 0, `nodecrc` 1, `oppositeflaginbase` 2, `ownflaginbase` 3, `position` 4, `scale` 5, `teamindex` 6, `yawdegrees` 7 |
 | `PVPFlagPickup_Red`, `_Blue` | a pickup with `teamindex` 12 |
-| `PVPFlag` | the carried flag, `teamindex` 1 |
+| `PVPFlag` | `nodecrc` 0, `teamindex` 1, an empty transform. No use for it was found, the emulator does not create it |
 
-The flags are resources 1123 `PVP_Flag_Blue` and 1124 `PVP_Flag_Red` with the action
-`ThrowUsedItemAsPickup`, so the carrier can throw the flag. The posts are resources 1125 `PVP_Post` and
+`nodecrc` of all of them is left unset, the client finds the models itself. The flags are resources 1123
+`PVP_Flag_Blue` and 1124 `PVP_Flag_Red`, see [Capture the Flag](#capture-the-flag). The posts are resources 1125 `PVP_Post` and
 1126 `PVP_Post_Builder`.
 
 ### RPCs
@@ -323,6 +323,103 @@ Tested with three clients and shortened queue times: queue, all phases, sword an
 kill, assist, score, kill banner, scoreboard, XP, fall out of the world, spectating, respawn, lost items, end
 by score, by time and by a team that left, return home. **Not tested:** the change of team (the pause menu
 of 36731 shows only Continue, Options and Quit Game, so the request could not be sent), the real queue times with four or more players, first kill and revenge challenges, the block limits in the bases.
+
+### Capture the Flag
+
+#### `clientctfcomponent`
+
+Entity `CaptureTheFlag`. Reader `FUN_00BCF440`, bindings vtable `0x0133ADA4`.
+
+| Parameter | Encoding |
+|---|---|
+| teamflagdata | escaped count, max 2 (`FUN_00BCF650`): 2 bits, and at 2 one more bit that says whether the real count follows as u32. Always two entries: red, blue |
+| flagresetongroundtime, flagresetoncapturetime | seconds, ranged max 0x5A (`FUN_00BCF160`) |
+
+Each entry (`FUN_00BCF7B0`):
+
+| # | Field | Encoding |
+|---|---|---|
+| 1 | Flag | u32 entity. Its use was not found; the emulator sends the inventory item of the flag |
+| 2 | FlagCarrier | u32 entity of the player who holds the flag, 0 for nobody |
+| 3 | WorldFlag | u32 entity of the pickup in the world, 0 when there is none |
+| 4 | PreviousFlagEvent | ranged max 5 |
+
+| PreviousFlagEvent | Meaning | HUD message (`FUN_00928550`) |
+|---|---|---|
+| 0 | dropped | "TestPilot has dropped the BLUE FLAG" |
+| 1 | taken | "TestPilot has the BLUE FLAG!" |
+| 2 | returned to the base | "BLUE FLAG returned to the base" |
+| 3 | captured | "TestPilot captured the BLUE FLAG!" and "RED TEAM SCORED A POINT" |
+| 4 | exists in the code, never needed | |
+
+The message and the sound (`FUN_007B1360`) come only when the event differs from the one before and either the
+carrier changed, or the event went from 0 or 3 to 2, or from 4 to 3; and only in phase 6
+(`FUN_006FF060`, client events 0x4D-0x50). The text under the score ("At the base", "with TestPilot!", "On the
+ground") follows from the same data.
+
+The HUD looks up the bases by the tracker key `pvpbasekey` and the team (`FUN_007B18D0`) and keeps the result.
+It does so only while `WorldFlag` of that team exists, so both bases and both flags must be in the world when
+the player enters.
+
+#### `clientpvpbasecomponent`
+
+Entity `PVPBase`. Reader `FUN_00D41C70`, bindings vtable `0x0135DA78`.
+
+| Parameter | Encoding |
+|---|---|
+| dimensions | x, y, z, each ranged max 9 and one less than the size (1 to 10, `FUN_00CBC470`) |
+| ownflaginbase | 1 bit |
+| oppositeflaginbase | 1 bit |
+
+`FUN_008E9460` and `FUN_00CF7790` choose the hint at the own flag from `ownflaginbase`: "Bring the enemy flag
+here!" or "Defend the flag from enemy capture!" (not looked at in the game).
+
+#### Taking, holding and throwing a flag
+
+1. In the base and on the ground the flag is an ordinary [resource pickup](Resource-Pickups) of the type
+   `PVPFlagPickup_*`. `AutoCollectStyleOverride` is `None`, so it is not collected by walking over it: the player holds E for
+   about half a second. The client sends `ResourcePickupAction`, the server sets `owningentity`, and the client
+   asks to finish the pickup.
+2. The client also offers "Pick Up" at the flag of the own team, but does not send it, because
+   `AllowSameTeamUse` of the item is false (`FUN_00C49630`). The server checks it too.
+3. `EquipInSpecialSlotOverride` is true only for the two flags. Such an item sits in
+   **`inventoryentitylist[6]`** (`FUN_008B2D90`), and because it is two-handed the same item is in **slots 0 and 1
+   of `equippeditemspecs`**. With the item in slot 6 of `equippeditemspecs` the HUD worked, but the flag was not in the
+   hands and could not be thrown.
+4. While slot 6 is taken the client refuses every other item (`FUN_00BFD250` returns 6): "You cannot change equipment
+   while holding this". `RestorePreviousOnUnequip` is true, so the server puts the items from before back
+   into the hands when the flag leaves.
+5. The left mouse button runs `ThrowUsedItemAsPickup`: RunActionList with list 1809 in 36731 and the direction
+   of the look.
+
+`Tool_PVPFlag` lowers `RunSpeed` and `SprintSpeed` by 2. The client applies this itself; it was not measured.
+
+#### In the emulator
+
+`TeamFlags` adds the flags to `TeamMatch`; the section `CTF` of `Data/TeamGames.json` has the rules. The arena is the one of
+Team Deathmatch, the map spec names the adventure 118 `PVP_CTF_Castle`. **The original CTF maps are not in our
+data.**
+
+- 3 captures or 600 s end a round, two won rounds win the match, at most three rounds. Phases, teams, damage, respawn
+  and leaving are as in Team Deathmatch. Kills give no team points.
+- A capture needs the enemy flag inside the zone of 5 x 5 blocks around the own flag, and the own flag at home.
+  If the own flag comes back while the carrier waits in the zone, the capture counts at once.
+- The flag drops when the carrier dies, leaves or throws it. The throw goes up to 6 blocks and stops at a wall. A
+  flag thrown to the own base also counts for the player who carried it last.
+- A dropped flag returns after 7 s, a captured one after 5 s, one without ground below it at once.
+- Between rounds the flags go home and the hands get their items back.
+- `numteam1flagstolen*` counts how often the red flag was taken from its base, `numteam2flagstolen*` the blue one
+  *(meaning inferred)*.
+- A capture gives the 150 XP of `Grinder_PVPCaptureFlag` ("Captured The Flag"). In the personal score a capture is 2 points, a
+  kill and an assist 1.
+
+The zone, the throw distance and the personal points are our own choice, the data has no values for them.
+
+Tested with three clients and shortened times: taking, carrying, throwing, drop by death (also shot by an
+enemy), drop by leaving, throw into a hole, both returns, no capture while the own flag is away, captures of both
+teams, end by score and by time with the flag in the hands, the second round, results, match end by a team that left, the challenges 1021, 1022 and
+1034. **Not tested:** the real queue with four or more players, a capture by a throw, the
+speed of the carrier, the challenges for a finished or won round.
 
 ### Job challenges
 
@@ -484,11 +581,11 @@ Devices: `Leaderboard` (`usertimetrial`), `Leaderboard_PVP` (`userpvp`), `Leader
 1. Done: queues with Build Off.
 2. Done: the stages, photos, visits, votes and prizes.
 3. Done: damage between players with teams, respawn and spectating, TDM.
-4. CTF: bases, flags, `teamflagdata`.
+4. Done: CTF.
 5. Leaderboards, then the PvP and race activities of [published islands](Island-Publishing).
 
 ## Open questions
 
-- The binary form of `teamflagdata`.
+- What the client does with `Flag` in `teamflagdata` and with the entity `PVPFlag`.
 - The names of the invite statuses, the fields of 132.
 - What opens the spectator screen 0x27 in other builds.
