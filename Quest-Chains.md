@@ -48,7 +48,7 @@ Heroic Forest armour").
 
 Each faction has its own quest giver in the city, an entity with `questvendorcomponentdata` = `dailyfactionquests`: `HUB_NPC_Explorer` (Peregrine Wayfinder),
 `HUB_NPC_Crafter` and `HUB_NPC_Gladiator`. A quest can be accepted and handed in only there, so a hub map without one of them locks a whole faction.
-`HUB_NPC_ExpertQuests` (`harddailyfactionquests`) and `HUB_NPC_CommunityQuests` (`communityquests`) are not in the hub map of the emulator.
+`HUB_NPC_ExpertQuests` (`harddailyfactionquests`) gives the [expert quests](#expert-quests). `HUB_NPC_CommunityQuests` (`communityquests`) is not in the hub map of the emulator.
 
 The quest giver has two windows. "Completed Quests" lists what is ready to be handed in, with Submit
 ([MarkChallengeComplete](Jobs-and-XP#markchallengecomplete-93)); Skip leads to "Available Quests". The quest log (`Q`) can only discard a quest.
@@ -179,3 +179,64 @@ The Forest chain starts when a player without any `QC_ForestMastery_` quest ente
 
 Not tested: the links after `Step03_C`, the Desert and Jungle chains beyond the offer, the end of a chain (`UnlockEndGame_*`) and rank 10 of a medal, `OnlyAtDay`, a Medium adventure;
 of the dailies: the Gladiator quests for falling, revenge and first blood in a real match, quests that need two friends, the rest of the Race, Build Off and Blueprint chains.
+
+## Expert quests
+
+Kentigern the Pale, `HUB_NPC_ExpertQuests` (`questvendorcomponentdata` = `harddailyfactionquests`, faction Explorer), offers the challenges with `IsMasterChallenge`
+(`EndGameDaily_*`, 78 in the data, 60 of them `AvailableForDailies`). They go in the second list of the job, `MasterAvailableJobChallengeList`
+([Jobs and XP](Jobs-and-XP)), and are rolled at the same time as the normal dailies.
+
+Unlocking:
+
+1. His narrative list has `UnlockCondition` = `Condition_AtLeastOneBiomeMasterySigil`, true when any of the four realm medals is at rank 10
+   (condition test `SigilLevel` with `Sigil` and `SigilLevel`). The rank of a medal is the number of completed challenges with that medal in
+   `Awards.EnableSigil`. For the Forest medal the tenth is `QC_ForestMastery_Step10_A_Speak` (Tao Ying).
+2. Before that he says one of `Narrative_EndGame_Denied_01` to `_04` and opens no window. The server also refuses to activate an expert quest.
+3. `QC_ForestMastery_Step10_B` (Peregrine) starts `UnlockEndGame_Forest`: talk to Kentigern. He says `Narrative_EndGame_Forest`, then `Narrative_MasterDaily_Forest`,
+   and from then on opens "Completed Quests" and "Available Quests" like the other quest givers.
+
+Build 36731 shows as many rows as `Jobs[].NumberOfActiveChallenges` of the job (4) and hides the rest of the list, so the emulator rolls 4. A gameplay video of the
+older build 36382 shows 5. The reward is a Dungeon Chest Key (`Key_EndGame`) and 500 or 1000 XP.
+
+His place in the hub map (73, 44) is a choice of the emulator. In the video he stands on a square with glowing runes behind Peregrine's balcony.
+A quest for a boss that no adventure of the emulator places (`*_BOSS_*`) is not offered.
+
+## Attack quests
+
+Action `Attack`, one point for each hit on a creature that lands (not dodged or blocked):
+
+| `AttackParams` | Meaning |
+|---|---|
+| `EnemyWithTag` | tag of the creature. Without it any swing counts, also a miss: the tutorials of the old city |
+| `AttackType` with `WithSpecificAttackType` = `Yes` | the [EquippedAction](Client-RPCs#29-runactionlist) has the tag `Attack_Basic`, `Attack_Quick` or `Attack_Power` |
+| `WithSpecificAttack` | name of the EquippedAction, for example `Kick` (Tab key, no damage) |
+| `AttackerInAir`, `VictimInAir` | `Yes`, `No` or `NA`. The emulator looks for solid ground up to 0.25 below the feet |
+| `MustAllBeDifferent` | every point needs another kind of creature; with `AllowSameTypeButDifferentInstance` another creature is enough |
+| `PVPOnly` | not supported |
+
+## Starting over
+
+`ResetProgressWhen` sets the progress of an unfinished quest back to 0:
+
+| Flag | When |
+|---|---|
+| `PlayerDies` | any death, not only in a match |
+| `PlayerTakesDamage` | health lost to an attack, a fall or drowning |
+| `PlayerHealsDamage` | food or a perk that restored health. Eating at full health and the natural regeneration do not count (the second is a guess) |
+| `PlayerKillsAnything` | a creature killed by the player; assists do not count |
+| `PlayerReturnsHome` | arrival on the own island |
+| `PlayerLeavesBiome` | the adventure is left before its end, see the mastery chains above and [Adventure Quests](Adventure-Quests) |
+
+`ResetProgressTimeLimitFromFirstProgressInSeconds` starts with the first point. The server sends the end as `ResetProgressDeadlineTime` in the active quest (RakNet time in
+ms); the client counts down next to the name in the tracker ("02m:40s"). At the end the progress goes back to 0. The end is not stored in the database: after a restart of
+the server such a quest starts over.
+
+`KillCheckParams.AssistsCountAsKills`: every player who hit the creature within the assist window gets the point, with the weapon of their own last hit.
+`KillAssist` counts only the helpers.
+
+### Tested
+
+In the client: Kentigern before and after the medal, the talk of `UnlockEndGame_Forest`, four and more quests in the list, accepting, handing in with reward; basic hits,
+hits in the air and kicks by hand; quick and power attacks through a server command; reset by damage, death and the time limit; the countdown; assist of a second player.
+
+Not tested: reset by healing while wounded, by a kill and by the return home; `VictimInAir`; the quests of the other three realms.

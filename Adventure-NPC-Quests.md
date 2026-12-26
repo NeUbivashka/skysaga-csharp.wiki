@@ -84,7 +84,8 @@ that can be finished in this world are taken:
 - for `Craft` the player knows the recipe in the basic colour or the colour of the realm, the materials exist and so does the device;
 - for `Emote` the player owns a fitting emote.
 
-Not offered: kick quests (`Attack`) and selfies, which the server does not support.
+Kick quests ([Attack](Quest-Chains#attack-quests)) are offered when a creature with the tag is on the map (not played through from the NPC yet). Not offered: selfies, which the
+server does not support.
 
 Side quests are dropped when the player goes to another world; coming back to the same world does not offer a finished NPC again.
 

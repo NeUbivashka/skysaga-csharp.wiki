@@ -45,7 +45,7 @@ Each entry (`FUN_00BBED30`, 0x30 bytes in memory):
 | JobRank | 8 | ranged max 200 (`FUN_00BB98D0`), 0-based |
 | ExperienceTowardsNextRank | 32 | full-width u32 |
 | NormalAvailableJobChallengeList | 4+ | ranged max 10 count (`FUN_007D71D0`), at 10 a bit and a u32; then per entry a presence bit and a u32 CRC |
-| MasterAvailableJobChallengeList | 4+ | same |
+| MasterAvailableJobChallengeList | 4+ | same; the [expert quests](Quest-Chains#expert-quests) |
 | PrestigeRank | 32 | full-width u32 |
 
 ## clientjobrankcomponent bindings
@@ -70,7 +70,7 @@ Count ranged max 0x400 (at 0x400 a bit and a u32). Each entry (`FUN_00BBE2E0`):
 | Progress | 32 | full-width u32 |
 | CRCCollection | 1+ | optional; clear bit = absent |
 | ExpiryDeadlineTime | 64 | time (`FUN_00C71680`) |
-| ResetProgressDeadlineTime | 64 | time |
+| ResetProgressDeadlineTime | 64 | time, see [Starting over](Quest-Chains#starting-over) |
 | AutoReactivateTime | 64 | u64 |
 | FromEntity | 1+32 | presence bit, full-width u32 CRC |
 | RewardClaimed | 1 | bit |
