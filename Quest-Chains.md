@@ -107,8 +107,46 @@ A medal (sigil) is the badge with a title over the player's name. The profile (`
 46 challenges have `Awards.EnableSigil`. Each completed one adds a rank to its sigil; the Forest chain gives `ForestMaster` ten times, and with rank 10 the
 client shows `Sigil_ForestMaster_Rank_Complete`. A new player owns wire index 1 (Alpha Tester) and 16 (no medal).
 
-`availableplayersigillist`: per entry the sigil index and two u32. The second u32 is the rank: the number on the ribbon, and one chevron per rank with a new
-colour after five (`FUN_0094A750`). The first is probably the progress to the next rank; the emulator sends 0 and nothing looked wrong.
+`availableplayersigillist`: per entry the sigil index and two u32, the **progress** and the **rank**. The rank is what the ribbon shows
+(`FUN_0094A750`): one of 12 ribbon colours by `rank / 5`, chevrons basic below 5, bronze below 15, silver below 35, gold from 35.
+
+### Which medals have ranks
+
+The tooltip (`FUN_008845A0`) writes the level, and for some medals "{progress} of {target}", only when the `PlayerSigils` entry has
+`ProgressEachTimeAwarded` or a `ProgressionJobChallenge` (`FUN_00CCCE00`). In 36731 `ProgressionJobChallenge` is empty everywhere, so only the
+four realm medals and the Halloween one have ranks. All other medals are drawn with the look of rank 35 and no number.
+
+The target comes from `FUN_00CCCAA0`: level 1 at progress 0, then each level costs
+
+- `LinearProgressionRange` if `ForceLinearProgressionRange` (1.0 for the realm medals, so one step is one rank and no bar is shown), or
+- `GlobalConstants.SigilLevels[level].ProgressRangeForLevel` (4, 6, 8, 10 ...) x `ProgressionRangeMultiplier`, rounded.
+
+Consequence: `RankRewards` (hats at ranks 5, 10, 25 and 50 of `ExplorerQuest1`, `PhotoOthersIsland` and `SettlerQuests`) cannot be reached with
+this data. The mail text for them (`PLAYER_SIGIL_RANK_MESSAGE_*`) and descriptions of weapons "Unlocked by reaching rank 5 in the Bearbane Medal"
+are leftovers of older builds. The emulator does not implement them and sends progress 0.
+
+### Where the medals come from
+
+| Medal | Name | Given for |
+|---|---|---|
+| `ForestMaster`, `DesertMaster`, `JungleMaster`, `ArcticMaster` | Forest, Desert, Jungle, Ice Master | each step of the realm chain, `Awards.EnableSigil`, one rank each |
+| `ExplorerQuest1`, `SettlerQuests` | Wayfinder, Foundations | the first daily quest of the Explorers or Settlers (`*_Unlock` challenges, always active) |
+| `PhotoOthersIsland` | Travel Photographer | a photo on the island of another player, `Grinder_Sigil_PhotoOthersIsland` |
+| `SettlerPVPComplete` | Build Off Veteran | finishing a Build Off, `Grinder_Sigil_SettlerPVPComplete` |
+| `UltimateCreator` | Crowd Pleaser | "Reach an Island Engagement Milestone": claiming a stage of the [reward track](Island-Publishing). No challenge gives it, only the text |
+| `ConnoisseurTourist` | Tourist | "Receive an Island Engagement Reward", on the island of somebody else. Only the text, too |
+| `KrasKiller` | Deathslayer | a medal scroll in Chilly Death Amber (`Quest_Item_Unique_Treasure_Amber_2`) |
+| `CommunityQuest_Contribute`, `CommunityQuest_Win`, `Halloween_2016_Pumpkin_Head_Medal` | | medal scrolls of community and Halloween quests, which the emulator does not run |
+| `BronzeStarter` ... `GoldFounder` | | medal scrolls of the cash shop packs |
+| `Alpha`, `None` | Alpha Tester, New Arrival | everybody |
+| `VIP`, `RadiantWorlds`, `SkySagaTeam`, `NPC_Eva_Icestrider` | | staff and NPCs |
+
+`Grinder_*` challenges are never in the active list of a player; their `GrinderAwards` belong to an event that always counts.
+
+Checked in the client: the scroll with the medal animation, a second scroll, the scroll from the amber, the sale to Harana, the photo medal, medals after a change
+of world and a restart, the Medals tab. Not tested: the medals for the Build Off, the milestone and the engagement reward, and those of the cash shop.
+
+Medals that do not come from a completed challenge are saved by name in `characters.learned_sigils`. Owning a medal twice changes nothing.
 
 The client compares the old list with the new one itself and shows "New Medal Unlocked!" or "Rank Up!" with the name of the medal. No RPC is needed.
 

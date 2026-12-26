@@ -141,7 +141,7 @@ The player drops an item on the City Treasurer's slot; the client shows the pric
 
 | Factor | Source |
 |---|---|
-| TotalValue | `Resources`; for a recipe scroll the recipe's `TotalValue`, for an emote scroll the emote's value (`FUN_00BA91F0`) |
+| TotalValue | `Resources`; for a recipe scroll the recipe's `TotalValue`, for an emote or medal scroll the value of the emote or the `PlayerSigils` entry (`FUN_00BA91F0`) |
 | condition | floor(durability / maximum × 100) / 100, 1 without durability (`FUN_00921430`) |
 | quality | maximum durability / `Health` of the PhysicalProperties, so 3.5 for tier 4 armour, 1 without durability (`FUN_00BA8FC0`) |
 | SellMultiplier | `GlobalConstantsEconomy.SellMultiplier` = 0.25 |

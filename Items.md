@@ -206,11 +206,25 @@ looks the emote up with `FUN_00883910`; a CRC that is 0 or not in `Emotes` write
 `characters.settings`); the inventory item is gone and cannot supply it after a restart. A saved
 scroll reference with no value and no item is dropped when the character loads.
 
-Not done: `Learn_PlayerSigil`, `Learn_HomeIslandTitle`, `Job_Challenge_Unlocker`, `JobXPScroll`.
+Two more scrolls run through the same RunActionList path:
+
+| Item | Action (category) | Effect |
+|---|---|---|
+| `Scroll_PlayerSigil` ("Medal: Deathslayer") | `Learn_PlayerSigil` (`LearnPlayerSigilAction`) | gives the [medal](Quest-Chains#medals) whose name CRC is in `teachitemcrc` (`TeachItem.PlayerSigil`) |
+| `JobXPScroll` ("Skill Scroll") | `GainJobXP` (`GainJobXPAction`, `XP` 50) | +50 XP. Only the loadout list `NPC_Scroll` holds one, so a player cannot get it in this build |
+
+With a medal scroll for a medal the player already has, the client itself shows "You already have this Medal - but you can trade this item to
+Harana in the City of Last Light". The scroll is kept, and the City Treasurer pays 500 Coins for it: `PlayerSigils[].TotalValue` (2000) x 0.25,
+see [selling](NPC-Trading#selling). The client refuses the sale while the medal is still missing (`NPC_RECIPE_TRADE_IN_USABLE_SIGIL`); the emulator
+does not check that again.
+
+Nothing in the data of 36731 leads to the other two, so they are not implemented: `Learn_HomeIslandTitle` is not the action of any item, and
+`Job_Challenge_Unlocker` runs `Unlock_JobChallenge` with an empty challenge and is in no loot list, shop or recipe.
 
 Code: `Managers/Player/TeacherItems.cs`, `RecipeVariantTable.cs`, `ActionListLearnTable.cs`,
 `Data/RecipeVariants.txt` (`make_recipes.py`), `Data/ActionListLearn.txt`
-(`make_action_list_learn.py`). Test command: `!give Recipe_Teacher 1 teach:<recipe variant>`.
+(`make_action_list_learn.py`). `Managers/Player/Medals.cs`. Test commands: `!give Recipe_Teacher 1 teach:<recipe variant>`,
+`!give Scroll_PlayerSigil 1 teach:<sigil>`.
 
 ### Mystery Boxes and item validity
 
