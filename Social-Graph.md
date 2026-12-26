@@ -89,6 +89,8 @@ Each list body is:
   `FUN_00911550` always sends `includeFriends: true`.
 - `online: true` is added only while the screen hides offline players (`+0x430` is 0). The
   toggle buttons are `showOffline` and `hideOffline`. Otherwise the key is absent.
+- The server applies both: `online` keeps only players with that status, `includeFriends: false`
+  leaves friends out of the follow lists.
 
 | Path | Body builder | Handler | Items key | Total key |
 |---|---|---|---|---|
@@ -146,8 +148,17 @@ is a player entity in the client's own world.
 | `currentWorld` | string, UUID | `+0x34` | the world the player is in |
 | `currentWorldBiome` | string, name | `+0x362` | CRC of the name looked up in the biome table (`FUN_009ECD50`) |
 | `currentWorldAdventure` | string, name | `+0x360` | CRC of the name looked up in the adventure table (`FUN_00794FD0`) |
-| `currentWorldSingleton` | boolean | `+0x39C` bit 1 | not traced further |
+| `currentWorldSingleton` | boolean | `+0x39C` bit 1 | not traced further; for a player in the same world the client asks its own world (`FUN_00BE0730`) |
 | `instanceUuid` | string, UUID | `+0x44` | the server instance; non-null means online |
+
+These keys are read for every profile, also in the same world:
+
+| Key | JSON type | Profile offset | Use |
+|---|---|---|---|
+| `groupUuid` | string, UUID | `+0x74` | the group the player is in |
+| `groupLock` | string, UUID | `+0x84` | only members of this group may join the player's world ([join state](#join-button) 5) |
+| `worldOwnerUuid` | string, UUID | `+0x64` | owner of the world: a character or a guild |
+| `worldOwnerType` | string | | `G` guild, `C` character, `A` (table at `0x01359CF8`; use of `A` not seen). With `G` the viewer's guild must be the owner (join state 6) |
 
 The other keys of the profile (`playerMaterialCRC`, `sigilList`, `playerAppearance`, `FACTION`,
 `featureUnlock`, `guildName`, `guildUuid`, `guildRank`, `masteryKey`, `systemCharacter`) are read
@@ -182,7 +193,7 @@ GeoData; the wire index used by RPC 164 and `currentsigil` is the GeoData `Index
   text at `+0x20` is built from them (`FUN_00777CC0`). The listing writes it to
   `playerListing_string_location` only for online players.
 - **Join state.** The same function sets a state at `+0x398` from the adventure entry and the
-  feature unlocks; the join button reads it. Not documented in detail yet.
+  feature unlocks; see [Join button](#join-button).
 
 ### Join button
 
@@ -195,14 +206,17 @@ state other than 0 disables the button and picks the tooltip:
 | State | Set when | Tooltip key |
 |---:|---|---|
 | 0 | none of the below | `CHARACTER_BUTTON_TOOLTIP_JOIN` (CRC `0xEE88CC1E`), button enabled |
-| 3 | adventure entry `+0x7C` == 1, `+0x44` != 0 and the check `FUN_00BB74F0` fails | CRC `0x2F9DC416` |
-| 4 | adventure entry `+0x7C` != 0 and `+0x94` == 1 | CRC `0x82A6FB24` |
-| 5 | the profile UUID at `+0x84` is set and the viewer is not in that group | `…_JOIN_ERROR_NOT_IN_GROUP` (`0x4BBA47A8`) |
-| 6 | a client option is on and the UUID at `+0x64` differs from the viewer's | CRC `0x44FEE6E0` |
-| 7 | see above | CRC `0x400681C6` |
-| 8 | own character | CRC `0xB1802CC2` |
-| 9 | the profile's `featureUnlock` lacks feature 61 `JumpToLocation` (`FUN_00C422E0(0x3D, +0x364)`) | `…_JOIN_ERROR_GENERIC` (`0x7725A3F6`, the default) |
-| 10 | offline | CRC `0x7165A02A` |
+| 3 | the adventure has `AdventureType` Adventure (`+0x7C` == 1) and a `PrimaryAdventureQuest` (`+0x44`), and the viewer does not have that quest (`FUN_00BB74F0`) | `…_JOIN_ERROR_NOT_ALLOWED_AT_LOCATION` |
+| 4 | `AdventureType` is set (`+0x7C` != 0) and `MatchmakingType` is `solo` (`+0x94` == 1): FTUE and the bonus worlds | `…_JOIN_ERROR_SOLO_ADVENTURE` |
+| 5 | `groupLock` is set and the viewer is not in that active group (`FUN_00CD2390`) | `…_JOIN_ERROR_NOT_IN_GROUP` |
+| 6 | `worldOwnerType` is `G` and `worldOwnerUuid` is not the viewer's guild | `…_JOIN_ERROR_NOT_IN_GUILD` |
+| 7 | see above | `…_JOIN_ERROR_NO_PERMISSION_TO_VISIT_ALL_ISLANDS` |
+| 8 | own character | `…_JOIN_ERROR_OWN_CHARACTER` |
+| 9 | the profile's `featureUnlock` lacks feature 61 `JumpToLocation` (`FUN_00C422E0(0x3D, +0x364)`) | `…_JOIN_ERROR_GENERIC` |
+| 10 | offline | `…_JOIN_ERROR_OFFLINE` |
+
+The checks run in the order 3, 4, 5, 6, 9 and the last one that matches wins. Island adventures have
+no `AdventureType`, so their `solo` matchmaking does not block joining.
 
 The UI text for each key is in `str_ui_strings.xlsx` (`CHARACTER_BUTTON_TOOLTIP_JOIN_ERROR_*`):
 already at location, sigil level not reached, not allowed at location, solo adventure, not in
@@ -213,9 +227,32 @@ matched are named in the table.
 or the CRC itself (integer) (`FUN_00C98D70`). Feature names are listed in
 [Feature Unlocks and HUD](Feature-Unlocks-and-HUD#feature-names).
 
-Pressing Join calls `FUN_009F17D0`, which sends
+Pressing Join asks "Do you want to teleport to …'s location?"; OK calls `FUN_009F17D0`, which sends
 [139 RequestCharacterServerTeleport](#139-requestcharacterserverteleport-ff-12) for the
 friend's character UUID.
+
+### What the server sends
+
+`SocialApi.LocationsAsync` describes the world in `online_world_id`. Worlds that are not saved
+(adventures, matches, dungeons, the tutorial) are found in `loaded_worlds`, whose map spec holds
+the biome and the adventure name.
+
+| World | Biome and adventure | Owner | `groupLock` | Join offered to |
+|---|---|---|---|---|
+| Hub | `NPCfriend`, `NPC_Friend_Adventure` | none | none | everyone |
+| Home island | the island's map spec, else `Forest`, `Home_Island_Adventure` | `C` | none | the owner; everyone when `visit_access` is Everyone |
+| Published copy | the copy's map spec | `C` | none | everyone |
+| Guild island | the island's map spec | `G` while `visit_access` is Guild | none | the guild |
+| Adventure | the loaded map spec | `C` | the owner's group; the world's own UUID when the owner has no group | the owner's group |
+| Blueprint studio | the loaded map spec | `C` | none | the owner; friends when `build_access` is Friends |
+| Match, dungeon, tutorial | the loaded map spec | if any | none | nobody |
+
+These follow `WorldInfo.CanVisit`, which checks again when the player travels. When the viewer
+(session header `X-RWPVT`) may not join and no other state says so, the server leaves
+`JumpToLocation` out of that profile's `featureUnlock`, which gives the generic message (state 9).
+This use of the feature is the emulator's choice.
+
+`groupUuid` is sent only for groups of two or more.
 
 ### 139 RequestCharacterServerTeleport (`FF 12`)
 
@@ -229,7 +266,7 @@ Client to server. Sent by `FUN_009F6D00`. The group screen calls the same functi
 | value | 32 | full-width u32: `+0x88` of the third argument of `FUN_009F17D0`, 0 when there is none |
 | reason | 5 | ranged, max 0x11 |
 
-The meaning of flag, value and reason is not known yet.
+The friends screen sends flag 0, value 0, reason 3. Their meaning is not known yet.
 
 **Emulator.** `RequestCharacterServerTeleport.Handle` looks up the target's
 `online_world_id`. If the joining character may visit that world (`WorldInfo.CanVisit`), it
@@ -352,9 +389,9 @@ Chat: the IRC relay skips recipients who blocked the sender, for channel and pri
 
 Not done yet:
 
-- Online status: the location line shows in game for a friend in another world; the location
-  for a friend on their own island is not checked yet.
-- `currentWorldSingleton` and the join state at `+0x398` (the Join button).
+- `currentWorldSingleton`: read by the client, not sent.
+- Not tested: Join for a guild island of another guild (state 6), for solo adventures (state 4) and
+  into a blueprint studio.
 - Using the presence messages for the online status.
 - The other player sees a change only after the screen asks again. The client has no handler for
   `RPCPlayerAcceptedFriendInvite` (297) and `RPCPlayerUnfriended` (298). 297 is a request of the client about
