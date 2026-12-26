@@ -109,6 +109,8 @@ Client to server, sent by the Accept button of the quest page (`FUN_0092F950`, s
 it came from. The client waits for no reply: the vendor window and the quest log update from the
 synced lists.
 
+Which quests are offered and which worlds they count in: [daily quests](Quest-Chains#daily-quests).
+
 ## Quest page buttons
 
 The quest page handler (`FUN_0092D0E0`) checks four button events:
@@ -275,7 +277,7 @@ The older builds used 16 as the base, had no difficulty in it, and had other ran
 
 | Source | Emulator | Recorded in the original |
 |---|---|---|
-| [Loot chest](Loot-Chests) | 15 (`Grinder_FindChest`) x rank multiplier | +15 at ranks 21 and 22 on build 36156, in the adventure where a kill gave 60, so without the difficulty |
+| [Loot chest](Loot-Chests) | 15 (`Grinder_FindChest`) x rank multiplier | +15 at ranks 21 and 22 on build 36156, in the adventure where a kill gave 60, so without the difficulty. The last chest of the same recording seems to show +10; not explained |
 | Discovering a [landmark](Adventure-Quests) with a name | 15 x rank multiplier | +15 at ranks 11, 21 and 22; +75 at rank 1 |
 | Completing an adventure | `Biomes[].XPForCompletingAdventure` (75) x rank multiplier x difficulty multiplier | not seen in a recording |
 | Learning a recipe from a scroll | not implemented | +100, +200 and +400 on build 35639 (Heroic Forest Warhammer, Heroic Forest Shield, Window Shutter (Large)). The rule was not found: the amounts do not follow the recipe's `TotalValue` |

@@ -6,6 +6,8 @@ An adventure whose GeoData entry has a `PrimaryAdventureQuest` starts a chain of
 steps are ordinary [job challenges](Jobs-and-XP): talk to somebody, find a place, take photos, open a chest, kill a boss. The
 end of the chain completes the adventure.
 
+The chains of the city that send the player into these adventures are on [Quest Chains and Medals](Quest-Chains).
+
 ## Data
 
 | GeoData | Use |

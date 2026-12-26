@@ -117,7 +117,7 @@ handler: only its name is left in the table.
 | 102 | `EC` | [RPCCollectDailyReward](Daily-Rewards#rpcs) |
 | 103 | `ED` | [RPCDailyRewardSentToMailbox](Mail#103-dailyrewardsenttomailbox) |
 | 104 | `EE` | [RPCShopItemsSentToMailbox](Mail#104-shopitemssenttomailbox) |
-| 105 | `EF` | RPCNarrativeCompleted |
+| 105 | `EF` | [RPCNarrativeCompleted](Client-RPCs#105-narrativecompleted) |
 | 106 | `F0` | RPCLocomotionMovementTypeChanged |
 | 107 | `F1` | RPCPlayFullScreenVideo |
 | 108 | `F2` | RPCFullScreenVideoCompleted |

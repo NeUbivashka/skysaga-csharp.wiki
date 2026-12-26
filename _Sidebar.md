@@ -32,6 +32,7 @@
 - [Terrain Generation](Terrain-Generation)
 - [Loot Chests](Loot-Chests)
 - [Adventure Quests](Adventure-Quests)
+- [Quest Chains and Medals](Quest-Chains)
 - [Test Maps](Test-Maps)
 - [Health and Death](Health-and-Death)
 - [Temperature](Temperature)

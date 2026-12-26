@@ -87,7 +87,7 @@ equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feat
 
 | Sync | Parameter | Client reader | Encoding |
 |---:|---|---|---|
-| 12 | availableplayersigillist | `FUN_00C535D0`, `FUN_00C53760` | escaped count, escape 0x100 (9 bits); per entry a sigil index (5 bits) and 2 full-width u32 |
+| 12 | availableplayersigillist | `FUN_00C535D0`, `FUN_00C53760` | escaped count, escape 0x100 (9 bits); per entry a sigil index (5 bits) and 2 full-width u32, see [medals](Quest-Chains#medals) |
 | 28 | craftingdropslots | `FUN_00D18620` | escaped count, escape 2 (2 bits); then exactly 2 item references |
 | 29 | craftingslots | `FUN_00C03F70` | see [Crafting](Crafting#clientcraftingcomponent) |
 | 36 | currentsigil | `FUN_00C53190` | ranged index into the 27-entry sigil table (5 bits) |
@@ -102,6 +102,7 @@ equipment and settings on [Equipment and Hotbar](Equipment-and-Hotbar), the feat
 | 149 | shoplist | writer `FUN_00CE0750` | `List<ShopData,2>`: escaped count, escape 2 (2 bits); per shop the item list (escaped count, escape 0x800, 12 bits; items 0x138 bytes, `FUN_00CE0AD0`), then a u64 |
 | 150 | syncedfullhpvalues | writer `FUN_00BEE960` | current HP: ranged max 0x7FFF (15 bits), then 1 bit; if set, a second value ranged max 0x7FFF. Not sent until the first damage: the client computes full HP itself from PhysicalProperties `Health` (Creature_Player 1000), and sending a value overrides it |
 | 165 | vaultinventoryentity | `FUN_00BCB0A0` | full-width u32 entity id of the player's `VaultInventory` entity (inventory binding 6) |
+| 118 | narrativescompleted | `FUN_00CFBBD0` | see [conversations](Quest-Chains#conversations-narrativescompleted) |
 | 114 | maxinventoryslots | `FUN_00C3F490` | ranged max 0xF0 (8 bits) |
 | 135 | position | `FUN_00BF88F0`, `FUN_007D66A0` | X 17, Y 15, Z 17 bits (see [Packet Format](Packet-Format#fixed-point-values)) |
 | 162 | unlockedfeaturecrcset | `FUN_00C426B0` | see [Feature Unlocks and HUD](Feature-Unlocks-and-HUD) |

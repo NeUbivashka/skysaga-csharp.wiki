@@ -523,6 +523,20 @@ the emote that is already playing sends 0.
 
 The server stores the emote in `emoteid`. It also adds one to `emotetriggered` for every emote other than 0 (emulator interpretation: the reader `FUN_00B47BB0` keeps separate change flags for the two parameters, 1 and 2; which one starts the animation on other clients has not been read yet).
 
+### 105 NarrativeCompleted
+
+Sent for every line of a conversation when the player closes it; several lines clicked through quickly arrive together.
+
+| Field | Bits | Encoding |
+|---|---:|---|
+| narrative | 10 | ranged max 533: index into `Narrative` + 1 |
+| narrative list | 9 | ranged max 323: index into `NarrativeLists` + 1 |
+| flag | 1 | always 0 so far |
+| entity | 32 | the NPC |
+
+The server advances `CompleteNarrative` quests, runs the actions of the line and of the list, and adds the line to
+[narrativescompleted](Quest-Chains#conversations-narrativescompleted).
+
 ### 164 SetPlayerSigil
 
 Stub `FUN_00949950`. Sent when the player picks the sigil shown next to their name.
@@ -534,7 +548,7 @@ Stub `FUN_00949950`. Sent when the player picks the sigil shown next to their na
 Other clients only see the choice through `clientplayernamecomponent.currentsigil`
 ([Entity Sync](Entity-Sync)). The emulator accepts a sigil from the player's
 `availableplayersigillist`, sets `currentsigil` (synced to every client) and saves it with the
-character.
+character. Where the sigils come from: [medals](Quest-Chains#medals).
 
 ## Player state and movement
 
