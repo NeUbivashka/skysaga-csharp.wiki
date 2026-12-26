@@ -13,8 +13,11 @@ The client has the parsers of these tables, but no generator was found in it: th
 chunks. The tables are original; **how they are combined is reconstructed**, and an island of the real game with the same seed
 looked different.
 
-Not done: features (ruins, camps, caves, dungeons, bridges), `Vegetation`, `Terrain` and `TerrainRock` spawn points,
-`Island3DNoise` (overhangs), the `Subterranean` terrain. Not tested in game: `Jungle_Island_NoSea` and the smaller map sizes.
+Not done: the real shapes of features (their geometry is not in the data), `Terrain` spawn points, `Island3DNoise` (overhangs),
+the `Subterranean` terrain. Two mastery finals have another root feature and still open the flat fallback map:
+`AQ_Forest_Mastery_10` (`Titan_Dungeon`, enclosed, 9 x 7 x 9) and `AQ_Jungle_Mastery_10`
+(`FeatureGroup_Overground_Satsu_Village_Island`, sky, 12 x 4 x 12). Not tested in game: `Jungle_Island_NoSea` and the smaller map
+sizes.
 
 ## Tables
 
@@ -74,6 +77,9 @@ Then the spawn points:
 | Airship | The flattest 11 x 11 place, preferring the coast; it is levelled | emulator choice |
 | Trees | `TreeSpread` and `TreeClumped` of the topography, with its separation and selection noise. At least 5 apart, at most 220, none within 14 of the airship | data, limits are emulator choice |
 | Tree types | Per biome, as before | emulator choice |
+| Plants | `Vegetation` of the topography, with its separation and selection noise, at most 320. See [Plants and rocks](#plants-and-rocks) | placement from the data, limit and species weights are emulator choice |
+| Rocks | `TerrainRock`, at most 60. Only the Desert and MountainRanges topographies have it | placement from the data, limit is emulator choice |
+| Caves | Up to 4, see [Caves](#caves) | rooms and creatures from the data, shape is emulator choice |
 | Creatures | 14 packs of 3 on even ground, 40 from the airship and 34 from each other. The names come from the [region map](Test-Maps#region-maps) | emulator choice |
 | [Chests](Loot-Chests) | One big chest, major chests beside creature packs and minor chests on even ground, 24 from each other | limits from the data, places are emulator choice |
 | [Metal ore](Ore-Veins) | Up to 60 veins of up to 3 blocks: 40 on cliff faces, the rest inside the rock | emulator choice; the data has underground spawn points only |
@@ -84,6 +90,62 @@ to -1..1, because the sum rarely reaches the ends of the range.
 
 A 12 x 4 x 12 island has about 5.5 million blocks and takes 2 to 3 seconds to build with a debug build. The client loads it in
 20 to 50 seconds.
+
+## Plants and rocks
+
+`Managers/World/TerrainPlants.cs`. The placers name only the kind of spawn point; which entity grows there is not in the data. The
+species below are the entities of each biome, with weights chosen by us. Every plant and rock has health and can be cut with any
+weapon or tool; the drop is its loot table.
+
+| Biome | Plants (weight) | Rocks |
+|---|---|---|
+| Forest | Grass_Clump_Green_A (30), Shrub_Fern_A (14), Shrub_A, Shrub_B, Shrub_CottonPlant_A (10 each), Bush (6), Mushroom_Field_A, Mushroom_Field_B (5 each), Crop_Wheat_A (4), Crop_Fruit_Apple_A, Crop_Pumpkin_A (3 each) | none in the data |
+| Desert | Bush_Desert_B (14), Crop_Cactus_A (12), Crop_Dates_A (6) | Rock_A, Rock_B |
+| Jungle | Shrub_Broadleaf_Plant_A, Shrub_Fern_Large_A (16 each), Shrub_Bulbous_Flower_A, Shrub_Large_Flower_A, Shrub_Large_Flower_B (10 each), Shrub_Small_Tree_A (8), Crop_Fruit_Jungle_A (6) | none in the data |
+| Mountain | Grass_Clump_Dead_A, Grass_Clump_Dead_B, Grass_Clump_Wild_A, Grass_Clump_Wild_B (10 each) | Rock_Pile_A |
+
+| Entity | Drops |
+|---|---|
+| Shrub_CottonPlant_A | Cotton |
+| Mushroom_Field_A, Mushroom_Field_B | Mushrooms |
+| Crop_Wheat_A | Thatch |
+| Crop_Cactus_A, Bush_Desert_B | Cactus |
+| Shrub_Small_Tree_A | Wood |
+| Rock_A, Rock_B, Rock_Pile_A | Stone |
+| Grass clumps, other shrubs, Bush | Nothing |
+
+A place needs a surface above the beach, at most one block of unevenness around it, and no landmark, cave mouth, tree, chest or
+creature within two blocks. The client needs these entities as devices: `Tools/maps/make_devices.py` writes their cells to
+`Data/Devices.txt` and their loot to `Data/DeviceLoot.txt`.
+
+## Caves
+
+`Managers/World/TerrainCaves.cs`. The data has no cave shapes, so the shape is a reconstruction; what is inside follows the data.
+
+1. **Mouth**: even ground above the beach (at most 3 blocks of difference within 3), 30 from the airship, 60 from another cave.
+2. **Tunnel**: 5 wide and 5 high, straight in a random direction, going down 0.4 of a block per block, never below height 7. Every
+   step is one block, so a player can walk in and out. It is dropped if it would come out of a hillside, cross another cave or a
+   landmark.
+3. **Rooms**: radius about 8, 7 high, with at least 4 blocks of rock above. Their number is `Dungeons.NumberOfLandmarkRooms`
+   (Easy 1, Medium 2, Hard 3), the distance between them at least `PreferredDistanceBetweenRooms` (5). A tunnel is level for 9
+   blocks before and after the middle of a room.
+4. **Inside a room**: three `Cave_Crystal_Clump_A_Lit` for light, one `Cave_Crystal_Clump_A`, three cave mushrooms, up to two metal
+   veins in the wall, three creatures. The last room also has a major chest; the island then has one major chest less outside.
+5. **Creatures** of one cave belong to one set, drawn from `Biomes.CreatureSets.ValidCreatureSetsForType.Cave` by the card's
+   difficulty (`Data/Terrain.json`, `CaveCreatures`):
+
+| Biome | Cave creature sets |
+|---|---|
+| Forest | Bears, Skitterlings, Wolves |
+| Desert | BigCats, Scarabs |
+| Jungle | BigCats, Raptors |
+| Mountain | Arctic Bears, BigCats, Wolves; Yeti on Medium and Hard |
+
+An island gets fewer than four caves when the ground is too low. The game log lists the mouths and rooms of every new island.
+
+Checked in game: caves on Forest, Desert, Jungle and Mountain cards, walking out of a one-room cave, the steps of the four
+three-room caves of `AQ_Forest_Mastery_09` and the four two-room caves of `AQ_Desert_Mastery_05` (read from the server's blocks),
+cutting cotton (Cotton drops) and a rock pile (Stone drops). Not checked: the drops of the other plants, metal veins in cave walls.
 
 ## Spawn budgets in the data
 
