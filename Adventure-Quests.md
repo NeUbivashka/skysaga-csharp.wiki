@@ -149,7 +149,8 @@ By hand in the client:
 
 - `AQ_Forest_Mastery_01` from start to end, with a reconnect in the middle; `AQ_Forest_Mastery_04` and `AQ_Desert_Mastery_01`; a part of `AQ_Forest_Mastery_07`.
 - The locked chest of `AQ_Desert_Mastery_01_Step_06`: closed and "Ornate Key 0/1" without the key, opens with it.
+- The two finals `AQ_Forest_Mastery_10` and `AQ_Jungle_Mastery_10`, on [maps of their own](Terrain-Generation#mastery-finals).
 - A quest item is gone after the player leaves the adventure, an ordinary item stays.
 
 Not tested: two players on one chain, another player picking up a quest item, a reconnect with an open locked chest, crates broken by hand,
-the distance step on foot, the look of `Chest_Adventure_End`, the 360 s respawn of terrain creatures.
+the distance step on foot, the 360 s respawn of terrain creatures.

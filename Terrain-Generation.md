@@ -14,10 +14,9 @@ chunks. The tables are original; **how they are combined is reconstructed**, and
 looked different.
 
 Not done: the real shapes of features (their geometry is not in the data), `Terrain` spawn points, `Island3DNoise` (overhangs),
-the `Subterranean` terrain. Two mastery finals have another root feature and still open the flat fallback map:
-`AQ_Forest_Mastery_10` (`Titan_Dungeon`, enclosed, 9 x 7 x 9) and `AQ_Jungle_Mastery_10`
-(`FeatureGroup_Overground_Satsu_Village_Island`, sky, 12 x 4 x 12). Not tested in game: `Jungle_Island_NoSea` and the smaller map
-sizes.
+the `Subterranean` terrain. Not tested in game: the smaller map sizes.
+
+Two mastery finals have another root feature, see [Mastery finals](#mastery-finals).
 
 ## Tables
 
@@ -146,6 +145,50 @@ An island gets fewer than four caves when the ground is too low. The game log li
 Checked in game: caves on Forest, Desert, Jungle and Mountain cards, walking out of a one-room cave, the steps of the four
 three-room caves of `AQ_Forest_Mastery_09` and the four two-room caves of `AQ_Desert_Mastery_05` (read from the server's blocks),
 cutting cotton (Cotton drops) and a rock pile (Stone drops). Not checked: the drops of the other plants, metal veins in cave walls.
+
+## Mastery finals
+
+| Adventure | Root feature | Map |
+|---|---|---|
+| `AQ_Jungle_Mastery_10` "The Flying Fortress" | `FeatureGroup_Overground_Satsu_Village_Island`, sky, 12 x 4 x 12 | a generated island |
+| `AQ_Forest_Mastery_10` "A Date With Death" | `Titan_Dungeon`, enclosed, 9 x 7 x 9 | a built map, `Data/Adventure_AQ_Forest_Mastery_10.json.gz` |
+
+GeoData names the landmarks, creatures, chests and the size of each dungeon piece, but not the buildings. The layouts below are the
+emulator's own.
+
+**The Flying Fortress.** The card names no `MapGenerator`, so the emulator takes `Jungle_Island_NoSea`: an island in the sky with
+no sea. Card slots 5 to 7 name creature sets (index + 1 in `CreatureSets`, 0 = none). All three are `CreatureSet_Jungle_LizardPeople`,
+which the emulator uses for the surface (slot 6) and the caves (slot 7) instead of the biome's own creatures. Which slot is for what is
+a guess, because the three are equal here. Two places:
+
+| Landmark | Shape | Bosses |
+|---|---|---|
+| `FeatureGroup_Overground_Satsu_Village_Island` "Satsu Island Village" | village | `Jungle_Lizard_WardrakeTakara_BOSS_3` |
+| `FeatureGroup_Overground_Satsu_Village` "Satsu Village" | fort | `Jungle_Lizard_WardrakeHokkush_BOSS_3`, `Jungle_Lizard_Brute_BOSS_3` |
+
+The quest does not say where the bosses are, so the split is a choice (`FINALS` in `Tools/maps/make_adventure_quests.py`).
+
+**A Date With Death.** `Tools/maps/make_titan_dungeon.py` builds one path of five rooms inside the landmark `Dungeon_Titan_Dungeon`
+"Dark Heart of the Forest". Sizes and exits follow `DungeonPieceSpecs` (1 unit = 8 blocks):
+
+| Room | Landmark | Inside, W x L x H | Content |
+|---|---|---|---|
+| Entrance | `Player_Start_Point_1` | 23 x 16 x 10 | two `Chest_Minor_Food_Titan` |
+| The Pillars | `Underworld_Titan_Dungeon_LandMark_Room_1` | 23 x 24 x 18 | pillars, stairs to an exit 8 blocks up on the left |
+| The Throne | `..._Room_2` | 39 x 32 x 26 | throne, two side stairs to a balcony, exit 16 blocks up |
+| The Trials | `..._Room_3` | 23 x 24 x 16 | three rows of `Spike_Trap_Titan` with one gap each |
+| The Chamber of Judgement | `..._Room_Boss` | 23 x 48 x 24 | `Forest_Rawbone_Kras_Ascended`, `Chest_Adventure_End` |
+
+Guards come from `CreatureSet_Rawbones`. Creatures use `GenericFeatureSpawner` (back after 360 s): with `Quest_SpawnParams` (60 s)
+Kras returned while the player was at the chest. The map file has no biome or palette, so those of the card stay.
+`MapSettings.AdventureTemplate` first looks for `Adventure_<adventure name>`, then for `Adventure_<region>`. There is no airship; the
+player leaves through the atlas.
+
+`Chest_Big_Titan` is not placed: it needs `chest_big_titan_key`, and no source of this key was found.
+
+Checked in game: both quests to the end (bosses killed with a test command), room names, the scene with Peregrine, the Death Amber,
+the spikes, the end chest, the atlas, and a walk line through all five rooms without a step higher than one block, except over the
+spikes. Not tested: a fair fight, two players, actually travelling away through the atlas.
 
 ## Spawn budgets in the data
 

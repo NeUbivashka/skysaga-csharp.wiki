@@ -793,7 +793,7 @@ Stub `FUN_00B2D5C0`, entry writer `FUN_00B2DB60`.
 | Field | Bits | Encoding |
 |---|---:|---|
 | count | 7 | escaped count, escape 100 |
-| per entry: block id | 32 | full-width u32, `x + z * sizeX + y * sizeX * sizeZ` |
+| per entry: block id | 32 | full-width u32: lower 26 bits `x + z * sizeX + y * sizeX * sizeZ`, upper 6 bits the number of the map size |
 | per entry: sides | 8 | one bit per touched side |
 
 Each packet is the full list of blocks the player touches. The server uses it for touch damage,
