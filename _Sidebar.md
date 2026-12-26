@@ -47,6 +47,7 @@
 - [Social Graph](Social-Graph)
 - [Groups](Groups)
 - [Guilds](Guilds)
+- [Home islands](Home-Islands)
 - [Island Publishing](Island-Publishing)
 - [Blueprints](Blueprints)
 - [PvP and Game Queues](PvP-and-Game-Queues)

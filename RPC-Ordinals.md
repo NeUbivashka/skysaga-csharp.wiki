@@ -305,7 +305,7 @@ handler: only its name is left in the table.
 | 290 | `FF A9` | [RPCAiStateAudioEvent](Creature-AI#290-aistateaudioevent-ff-a9) |
 | 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
 | 292 | `FF AB` | [RPCAllowHomeIslandToBeEdited](Island-Publishing#292-allowhomeislandtobeedited) |
-| 293 | `FF AC` | RPCExtraHomeIslandCreated |
+| 293 | `FF AC` | [RPCExtraHomeIslandCreated](Home-Islands#rpc-293-extrahomeislandcreated-ff-ac) |
 | 294 | `FF AD` | [RPCExtraBlueprintStudioCreated](Blueprints#294-extrablueprintstudiocreated) |
 | 295 | `FF AE` | [RPCPerformJump](Client-RPCs#295-performjump) |
 | 296 | `FF AF` | RPCEntityJumped |

@@ -120,12 +120,13 @@ midnight UTC and is the same for all players.
 | KeystoneShop | 12 adventure keystones | Coins |
 | RareItemShop | daily 6 of 21, 3 of each a day, 6 with premium | Coins |
 | MysteryBoxShop | [Mystery Boxes](Mystery-Boxes#tao-yings-shop) | Crafter marks |
+| IslandDeedShop | 35 [title deeds](Home-Islands) of home islands | 5000 to 12500 Coins |
 | GuildShop | the four [guild island](Guilds#islands) deeds | 5000 Coins |
 | `NPC_Travelling_Vendor` | daily 6 designs; stands [in adventures](Adventure-NPC-Quests), his shop opens after his quest | Crafter marks |
 | Global shop | daily 6 of 27 costumes, the first with 25 % off; emote scrolls; pickaxe, torches, camp fire, apples | Keystones, emotes also Coins, basics Coins |
 | Player shop 1 | one Keystone for 5 `Keystone_Fragment`, 5 a day, 10 with premium | fragments |
 
-Not sold: second home islands (`IslandDeedShop`), titles (`PlayerTitleShop`, `TitleDeedShop`) and
+Not sold: titles (`PlayerTitleShop`, `TitleDeedShop`) and
 items that need a sigil. The bought amounts are in `characters.shop_purchases`.
 
 ## Selling

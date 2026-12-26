@@ -140,8 +140,43 @@ constants); a mismatch logs "Hash for downloaded photo … doesn't match" and re
 | `POST .../_searchByCharacterAndWorldId` | `characterId`, `worldId`, `pageStart`, `pageSize` at the top level; the profile album sends no `worldId` | `totalHits`, `results` (records) (`FUN_009E1E60`) |
 | `POST .../_searchAvatarByCharacterId` | `{"id": <character uuid>}` | `results`: array; the first item's `uuid` is fetched with GetMetadata (`FUN_008986D0`) |
 
-Other photo requests in the client: `_searchByName`, `_searchByMapSpec`, `_multiLikeGet`, `_whichIsCooler`, `_whichIsCoolerOutcome`, `_report`, and
-`/api/persistent-record/curatedcontent/ugcbrowserphotocontent/_search`.
+Other photo requests in the client: `_searchByName`, `_searchByMapSpec`, `_whichIsCooler`, `_whichIsCoolerOutcome` (`token`, `winner`, `loser`: an older vote; "Photo Vote
+Results: 0 Wins, 0 Losses" in the photo window shows `won` and `lost`). The likes and the browser have their own requests, see [Photo Browser](#photo-browser).
+
+## Photo Browser
+
+The window `PhotoBrowser` (`FUN_00934650`) has three tabs. The atlas (N) opens it on "My Photos" without the tab buttons; the profile of another player (hold E on the player, the
+second tab "Player Content", button "Photos") opens it on "Hero Photos" with all three buttons on the left.
+
+| Tab | Class | Photos |
+|---|---|---|
+| 0 Community Photos | `UGCPhotoBrowserGridCommunity` | `ugcbrowserphotocontent/_search` |
+| 1 My Photos | `UGCPhotoBrowserGridPlayer` | `_searchByCharacterAndWorldId`, own id, `worldId` empty |
+| 2 Hero Photos | `UGCPhotoBrowserGridPlayer` | the same with the id of the other player |
+
+A tile shows the picture, the number of likes and a star on the player's own photos. Pointing at it shows "Taken By" and "Date Taken", and, on photos of others, three buttons: like or
+unlike, open the profile, report. Own photos cannot be liked in the client.
+
+All bodies are `{"params": {...}}`.
+
+| Request | `params` | Response |
+|---|---|---|
+| `POST /api/persistent-record/curatedcontent/ugcbrowserphotocontent/_search` (`FUN_00A35DD0`, answer `FUN_00A353A0`) | `characterId`, `first`, `pageSize`, `promotedCount`, `sort` | `hotUgcPhotos`, `promotedUgcPhotos` (arrays of records), `totalHotPhotoCount` (integer) |
+| `POST /api/binary-storage/photos/_multiLikeGet` (`FUN_00A34190`, answer `FUN_00A33AA0`) | `characterId`, `ids` (photo UUIDs), `type` = `photo` | `likes`: object, photo UUID to number of likes |
+| `POST /api/persistent-record/likes/_multiIsLiked` (`FUN_00A35A60`, answer `FUN_00A8B470`) | the same | `likes`: object, photo UUID to boolean, "liked by me" |
+| `POST /api/binary-storage/photos/_like` (`FUN_00A8BD50`, answer `FUN_00A8B110`), `_unlike` (`FUN_00A8C0D0`, answer `FUN_00A8B2C0`) | `characterId`, `id`, `type` = `photo` | `id`, `total` (the new number of likes) |
+| `POST /api/binary-storage/photos/_report` (`FUN_008F9640`) | `photoUUID`, `characterUUID`, `report` (boolean) | |
+
+- `sort` is one of `hotness`, `likes`, `views`, `oneDayLikes`, `oneDayViews`, `sevenDayLikes`, `sevenDayViews` (names at `0x01328DB4`). The window opens with `hotness`.
+- The browser asks for one photo first and then for pages of 16.
+- A record in the browser needs three keys more than the [photo record](#photo-record): `likes` (integer), `creationDate` (milliseconds) and `ownerName` at the top level
+  (`FUN_00A356B0`; "Unknown" without it). "My Photos" and "Hero Photos" read the date from `file.created` (milliseconds, `FUN_00A33B50`).
+- The photo window opened from the browser always shows "Make Photo Public" as switched off: the browser does not read `access`. The switch works.
+
+### Likes and quests
+
+`GetPhotoLike` counts the likes that the photos of the player get. It is used by `QC_Tourist_05a` (10 likes) and by the dailies `Settler_Grinder_Get_{1,10,50,250,500}_Vote`. All
+have `CountExisting` false and `CountNegativeDeltas` true: only likes after the start count, and a like that is taken back is subtracted.
 
 ## Emulator
 
@@ -155,4 +190,14 @@ Other photo requests in the client: `_searchByName`, `_searchByMapSpec`, `_multi
   request names one and of every world otherwise; other players see only photos with
   `visiblePublic`. `_searchRandomByWorldId` picks one public photo of the world. The other searches answer
   empty.
+- `photo_likes` holds one row per photo and player; `photos.likes` is the total and `photos.unseen_likes` what the quests of the owner have not counted yet. The game server
+  takes the unseen likes every 10 seconds while a `GetPhotoLike` quest is active, so likes given while the owner is offline count at the next login. A like of the own photo is
+  accepted but never counted for a quest.
+- The community tab lists every uploaded public photo that is not an avatar. `hotness` and `sevenDayLikes` sort by the likes of seven days, `oneDayLikes` by those of one day,
+  everything else by all likes; then the newest first. Views are not counted. No photo is promoted.
+- Reports are only written to the log.
+- A `MustBeSelfie` quest accepts a photo whose camera direction points against the facing of the player (dot product below zero). In 30 stored photos the only selfie had -0.90, all others 0.96 to 1.
+
+Tested on 26 December 2026 with two clients: the three tabs, dates, like (the quest went to 1/10), unlike (back to 0/10), report, paging over 30 photos. The sort orders and the refusal
+without a session were checked by requests. Not tested: a selfie quest, likes given while the owner is offline.
 - PhotoDelete deletes the row when the sender owns it.

@@ -331,14 +331,34 @@ of three has one, decided by the world seed. The shape and the odds are choices 
 The seller of island deeds, Murad the Well-Travelled (IslandDeedShop), tells `QC_UGCBasics`. He was missing from the hub map; his place (64, 43) and the start of the chain by
 itself are choices of the emulator.
 
-### Not started
+### SecondHome, RaceIsland, Decorator, Tourist, Build Off
 
-`QC_Decorator_*`, `QC_SecondHome_*`, `QC_RaceIsland_*`, `QC_Tourist_*` and the Build Off chain name an NPC talk whose text does not exist in the string table. SecondHome and RaceIsland
-also need a second island. The emulator does not start them.
+The talks are in `str_Quest_Chain_Conversation_Strings.xlsx` and in the client.
+
+| Chain | NPC | Needs | Links |
+|---|---|---|---|
+| `QC_SecondHome_00` | Murad | `QC_UGCBasics_Step03`, Crafter rank 3 | use a [Title Deed](Home-Islands), visit 3 islands of others, get 3 likes |
+| `QC_RaceIsland_00` | Murad | `QC_SecondHome_03b` | use a deed, place race devices, share the island, complete races |
+| `QC_Decorator_00` | Supplier Pellam | nothing | 32 white planks, 2 white bookshelves, 3 blue barrels, 1 purple Four-Poster Bed, 4 black Elegant Upholstered Chairs |
+| `QC_Tourist_00` | Murad | `QC_SecondHome_03b` | visit an island, photos on 5 islands, visit 5 Jungle islands, photos on 5 Mountain islands with a friend near, 10 [photo likes](Photos#likes-and-quests), 10 visits and 20 likes of the own islands |
+| `QC_BuildOff_00` | Crafter guildmaster | `Condition_FTUE_Unlock_Buildoff` | play and place in [Build Off](PvP-and-Game-Queues#build-off) matches |
+
+`QC_Tourist_00` and `QC_BuildOff_00` have `AvailableForDailies` and come as a [daily quest](#daily-quests). The heads of the other three have neither that flag nor `AutoActivate`, so
+nothing in the data starts them. The emulator starts them by itself as soon as the needs are met, like `QC_UGCBasics` (its choice).
+
+`QC_SecondHome_02a` names `03b` as the next link; `02b` and `03a` (like an island) are in the data but no link leads to them.
+
+**Colours of the Decorator.** `QC_Decorator_03a`, `04a` and `05a` do not have an `ItemSpec` but a `LootTable` (`QC_Decorator_03_Table` …) with `MaterialsMustMatch`. The item of the table has other
+materials than the quest text: a barrel of `Wood_Brown` and `Metal_Grey` for "blue Barrels (use Azurewood and blue Iron)". The emulator follows the text: the same materials in blue, purple
+and black (`make_job_challenges.py`). With `RequiresHandIn` and `CompleteWhenProgressReached` together the items stay with the player: the same pair is on `OldCity_PickUp_SharpRock`, whose
+rock is needed for the next quest.
 
 ### Tested
 
 26 December 2026: the start on login, Murad's talk and the first three links of `QC_UGCBasics`, all the gear quests, both branches of the gramophone up to the active craft quest,
 Mischief Powder from the talk with Nik Nak (with the materials) through the factory, five fireworks and the launch to the scroll from Kamcha.
 
-Not tested: crafting the gramophone and the launcher, Mischief Powder without the materials, the daily Tourist quest.
+Also on 26 December: the Decorator chain with Pellam's six talks and the last reward (a brown barrel and a barrel with grey iron do not count), Murad's talks of SecondHome, the start of
+RaceIsland right after `QC_SecondHome_03b`, `QC_Tourist_05a`. The items came from a test command, not from crafting.
+
+Not tested: the other links of RaceIsland and Tourist, `QC_Decorator_02a`, crafting the gramophone and the launcher, Mischief Powder without the materials, the daily Tourist quest.
