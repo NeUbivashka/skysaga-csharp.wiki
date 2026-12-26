@@ -99,7 +99,27 @@ The mesh of `Spring_Trap` is exported unfolded, 3 blocks high. The cells for pla
 with the mesh the server never found room for it.
 
 Checked in game: `Spike_Trap_Titan` and `Spring_Trap`, touched by a player. Not tested: the large forms, a trap placed by hand from
-the inventory, how the spring animation looks. Not done: traps do not hurt creatures, because only players report touched blocks.
+the inventory, how the spring animation looks.
+
+## Creatures on hazardous blocks
+
+Clients report touched blocks (`TouchVoxels`) only for their own player, so the server finds the cells under creatures itself (`CreatureTouch.cs`,
+on every AI update): the cells under the four corners of the feet, 0.3 m from the centre and 0.1 m below. Creatures use the same
+rules as players:
+
+| Under the feet | Effect on a creature |
+|---|---|
+| Crumble block | crumbles, the creature falls |
+| Spike trap | the trap's attack |
+| Spring trap | thrown straight up, see [Knockback](Health-and-Death#knockback-and-stun) |
+| Magma (135) | 120 damage with the reason TemperatureHot, `HitOccurred`, on death `KillOccurred` |
+
+Traps and magma share a cooldown of 1 s per creature. A hurt creature wakes up. Emulator choices: that creatures are hurt at all (the data has
+no exception for them), the size of the feet, and that a walking creature does not step onto magma unless it already stands on it.
+
+Checked in an adventure: `Spike_Trap` killed a chicken (358 damage), `Spring_Trap` threw one from y 48 to 58, a crumble block fell apart under
+one, magma killed one, and a bear that chased a player walked around a strip of magma. Not tested: the large and Titan forms with
+creatures, flying creatures. A creature killed by a trap or by magma gives no loot.
 
 ## Crumble block
 
@@ -116,7 +136,7 @@ when stood upon or damaged; on published Home Islands it recovers over time; on 
 
 What the server does (`CrumbleBlocks.cs`):
 
-1. On each player tick it takes the touched cells below the player's feet that hold voxel 39 and looks for a living `CrumbleVoxel` there. Touching a side does nothing.
+1. On each player tick (and AI update for creatures) it takes the touched cells below the feet that hold voxel 39 and looks for a living `CrumbleVoxel` there. Touching a side does nothing.
 2. It sends [RunMeandrosActions](#runmeandrosactions-234) to everybody: the CRC of `Action_CrumbleVoxelDamaged` and the entity id of the block.
 3. After 0.3 s it kills the entity with the reason `SelfDestruct` and sets the cell to air. Both are needed: the dead entity is no longer drawn, the air lets the player fall.
 4. After 1.5 s (1 s pause and 100 HP at 200 per second), and when no player or creature is in the cell, it revives the entity and puts voxel 39 back.
@@ -128,8 +148,8 @@ Emulator choices: the block also crumbles in adventures, matches and dungeons, a
 the text "stood upon"; the data does not name a side.
 
 Checked in game with two clients: crumbling and recovery in an adventure (dust, the block disappears, the player falls, the block comes back),
-a hit in an adventure (removed), an unpublished home island (nothing happens), a published copy (stood upon and hit). Not tested: a creature on
-the block (only players report touched blocks, so it does not crumble), a weak hit that leaves the block alive, picking it up.
+a hit in an adventure (removed), an unpublished home island (nothing happens), a published copy (stood upon and hit). A block
+under a creature crumbles too ([Creatures on hazardous blocks](#creatures-on-hazardous-blocks)). Not tested: a weak hit that leaves the block alive, picking it up.
 
 ### RunMeandrosActions (234)
 

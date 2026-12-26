@@ -283,10 +283,18 @@ The EDITzDev code wrote the target before the source in both RPCs.
 
 ## Knockback and stun
 
-The client applies knockback only to entities it simulates. `ApplyImpulse` (87, handler
+`ApplyImpulse` (87, handler
 `FUN_007D17C0`) takes an entity, a vector in 1/64 units and a strength multiplied by 0.25, and adds
-the product to the entity's physics velocity (`FUN_00C6ABA0`). Creatures are moved by the server, so
-their knockback is computed there.
+the product to the entity's physics velocity (`FUN_00C6ABA0`). For the own player that is the whole push. The handler does the same for
+creatures, although the server owns their position, and a creature that leaves the ground needs both:
+
+- The server computes the flight and syncs `position` during it.
+- One `ApplyImpulse` with the launch velocity is sent when the flight starts. The client does not place a remote character at the synced
+  position: it drives the character's own controller, which has gravity and ground contact, towards a smoothed position (`FUN_00BF1970`,
+  smoother `FUN_00DC7D90` and `FUN_00DC7F70`). In frame captures without the impulse, a chicken on a spring stayed on the ground for about
+  0.66 s and then jumped up in steps. With it the rise, the arc and the landing are smooth.
+
+A creature that slides (pitch 0) gets no impulse.
 
 The inputs in 36731 GeoData:
 
