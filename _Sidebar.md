@@ -50,4 +50,5 @@
 - [Island Publishing](Island-Publishing)
 - [Blueprints](Blueprints)
 - [PvP and Game Queues](PvP-and-Game-Queues)
+- [End-Game Dungeons](End-Game-Dungeons)
 - [Leaderboards and Races](Leaderboards-and-Races)

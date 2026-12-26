@@ -11,7 +11,7 @@ a chest, the XP message, a chest hit with a pickaxe.
 
 Chests locked with a quest item (`LockChestWithKeyItem`) are on [Adventure Quests](Adventure-Quests#locked-chests).
 
-Not done: chests with a key (`Chest_Big_Titan`, `Chest_EndGame`). Not tested in game: `Chest_Golden`, the PvP chest, the Titan kinds,
+Not done: the key chest `Chest_Big_Titan` in a map (the lock itself works, see [End-Game Dungeons](End-Game-Dungeons#chests-and-keys)). Not tested in game: `Chest_Golden`, the PvP chest, the Titan kinds,
 trying an emptied chest again after leaving the island and coming back.
 
 ## Storage chest or loot chest
@@ -80,9 +80,10 @@ GeoData has no link from a chest to its table. The names match, and the emulator
 | `Chest_<Major or Minor>_Knots_Titan` | the table of the normal Knots chest (guess, there is no Titan one) |
 | `Chest_Big`, `Chest_Golden` | `LootChest_Big`, `LootChest_Golden` |
 | `Chest_Adventure_End` | `LootChest_Adventure` (guess) |
+| `Chest_EndGame` | `Loot_Chest_MasterTier`, [three keys](End-Game-Dungeons#chests-and-keys) |
 | `ChestMinorLootPvP` | `ChestMinorLootPvP_LootTable` |
 
-The biome of the map filters the entries as in every [loot table](Resource-Pickups). Each roll is a pickup of its own, as in
+The biome, the world type and the difficulty of the map filter the entries as in every [loot table](Resource-Pickups). Each roll is a pickup of its own, as in
 recordings of the original (several "Gathered ... Iron Chunks" messages after one chest). The emulator joins rolls of the same item
 when there are more than 10: a Knots chest rolls its list 1250 times.
 

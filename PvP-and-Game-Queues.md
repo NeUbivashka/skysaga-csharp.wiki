@@ -5,8 +5,8 @@ server creates a world and invites them. The same queues serve three kinds of ga
 Deathmatch, Capture the Flag), the building contest **Build Off** and the end-game dungeons.
 
 **Status in the emulator:** the queues, **Build Off**, **Team Deathmatch** and **Capture the Flag** work and
-were played through with three 36731 clients. The end-game dungeons and the leaderboards are not implemented;
-their sections are the result of reading the client and GeoData. Conclusions that were not read directly
+were played through with three 36731 clients. The end-game dungeons have their own page, [End-Game Dungeons](End-Game-Dungeons);
+the sections here are the result of reading the client and GeoData. Conclusions that were not read directly
 are marked *(inferred)*. `CanDamagePlayers` follows the game mode, see [Connection](Connection), and the
 player gets the permission `game.pvp.access`.
 

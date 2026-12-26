@@ -181,7 +181,7 @@ handler: only its name is left in the table.
 | 166 | `FF 2D` | [RPCMysteryBoxPrizesDetermined](Mystery-Boxes#166-mysteryboxprizesdetermined-server--client) |
 | 167 | `FF 2E` | [RPCCompleteCollectionMysteryBox](Mystery-Boxes#167-completecollectionmysterybox-client--server) |
 | 168 | `FF 2F` | [RPCMysteryBoxOpenedNotification](Mystery-Boxes#168-mysteryboxopenednotification-server--client) |
-| 169 | `FF 30` | RPCSealedDoorOpenedNotification |
+| 169 | `FF 30` | [RPCSealedDoorOpenedNotification](End-Game-Dungeons#doors) |
 | 170 | `FF 31` | [RPCTouchedVoxelTrackingSyncUp](Client-RPCs#170-touchedvoxeltrackingsyncup) |
 | 171 | `FF 32` | [RPCActivateJobChallenge](Jobs-and-XP#activatejobchallenge-171) |
 | 172 | `FF 33` | RPCActivateCommunityQuest |
