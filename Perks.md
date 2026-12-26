@@ -154,4 +154,44 @@ The client reads the statistics itself; the server has to know them where it dec
 Settler mode, which these need, is on in a Build Off, on the home island with the right to edit, on a guild island with the right to build, in the blueprint studio and in the city.
 
 Tested in the client: 40 blocks from the boots, flight, a fall of 33 blocks without damage, the grid.
-The combat perks of items (`ArmourTier`, `StrengthCreature_*`, `ResistanceCreature_*`, `Weapon_Type_*`) are in the same list.
+The combat perks (`ArmourTier`, `ArmourBiome`, `Weapon_Level`, `Weapon_<Biome>`) are in the same list; [Health and Death](Health-and-Death) shows how a hit uses them.
+
+## Random perks of an item
+
+321 weapons and pieces of armour have `Resources[].VariablePerkEntries`, a list of `Set` names. The number of sets is the tier of the item: 1 for Heroic, up to 4 for Mythic.
+
+- `VariablePerkSet[].Slots[].PerkTable` names a `WeightedPerkTable`; every set in 36731 has one slot.
+- `WeightedPerkTable[].Perks[]` holds `Value` (the perk) and `Weight`; all weights are 1.
+- One perk is rolled for each slot when the item is made, by crafting, loot, a shop or a reward. It stays with the item.
+
+| Set | Perks in it |
+|---|---|
+| `LesserStatModify_*` (tier 1) | strength +1.6, defence +0.8, attack speed, movement speed +0.04, knockback resistance ×1.05, regeneration ×1.05, durability ×1.05 |
+| `GreaterStatModify_*` (tier 2) | the same with +3.2, +1.6, +0.08 and ×1.1 |
+| `StrengthCreature_<realm>`, `ResistanceCreature_<realm>` (tier 3) | strength +5 or defence +2.5 against one kind of creature of that realm (tag `Bear`, `BigCat`, `Insect`, `Colossaur`, `Raptor`, `Rawbone`, `Spittingplant`, `Wolf`, `Yeti`) |
+| `Boost_*` (tier 4) | low health (at most 25 %): strength +8, defence +5, speed +0.25; other players near: strength +4, defence +4, speed +0.15, attack speed, range ×1.25; always: attack speed, range, dodge, jump +0.5 |
+
+Which of them a set offers depends on the slot and on heavy, medium or light.
+
+### In the protocol
+
+The perks are the `additionalperklist` of the item entity: PerkSource 0, ExpiryTime 0, no expiry condition. `initialisedvariableperks` is set to 1. The client then does the rest:
+
+- the tooltip lists them under "Gear Traits" with the values from the data. Without an entity, in a recipe or a shop, `FUN_008825A0` puts `Perk_Equipment_MysteryPerk` in every slot ("This item will have an additional, random property when crafted");
+- `FUN_00C69810` works out the statistics of a character from the items in the equipment slots and their perks, so speed, attack speed, jump, dodge and range need nothing from the server.
+
+`numberofnearbyplayers` of the player entity is what the `PlayersNearby` condition reads. GlobalConstants `PerkConstants`: NearbyRange 10 blocks, NearbyUpdateFrequency 2 seconds. Any other player counts, group or not (the data has no group condition).
+
+### Which items count
+
+`GlobalConstantsPhysicalProperties.PhysicalPropertyStats[stat].UseConfigurations` tells when an item adds to a statistic. For ArmourLevel, WeaponLevel and the knockback statistics it is `Clothing` Always and `Tool` OnlyDuringUse: armour always counts, a weapon or shield only for the action that uses it.
+
+### Fractured items
+
+Entries of loot lists have `Perks.PerkEntries`. The only perk used there is `Perk_Equipment_Brittle` (714 entries, among them the gear of humanoid enemies): Health ×0.03, so a chest piece with 1800 durability gets 54. Such an item still rolls its random perks. The perk has the tag `Durability_Brittle`, for which `GlobalConstantsUI.PerkItemStrings` changes the name to "Fractured {itemName}" and extends the description; the client does this by itself.
+
+### In the emulator
+
+`Tools/maps/make_combat_stats.py` writes `Data/ItemPerks.json` (the changes of each perk, the sets, the sets of each item); `make_loot_tables.py` writes `perks <names>` after the materials of an entry. `ItemPerks.Roll` rolls in `CreateInventoryItem` when no perks are given; DurabilityMax is the Health of the item after its perks. The perks are saved in `inventory_items.perks`, and with items in mail, chests and Mystery Box prizes. Items from before this change roll theirs when they are loaded.
+
+Tested in the client on a home island: tooltips of a Mythic sword and a fractured helmet; a sword with +1.6 strength did 166 instead of 142. By command against `Arctic_Bear_Fighter_0`: strength against bears together with +1.6 (240), strength near others and alone (201 and 142), strength at 20 % health (260), defence against bears (104 instead of 115), defence at 24 % health (93), regeneration and durability. The perks were still there after a restart, after dropping and picking up, and in a chest after a restart. Not tested: the effect of the movement, jump, dodge, range and attack speed perks in the client, perks in mail and Mystery Boxes, a freshly crafted item.

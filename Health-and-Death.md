@@ -27,7 +27,7 @@ The server sends [HitOccurred](#hitoccurred-37) and [CombatResult](#combatresult
 ## Regeneration
 
 GlobalConstants: BaseHealthRegenRate 12.5 per second, after HealthRegenPauseTime 7.5 seconds
-without damage. The server regenerates and syncs once a second.
+without damage. The server regenerates and syncs once a second. Worn armour changes the rate: BaseHealthRegenRate has the calculation type `ActionTimesCharPlusEquipment`, so the values of the four pieces are added to 12.5 (heavy pieces are below zero, light ones above), after their perks. A broken piece does not count.
 
 ## Respawn
 
@@ -104,7 +104,7 @@ Item perks. An item's stats are its PhysicalProperties after the perks in its `P
 armour the PhysicalProperties hold only the class modifiers; the armour level itself comes from
 the tier perk. `Data/ItemCombatStats.json` holds every item's own stats and the StatChange
 effects of its perks with their condition trees, and `ItemCombatStatTable` evaluates them for each
-hit. `VariablePerkEntries` (random rolls, 321 items) are still ignored.
+hit. The random perks of an item go into the same calculation, see [Perks](Perks#random-perks-of-an-item).
 
 | Condition test | Evaluated against |
 |---|---|
@@ -112,6 +112,8 @@ hit. `VariablePerkEntries` (random rolls, 321 items) are still ignored.
 | `BiomeIs` | the biome in the map spec (`Desert`, `Forest`, `Jungle`, `Mountain`; Arctic is `Mountain`) |
 | `EntityHasTag`, `EntityType` SourceEntity | `taglist` of the attacker |
 | `EntityHasTag`, `EntityType` TargetEntity | `taglist` of the entity that is hit |
+| `PlayersNearby` | `numberofnearbyplayers` of the wearer |
+| `CompareValue` of the HealthFraction | the health of the wearer, also for armour (the text says "Defence when low on health") |
 | `ConditionOrList`, `ConditionAndList` | the nested references, each with its own Invert |
 
 Changes are applied in the order Add, Multiply, Override. Weapon biome perks carry
