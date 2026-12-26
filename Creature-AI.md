@@ -57,6 +57,13 @@ radius and `HomeRange` as the chase limit is the emulator's interpretation of th
 original server code is not available. The flock zones (`CanWalkaboutInFlockZone` is false for
 `Default_Restlessness`) do not exist on emulator maps.
 
+### Respawn
+
+`SpawnParams[].RespawnStyle` and `RespawnDelay` (one value, or `MinMax`) say when a killed creature comes back: 360 s for
+`GenericFeatureSpawner` and the terrain spawners, 60 s for `Quest_SpawnParams`, never for the `_NoRespawn` params. The emulator counts from
+the removal of the corpse, 5 s after the death. `Quest_SpawnParams` is used for the creatures, bosses and crates of
+[adventure landmarks](Adventure-Quests). The 60 s were checked in game, the 360 s were not.
+
 Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: action `Reach` ×
 creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
 

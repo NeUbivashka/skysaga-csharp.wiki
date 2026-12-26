@@ -87,7 +87,7 @@ within; alone it launches periodically; with a wire it launches only while it re
 
 - It is an output node with one input pin ([Logic network](Devices-and-Interaction#logic-network)).
 - The window is `ui_firework_launcher_v3` (screen 0x73, `FUN_008A8360`), only for the owner. It is an ordinary inventory window: its one cell is
-  slot 9 of `inventoryentitylist`, as in [other inventories](Devices-and-Interaction#inventory-windows-start-at-slot-9). `maxinventoryslots` is 1
+  slot 9 of `inventoryentitylist`, as in [other inventories](Devices-and-Interaction#inventory-size). `maxinventoryslots` is 1
   and does not count the first nine, so the list has 10 entries.
 - The pause between two launches is `UseTimeActive` of `Action_FireworkLauncher_LaunchFirework`, 5 s. The firework is not used up.
 

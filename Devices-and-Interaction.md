@@ -773,18 +773,31 @@ SpawnCreature, LogicNetworkDevice, InteractableDevice, VoxelProp.
 A server that stacks differently from these rules leaves the inventory window out of step: a cell
 disappears until the window is reopened.
 
-## Player inventory size
+## Inventory size
 
-The player's `maxinventoryslots` in `Entities.json` is 42 (6 × 7 cells). The emulator keeps the
-equipment in inventory positions 0–8 ([Equipment and Hotbar](Equipment-and-Hotbar)), so it sends
-51; with 45 the window had only 6 rows.
+`maxinventoryslots` does not count the nine equipment positions 0–8
+([Equipment and Hotbar](Equipment-and-Hotbar)). `inventoryentitylist` always has `maxinventoryslots` + 9 entries, in every entity with an
+inventory: when parameter 114 of the player (the slot count) changes, the client itself resizes the list to this length (`FUN_00C3F300`), and the inventory window resizes its
+cache of the cells the same way (`FUN_00993890`).
+
+| Entity | `maxinventoryslots` | List | Cells in the window |
+|---|---:|---:|---:|
+| Player | 42 | 51 | 6 x 7 |
+| `Chest_Generic_Minor` and the other small chests | 25 | 34 | 25 |
+| `Chest_Generic_Major` and the other large chests | 55 | 64 | 55 |
+| `VaultInventory` | 200 | 209 | 200 |
+| `MailItem` | 12 | 21 | see [Mail](Mail) |
+
+A shorter list crashes the client at `0x00B43D84`. `FUN_00C3DAE0` compares the cache with the new list and is bounded only by the cache, so
+it reads past the end of the list. What it finds there is mostly zero, so the crash comes only now and then. The inventory of every player is
+watched, not only the local one: a client crashed when another player nearby picked up an item. The emulator had sent
+`maxinventoryslots` 51 with 51 entries; the fix is 42 with 51 entries. It fills the list with zeros when the entity is created.
 
 ## Inventory windows start at slot 9
 
 The client's inventory window shows `inventoryentitylist` from index 9, for chests as well as for
-the player: a chest with `maxinventoryslots` 55 shows 46 cells. Items at indices 0–8 of a chest
+the player: a chest with `maxinventoryslots` 55 and a list of 55 entries showed 46 cells. Items at indices 0–8 of a chest
 are not shown. A reference chest filled from index 0 showed 23 of its 32 items, the first nine
 missing. The client's transfer RPCs number the first visible chest cell as slot 9.
 
-A server filling a chest, or looking for a free cell in one, starts at index 9. The list needs its zeros from the start:
-the emulator fills it when the device is spawned, an empty chest included.
+A server filling a chest, or looking for a free cell in one, starts at index 9.

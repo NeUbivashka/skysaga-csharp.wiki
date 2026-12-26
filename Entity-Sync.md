@@ -73,6 +73,12 @@ parameter count. Components hang off `entity+0x90`. A component's bindings objec
 - `SKYSAGA_SYNC_TRACE=1` logs every parameter the server writes: sync index, component, name and
   width.
 
+### taglist
+
+The client tests creatures and devices by the tags of their `tagscomponent` (`taglist`, CRCs of the names in lowercase), not by the entity
+type. 746 entity types have tags in `Data/Entities.json`, and the server must send them. Until 2026-12-26 the emulator sent an empty
+list for everything but items and players; a photo quest for a creature therefore never found its subject.
+
 ## Player parameters
 
 Encodings confirmed against the client readers. Item-related parameters are on [Items](Items),

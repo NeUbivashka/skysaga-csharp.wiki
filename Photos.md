@@ -50,13 +50,20 @@ server has to decide from the packet. `MustBePhotoOf` selects the test:
 | Value | Subject | Test |
 |---|---|---|
 | 1 Creature, 2 NPC, 4 Player | entities within `MaxDistance` of the camera | must be in the entity list of the packet, and close to the camera direction |
-| 3 Landmark | landmarks of the map | the camera ray of length `MaxDistance` hits the box |
+| 3 Landmark | [landmarks](Adventure-Quests#landmark_featuregroup) of the map, hidden ones too | the camera ray of length `MaxDistance` hits the box |
 | 5 Viewpoint | `Lumo_Viewpoint_Titan` | the centre of its box is closer than `MaxRadius` to the segment from the camera along the camera direction, `MaxDistance` long |
+
+The entity list is filled by the same per-frame test (`FUN_00BB7620`). It holds the entities that match an active photo quest, not
+everything in view, and is empty without such a quest.
+
+A creature must have an `EnemyAIComponent` and be visible, and must pass the landmark and the tag of the quest (`FUN_00D03E10`). Then
+`FUN_00DEBA40` compares the centre of its bounds with the camera direction: `MaxAngle` 35 and `MaxDistance` 20 in all the data. The
+tag comes from the synced [`taglist`](Entity-Sync#taglist): a creature sent with an empty list can never be in frame.
 
 `HI_TakePhotoOfViewpoints` uses `MaxDistance` 20 and `MaxRadius` 3. A viewpoint is **not** in the entity list;
 the list of a correct viewpoint photo can be empty.
 
-The emulator tests Player and Viewpoint. The centre of the viewpoint is the middle of its linked voxels. For
+The emulator tests Creature, Landmark, Player and Viewpoint. A quest for different creatures or landmarks counts each of them once. The centre of the viewpoint is the middle of its linked voxels. For
 a player it checks the entity list and the distance to the camera, not the angle.
 
 ## PhotoValidated (267)

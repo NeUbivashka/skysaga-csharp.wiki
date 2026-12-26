@@ -9,8 +9,9 @@ Done and checked in game with two players: the prompt, the lid, the loot of a mi
 a player who arrives later and still sees it closed, a full inventory, the quests "Open 3 different chests" and a quest item in
 a chest, the XP message, a chest hit with a pickaxe.
 
-Not done: chests with a key (`Chest_Big_Titan`, `Chest_EndGame`), `Chest_Adventure_End` at the end of an adventure, chests locked
-with a quest item (`LockChestWithKeyItem`), landmarks. Not tested in game: `Chest_Golden`, the PvP chest, the Titan kinds,
+Chests locked with a quest item (`LockChestWithKeyItem`) are on [Adventure Quests](Adventure-Quests#locked-chests).
+
+Not done: chests with a key (`Chest_Big_Titan`, `Chest_EndGame`). Not tested in game: `Chest_Golden`, the PvP chest, the Titan kinds,
 trying an emptied chest again after leaving the island and coming back.
 
 ## Storage chest or loot chest
@@ -102,8 +103,9 @@ when there are more than 10: a Knots chest rolls its list 1250 times.
 | `GoldenChest` | 0 (2 of `FindChest`) | `Chest_Golden` |
 
 The tags were on the map features, which are not in the client, so the last column is an interpretation. `ChestInLandmark` names
-the building the chest had to stand in. The emulator has no landmarks yet and ignores it: otherwise these quests could not be
-finished.
+the building the chest had to stand in. For the steps of an [adventure quest](Adventure-Quests) the emulator checks it: a chest that was
+placed for one step gives items for that step only. For other quests it is ignored, because the island may not have that building:
+otherwise these quests could not be finished.
 
 ## Where they stand
 

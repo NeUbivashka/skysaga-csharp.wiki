@@ -314,7 +314,7 @@ handler: only its name is left in the table.
 | 299 | `FF B2` | [RPCPlayerKicked](Client-RPCs#300-playerkickconfirmed) |
 | 300 | `FF B3` | [RPCPlayerKickConfirmed](Client-RPCs#300-playerkickconfirmed) |
 | 301 | `FF B4` | RPCPlayerRankedUp |
-| 302 | `FF B5` | RPCDisplayPlayerJobRankUp |
+| 302 | `FF B5` | [RPCDisplayPlayerJobRankUp](Jobs-and-XP#302-displayplayerjobrankup) |
 | 303 | `FF B6` | [RPCAddPerk](Client-RPCs#requests-the-server-can-ignore) |
 | 304 | `FF B7` | [RPCRemovePerk](Client-RPCs#requests-the-server-can-ignore) |
 | 305 | `FF B8` | [RPCSetFullBodyAnimationData](Mystery-Boxes#305-setfullbodyanimationdata-client--server) |

@@ -249,36 +249,56 @@ rounded down.
 | rank multiplier | `Jobs[].GrinderXPMultipliers[rank - 1]`: 5, 4, 3, 2, 1. From rank 5 on it stays 1 |
 | difficulty multiplier | `Adventures[].XPDifficultyMultipliers` of the current adventure for Easy / Medium / Hard: 1/2/3, 0.5/2/4, 1/1/1 or 0/1/2. 1 outside of adventures |
 
-Evidence from videos and a screenshot of the original game: "Gathered Grey Iron Chunks +5XP" at rank 1,
-"Gathered Brown Iron Chunks +4XP" at rank 2
-([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)); at rank 8 in an adventure only iron and
-keystone fragments give a message, with +2, +4, +5 and +9. The place of the difficulty multiplier in the
-formula is a conclusion from its name, not read from a recording.
+Evidence: "Gathered Brown Iron Chunks +4XP" at rank 2
+([issue #3](https://github.com/NeUbivashka/skysaga-csharp/issues/3)); "Gathered Grey Iron Chunks +16XP" at rank 26 in
+`AQ_Forest_Mastery_10` on build 36382, where a kill gave 60. Both are four times their base of 4 chunks and 15 XP, which is the Hard multiplier.
 
 ### Kills
 
-The formula is fitted to recordings, not taken from data: XP = round(0.5 x sqrt(maximum health)), divided by
-the number of players who hit the creature within the last 15 seconds and rounded down, at least 1. Every one of
-these players gets it.
+XP = 15 x rank multiplier x difficulty multiplier, divided by the number of players who hit the creature within the last 15 seconds, rounded
+down, at least 1. Every one of these players gets it. The kind and the health of the creature do not matter: a boss gives as much as an archer.
+A creature without the tag `aggressiveai` (chicken, pig, sheep) counts 5 instead of 15.
 
-| Creature | Health | Formula | Recorded |
-|---|---|---|---|
-| Chicken | 150 | 6 | 6 |
-| Bear | 1500 | 19, or 9 for two players | 19 and 9 |
-| 1000 health (Wolf) | 1000 | 16, or 8 for two players | Outlaws 16 and 8 |
+The numbers are read from recordings, they are not in the client data:
 
-The health of the recorded outlaws is not known. "Killed Bear Whelp +9XP" does not fit: 750 health gives 14 or 7.
+| Recording | Rank | Message |
+|---|---:|---|
+| [build 36382](https://www.youtube.com/watch?v=eySvhlrhl1E), `AQ_Forest_Mastery_09` and `_10` | 26 | Brigand Fighter, Brigand Archer, the boss Kras Ascended: +60 each |
+| [build 36156](https://www.youtube.com/watch?v=fOX7zZI7uWM), `AQ_Forest_Mastery_07` | 21 | Rawbone Deadeye, Skulker, Brute: +60 each |
+| [build 35639](https://www.youtube.com/watch?v=LTgUMEXfm8E) | 11 | Skitterling, Brigand Archer, Bear Whelp: +16 each |
+| [build 35639](https://www.youtube.com/watch?v=TdIvzz5E_m4) | 8 and 9 | Rawbone +19 or +9, Outlaw +16 or +8, Chicken +6 |
+| [build 35223](https://www.youtube.com/watch?v=TYtlUoSRm7M) | 2 | Outlaw Archer +80 |
+
+The older builds used 16 as the base, had no difficulty in it, and had other rank multipliers (5 at rank 2, about 1.2 at rank 8). The value for peaceful animals comes from the chicken alone.
 
 ### Other sources
 
 | Source | Emulator | Recorded in the original |
 |---|---|---|
-| [Loot chest](Loot-Chests) | 15, from the data | +5, +12 and +18. The rule is not known |
-| Discovering a landmark | not implemented | "Discovered The End Chamber +18XP" |
-| Completing an adventure | not implemented | `Biomes[].XPForCompletingAdventure` is 75 |
+| [Loot chest](Loot-Chests) | 15 (`Grinder_FindChest`) x rank multiplier | +15 at ranks 21 and 22 on build 36156, in the adventure where a kill gave 60, so without the difficulty |
+| Discovering a [landmark](Adventure-Quests) with a name | 15 x rank multiplier | +15 at ranks 11, 21 and 22; +75 at rank 1 |
+| Completing an adventure | `Biomes[].XPForCompletingAdventure` (75) x rank multiplier x difficulty multiplier | not seen in a recording |
+| Learning a recipe from a scroll | not implemented | +100, +200 and +400 on build 35639 (Heroic Forest Warhammer, Heroic Forest Shield, Window Shutter (Large)). The rule was not found: the amounts do not follow the recipe's `TotalValue` |
+| Crafting | [by the value of the materials](Crafting) | "Crafted Heroic Forest Warhammer +12XP" on build 35639 |
+
+### 302 DisplayPlayerJobRankUp
+
+Tells a player that somebody else reached a rank. Sender side of the client `FUN_007DA1B0`, handler `FUN_007D5510`. It writes one line to the chat, for
+example "TestPilot has achieved Hero Rank 12!".
+
+| Field | Type | |
+|---|---|---|
+| player UUID | optional UUID | the player who ranked up |
+| player name | string | shown as `{playerName}` |
+| is prestige | bit | 0: `REMOTE_PLAYER_RANK_UP`, 1: `REMOTE_PLAYER_PRESTIGE_RANK_UP` |
+| job | optional u32 | CRC of the job name, for example `Unified` ("Hero") |
+| new rank | u8 | shown as `{jobRank}` |
+
+The emulator sends it to the other players on the same island. Who received it in the original is not known. The player who ranked up does not get it.
+Not tested: the prestige line, the text while a dialogue covers the screen.
 
 `Tools/maps/make_grinder_xp.py` writes the multipliers to `Data/GrinderXp.txt`.
 
-Checked in game: iron from a chest at rank 3 on Medium (4 x 3 x 2 = 24 per pickup), a bear (19), a
-chicken (6), a wolf killed by two players (8 each), the message for a bear. The strikes for the kills came
-from a server command, not from the mouse. Not checked: keystone fragments, Easy and Hard, ranks other than 3, ore from veins.
+Tested on the server with a player of rank 7 in a Hard adventure: landmark +15, kill +60 alone and +30 when two players hit the creature, adventure +150.
+The message of [302](#302-displayplayerjobrankup) was seen in the chat of a second client. Not tested: Easy and Normal adventures, ore from veins.
+

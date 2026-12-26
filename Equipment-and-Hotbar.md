@@ -55,7 +55,7 @@ Entity_ApplySyncEx → `FUN_00B44CD0` → the component's change handler (`FUN_0
 binding 0 or 3 changed) → `FUN_009947F0` → `FUN_00C3DAE0`. That function walks the cached
 per-slot data (`+0xC0`, 0x48-byte entries) and the new list (0x24-byte entries) side by side,
 bounded only by the cached list, and takes the entity pointer from each new entry without
-checking it.
+checking it. The list the emulator sent was nine entries [too short](Devices-and-Interaction#inventory-size), which was found later.
 
 ### Other players' armour
 
@@ -65,8 +65,7 @@ player's `inventoryentitylist`, at the slot indexes. So, as an emulator choice:
 - When a player enters a world, the other clients get the player's item entities before the
   player itself.
 - After an armour equip or unequip, the moved list is sent to every client except the owner.
-  The crash above comes from the inventory screen's change handler (`FUN_00993890`), which
-  only watches the local player's inventory.
+  The change handler `FUN_00993890` runs for other players' inventories too.
 
 ### Send items before their owner
 
