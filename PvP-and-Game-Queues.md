@@ -319,6 +319,22 @@ and blue in the north, and a path between them.
 - If only one team is left it wins the match.
 - Blocks in the bases cannot be changed, elsewhere only during the round.
 
+XP comes from the grinder challenges in GeoData `JobChallenges` (`GrinderAwards.Experience`). The client shows
+the name of the challenge with the XP:
+
+| Challenge | XP | Text | When |
+|---|---:|---|---|
+| `Grinder_PVPKill` | 75 | Killed {targetname} | each kill |
+| `Grinder_PVPCaptureFlag` | 150 | Captured The Flag | each capture |
+| `Grinder_PVPLoseMatch` | 38 | Consolation Prize | the team lost a round (`LossType` is `Round`); a draw gives nothing |
+| `Grinder_PVPWinMatch` | 75 | Won a match | the team won the match |
+| `Grinder_PVPManOfTheMatch` | 188 | Best Player | end of the match, the best player of both teams |
+| `Grinder_KillAssist`, `Grinder_LearnRecipe` | 0 | | no XP in the data |
+
+The data does not say who the best player is. The server takes the highest personal score (kills + assists +
+2 per capture), then the fewest deaths; with no score nobody gets it. Tested with two clients: two rounds lost,
+match won, best player. Not tested: a tie, a draw, the same awards in Capture the Flag.
+
 Tested with three clients and shortened queue times: queue, all phases, sword and bow, team mate not hurt,
 kill, assist, score, kill banner, scoreboard, XP, fall out of the world, spectating, respawn, lost items, end
 by score, by time and by a team that left, return home. **Not tested:** the change of team (the pause menu
