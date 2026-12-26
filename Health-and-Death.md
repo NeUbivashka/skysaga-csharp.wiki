@@ -243,10 +243,10 @@ stun, then passes the result to the damage number widget (`FUN_00779750` → `FU
 | IsVoxel | 1 | when clear, the victim entity is used |
 | Victim | 32 + varies | uint32 entity, then the defending InventoryItemRef (`FUN_007E8FB0`) |
 | Voxel | 8 + 30 + 3 | 8-bit type, position ranged 0x400 / 0xE0 / 0x400 (`FUN_007D6C10`), face ranged max 7 (`FUN_007E90B0`) |
-| BlockResult | 3 | ranged max 4 |
+| BlockResult | 3 | ranged max 4. 1 with flag 4 clear is a block: entity event 0x31 and a `Play_block` sound chosen by the weapon's and the shield's resources |
 | StunStrength | 6 | ranged max 0x28 (`FUN_007D6290`) |
 | Flags | 3 | three bits |
-| DamageValuesList | 4 + 30 each | count ranged max 10 (at 10 a bit and a uint32); each entry two values ranged max 0x7FFF: the damage shown, then its type (`FUN_007E6F40`) |
+| DamageValuesList | 4 + 30 each | count ranged max 10 (at 10 a bit and a uint32); each entry two values ranged max 0x7FFF: the damage shown, then the blocked damage (`FUN_007E6F40`) |
 | AttackerConditionalPerkEffectList | 4+ | count ranged max 10; each a presence bit and a uint32 CRC (`FUN_007E64C0`) |
 | VictimConditionalPerkEffectList | 4+ | same |
 
@@ -297,7 +297,15 @@ The inputs in 36731 GeoData:
 - `EntityActions[].AttackAction`: `UseKnockbackOffset`, `KnockbackOffsetPitch` (Kick: 20),
   `KnockbackOffsetYaw`, `KnockbackPitchWithActionDirection`.
 
-The client does not contain the server formula that combines them.
+The client does not contain the server formula that combines them. It does contain the way back from speed to distance:
+with the packet's flag set it computes distance = v² / 20 and gives the target `KnockbackRecoveryPerk` for 0.1 to 0.5 s
+for 1 to 5 m (`FUN_00C84070`). The emulator therefore uses speed = √(distance × 20), sends direction × 64 and speed × 4, and sets the flag from
+the action's `AppliesKnockbackRecoveryPerk`. With pitch 0 a creature slides along the ground.
+
+Players are pushed with ApplyImpulse by creature hits, by projectiles (`ImpactKnockback*`) and by PvP hits. Tested: `Ai_Bear_Swipe` 0.07 m,
+`Mace_Heavy_Defender` 0.69 m, `Ai_Bear_Claw` 1.2 m, a blocked hit 1.6 m; the player moved in the client. The PvP push is not tested.
+
+A player in character state Dodge (7) is not hit, unless the attack has `HitDodgingEntities` (kick, super attacks). Not tested in game.
 
 Bombs push away from the impact point and use the bomb's own stats:
 [Player projectiles](Creature-AI#player-projectiles).
@@ -306,7 +314,8 @@ Player falls in the server logs accelerate at 20 m/s² (per-frame velocity step 
 time over a 49 m fall).
 
 Stun comes with CombatResult: `StunStrength` (6 bits, max 40) times 0.25 is applied by the handler
-(`FUN_007D2240`) when it reaches 1.0.
+(`FUN_007D2240`) when it reaches 1.0. The strength goes through the `StunTimes` table (`FUN_00B4A6D0`), which gives at most 0.1 s for
+strength 3, and the Dazed state is disabled in the data, so a stun is hardly visible. The emulator sends 0.
 
 ## Hanging over the void
 

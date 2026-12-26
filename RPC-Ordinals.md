@@ -302,7 +302,7 @@ handler: only its name is left in the table.
 | 287 | `FF A6` | RPCBatch |
 | 288 | `FF A7` | [RPCDeleteNotification](Client-RPCs#requests-the-server-can-ignore) |
 | 289 | `FF A8` | RPCDebugAddNotification |
-| 290 | `FF A9` | RPCAiStateAudioEvent |
+| 290 | `FF A9` | [RPCAiStateAudioEvent](Creature-AI#290-aistateaudioevent-ff-a9) |
 | 291 | `FF AA` | [RPCSetIslandPublished](Island-Publishing#291-setislandpublished) |
 | 292 | `FF AB` | [RPCAllowHomeIslandToBeEdited](Island-Publishing#292-allowhomeislandtobeedited) |
 | 293 | `FF AC` | RPCExtraHomeIslandCreated |

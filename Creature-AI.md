@@ -23,7 +23,7 @@ chickens flee when hit.
 | Squad | Creatures with the same target share it out: up to `DesiredNearFighters` fight in the near zone, up to `DesiredFarFighters` hold the far zone with ranged attacks only, the rest stay out of combat range. See [Squads and range zones](#squads-and-range-zones). |
 | Call allies | After the alert, a creature with an `EmoteBroadcast` ability plays it for the anim state's `BroadcastTime` and calls its allies to the target; again at most every `BroadcastDelay`. See [Calling allies](#calling-allies). |
 | Dodge | A creature with `DodgeProbability` > 0 (only `FightingSkill_Biped_Rogue`, 100) may avoid a player's hit: no damage, it jumps aside with [281 EntityDodged](#dodging). See [Dodging](#dodging). |
-| Lost | When the target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
+| Lost | When a hunted (Aggressive) target is dropped, an `EmoteLost` ability plays (`LostTime`, or the ability's own time when it is 0). |
 | Victory | When the target player dies, an `EmoteVictory` ability plays and the target is dropped. |
 | Scared | Run away from the target at `RunSpeed`. |
 | Hearing | Players make sensory events: footsteps from their `characterstateid` (Walk → WalkingFootsteps, Run → RunningFootsteps, Sprint → SprintingFootsteps, Swim), Attack (an action list with an attack), Dig, Build (block or device placed), Land. `GlobalConstants.SensoryEventLoudness` gives each event's loudness; the hearing trait gives the range per loudness (`Awake1QuietRange` 4, `Awake2NormalRange` 8, `Awake3LoudRange` 20 for the skitterling). An event in the `OnHearing` event list within range triggers the `OnHearing` reaction. |
@@ -39,7 +39,7 @@ chickens flee when hit.
 | Creature fights | Creatures notice, hit and kill each other by their relationship tables (wolves attack bandits and prey, bandits attack wolves and big cats, run from bears). See [Relationships between creatures](#relationships-between-creatures). |
 | Spawn protection | A player is invisible to creatures (not seen, not heard) for `GlobalConstants.AIInvisibilityOnSpawnTime` (10 s) after entering the world and `AIInvisibilityOnRespawnTime` (5 s) after a respawn. A hit from the player still makes the creature react. Reading these constants as player protection is the emulator's interpretation of the names. Tested in game. |
 | Friendly, Ignore | Nothing. |
-| Movement | Position and yaw on `smoothedtransformcomponent`. The ground is the first solid voxel below the creature (searched from `JumpHeight` above it when stepping); a step higher than `JumpHeight` stops it. Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Run 4, Idle 0) are synced as well. |
+| Movement | Position and yaw on `smoothedtransformcomponent`. A step may rise by `max(1, JumpHeight)` and drop by up to 6 m; walls are walked round and water is swum. See [Finding the way](#finding-the-way). Above empty space it falls at 20 m/s² (the player's measured fall acceleration) and acts only after landing. `inputmovementdirection`/`inputmovementspeed` and `characterstateid` (Idle 0, Walk 3, Run 4, Sprint 5, Swim 6) are synced as well. |
 | Attack | [EntityPerformedAbility](Client-RPCs#77-entityperformedability) to all players (see below). During the attack the creature lunges by the action's charge group; the hit is checked at charge + `BeginFactor` × active time against the hit area. See [Attack motion and hit area](#attack-motion-and-hit-area). |
 | Nothing to choose | When the selection pool has no attack (for example `Rawbone_Mage` outside melee range), the creature moves towards the target until a rule of its table selects something. |
 | Territory | A creature with `TerritorialType` `Territorial` (pack leaders, beastmasters, scarab queens, Rawbone mages and summoners; 84 creatures) does not follow a target that is further than `HomeRange` from its spawn point: it takes the Taunt behaviour (stands, uses what reaches, taunts, then ignores the target for `IgnoreAfterTauntTime`). This follows `Condition_AiIsTaunting` = `!Condition_AiCanPathToTarget` or (`Condition_AiIsTerritorialType` and `Condition_AiTargetIsOutsideHomeRange`). The difference between `Defending` and `Free` is not known. Tested in game with `Forest_Bear_Leader_0`. |
@@ -79,9 +79,97 @@ every persistence trait), as are `IgnoreAfterLostTime`, `RunSpeedModifier` and
 `RunTimeFromTargetInSeconds` (0 everywhere). The client only loads the AI fields (for example
 `FUN_00D67660`, `FUN_00D62FB0`); the AI code is not in the client.
 
-Not implemented: `IsARelentlessAttacker`, `CanHide`, teleporting, immobilising, `MinBlockKnockback`, player knockback from creature hits, `InstantResponseToHearingEventList`.
+Not implemented: `IsARelentlessAttacker`, `CanHide`, teleporting, immobilising, `InstantResponseToHearingEventList`, creatures hearing each other, relationship rows with a player `Condition`.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
+
+## Finding the way
+
+The AI code is not in the client and no original path data is known, so this is the emulator's reconstruction
+(`Managers/World/GroundPath.cs`). Only the numbers named after a data field come from the game.
+
+| Rule | Value |
+|---|---|
+| Step up | `max(1, JumpHeight)`. In the client `SharedVoxelDatas.CanStepUp` is true for every voxel but `Entity_Hazardous`, so one block is a step for everybody. Many bears have `JumpHeight` 0. |
+| Drop | at most 6 m |
+| Direct way | tried first, in steps of 0.4 m |
+| Search | when the direct way is blocked: A* over cells, at most 24 m from the creature and 3000 cells, diagonals only when both sides are free |
+| Budget | 3 searches per tick on the server; a path is kept for 2 s, a failed search is repeated after 1 s |
+| Used by | chasing, holding a zone, wandering, returning home |
+| Fleeing | straight away from the target; when that is blocked, turned directions are tried |
+| No way | the creature counts as blocked: [Taunt](#status-in-the-emulator), then it ignores the target. The block is cleared as soon as a way appears. |
+
+**Water.** Voxel 50 is not ground. Water one block deep is waded through. In deeper water a creature with
+`PhysicalProperties.SwimSpeed` > 0 swims with its feet one block below the surface, at most at `SwimSpeed`, with character state Swim (6);
+a creature with `SwimSpeed` 0 treats deep water as a wall. `CreatureAi.txt` holds the value as `swim`.
+
+**Sight.** `OnSight` needs a free line between the creature and the target (sampled every 0.25 m, solid voxels block it, water does not).
+`OnCloseRange` does not need it. Abilities tagged `ActionProjectile` are used only with a free line.
+
+Tested in game: a bear behind a U-shaped wall did not see the player; after a hit it walked round the wall and struck, and later walked
+round it again on the way home. A bear climbed three one-block steps to a player on a platform. Below a player on a 6 m pillar a bear
+gave up after the taunt ("cannot reach, ignores it for 20 s"). Bears swam across a four-block-deep pool in both directions.
+
+## Mood, look direction and sounds
+
+What the server sends so that a creature looks as if it fights:
+
+| Data | Values | Client |
+|---|---|---|
+| Mood on `clientenemyaicomponent` | 1 Aggressive | entity event 0x69, animation trigger `ToAnger`. With the local player as target it also drives the battle music (`FUN_007C2BD0`, `FUN_00A8D200`). |
+| | 4 fleeing | event 0x68, trigger `ToFlee` |
+| | any other (0) | event 0x6A, trigger `ToPassive` |
+| Target entity | the hunted entity, 0 without one | see above |
+| `clientlookatcomponent` | see below | turns the head, at most 70° |
+
+`clientlookatcomponent` (reader `FUN_00C1E920`, users `FUN_00C1DF00`, `FUN_00C1E360`):
+
+| Sync | Field | Encoding |
+|---:|---|---|
+| 0 | lookatmode | ranged max 5: 0 along the body, 1 entity, 2 voxel, 3 position, 4 pitch and yaw |
+| 1, 2 | pitch, yaw | ranged max 0x6400, bias 0x3200, 1/32 units |
+| 3 | voxel | position |
+| 4 | position | position |
+| 5 | entity id | uint32 |
+| 6 | data | not studied |
+
+The emulator uses mode 1 with the target while a creature hunts and mode 0 otherwise.
+
+### 290 AiStateAudioEvent (`FF A9`)
+
+Server to client. Reader `FUN_007D8F50`, handler `FUN_007D3440`. Entity id as uint32, then the audio state, ranged max 0xD (4 bits).
+
+| State | Meaning | State | Meaning |
+|---:|---|---:|---|
+| 0 | Sleeping | 7 | Alert |
+| 1 | Attack | 8 | Circle of death |
+| 2 | Idle | 9 | Lost |
+| 3 | Broadcast | 10 | Waking |
+| 4 | Fleeing | 11 | Spawn attack |
+| 5 | Running to target | 12 | Out of stamina |
+| 6 | Taunt | | |
+
+The emulator sends it when the state changes and for every performed ability. The packets were accepted by the client; the sounds
+themselves were not listened to.
+
+## Interrupting an action
+
+`EntityActions[].AttackAction.AttackCancelling` says which running actions of the victim an attack cancels
+(`Tools/maps/make_attack_effects.py` → `Data/AttackEffects.txt`).
+
+| Attack | Cancels always | Cancels only in the charge phase |
+|---|---|---|
+| Kick | ActionBlock | |
+| Super attacks (`SuperAttack_*`) | ActionBlock, ActionKick, Attack_Quick, Attack_Basic | ActionImmobilise, ActionProjectile, ActionSpawn, ActionTeleport, Attack_Heavy, Attack_Power, for some also ActionShieldBreaker |
+
+When the victim's action is cancelled the server sends [80 EntityActionRecovery](#fields-of-78-to-80) with kind 1 and the action's
+`UseTimeMiss` (the field holds at most 10 s; `Shield_Block_NPC` has 12 s and is cut to 10). The creature stands for that time. A shield also
+gives the victim `Perk_Vulnerable_Shield` for the same time. The rule applies to players' actions too.
+
+Every hit that does damage gives the victim `Perk_AttackedRecoverySlowdown` for 0.5 s; creatures, which the server moves, walk at half speed for that time.
+
+Tested in game with `Arctic_HumanA_Defender_0`: three kicks into the raised shield, each broke it for 10 s. A super attack cancelled the rest of an `Ai_Bear_Swipe` (0.63 s recovery). Not tested: a player whose action is cancelled.
+
 
 ## Performers
 
@@ -262,7 +350,7 @@ creatures, a server-side stagger or block) is not known.
 | `HasShield` | selection list | ActionBlock if `Condition_AiIsTargetAttacking`; ActionBlock if not `Condition_AiCanPathToTarget` |
 | `Condition_AiIsTargetAttacking` | `Conditions` | `Ai_IsEntityUsingAbilityTag` TargetEntity, tags ActionMelee, ActionProjectile, ActionShieldBreaker |
 | `Condition_AiTargetIsBlocking` | `Conditions` | the same with ActionBlock (used by `HasKick` and `HasShieldBreaker`) |
-| `MinBlockKnockback` | `GlobalConstants.Combat` | `KnockbackDistance` 2, `KnockbackStrength` 100 (not used yet) |
+| `MinBlockKnockback` | `GlobalConstants.Combat` | `KnockbackDistance` 2, `KnockbackStrength` 100: the push a blocker gets |
 
 Selection tables with `HasShield`: `Biped_Defender` and `Biped_Guardian` (always), `AllAbilitiesSelector`
 (when the target attacks). Creatures: `*_Defender_*` (32) and `*_Guardian_*` (17).
@@ -300,6 +388,10 @@ How the original server timed the block is not known. The emulator's rules:
 
 Tested in game with `Forest_Human_Defender_0`: two front hits blocked (0° off its facing), the
 hits during its attack went through.
+
+**Players** block the same way: while the player holds an ActionBlock action (from 77 until 78, 79 or 80 of the same player) a creature's
+hit from within 60° of their facing does no damage. The server sends [CombatResult](Health-and-Death#combatresult-48) with BlockResult 1 and pushes the
+blocker by `MinBlockKnockback`. Tested with `Weapon_Forest_Royalist_Shield_0`: a bear claw from 55° off was blocked, 0 damage, 1.6 m push.
 
 ## Avoidance
 
@@ -675,6 +767,10 @@ explosion itself. Not done: craters (`DigNoCollect`) of creatures' projectiles.
 
 Tested in game: bandit rocks, bear leader spits and bombardier bombs hit; a bomb wounds the player
 and a bandit standing next to them.
+
+**Whom a creature's explosion hurts.** Players, the creature it aimed at, and creatures the owner is Aggressive to on sight or at close range.
+Its own kind standing next to the target is spared. This is the emulator's rule: without it packs of bears wounded each other and then fought.
+Tested: three bears spat past each other for 15 s and none was hurt.
 
 ## Attack motion and hit area
 
