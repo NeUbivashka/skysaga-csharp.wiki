@@ -46,11 +46,47 @@ Heroic Forest armour").
 
 ## Daily quests
 
-Peregrine Wayfinder (`HUB_NPC_Explorer`) has two windows. "Completed Quests" lists what is ready to be handed in, with Submit
+Each faction has its own quest giver in the city, an entity with `questvendorcomponentdata` = `dailyfactionquests`: `HUB_NPC_Explorer` (Peregrine Wayfinder),
+`HUB_NPC_Crafter` and `HUB_NPC_Gladiator`. A quest can be accepted and handed in only there, so a hub map without one of them locks a whole faction.
+`HUB_NPC_ExpertQuests` (`harddailyfactionquests`) and `HUB_NPC_CommunityQuests` (`communityquests`) are not in the hub map of the emulator.
+
+The quest giver has two windows. "Completed Quests" lists what is ready to be handed in, with Submit
 ([MarkChallengeComplete](Jobs-and-XP#markchallengecomplete-93)); Skip leads to "Available Quests". The quest log (`Q`) can only discard a quest.
 
-A daily is offered when `UnlockedBy.JobRank` is reached. In this build the faction jobs stay at rank 0 and only `Unified` (the Hero rank) grows, so the
-rank to compare is the larger of the two. With the faction rank alone about 300 Explorer quests are never offered.
+A daily is offered when the rank is inside `UnlockedBy.JobRank`. In this build the faction jobs stay at rank 0 and only `Unified` (the Hero rank) grows. The emulator
+offers a quest when **either** rank is in the range: with the faction rank alone about 300 Explorer quests are never offered, and with the Hero rank alone the
+beginner quests `*_Tut_*` (range 0 to 1) are never offered. This rule is a guess.
+
+The emulator offers only what a player can finish. It checks the quest, its child quests and every following link of its chain: 327 of the 349 dailies pass.
+Not offered:
+
+| Quests | Missing on the server |
+|---|---|
+| `Settler_Help_*`, `Explorer_Help_*` | `CompleteAllQuests`: the side quests of the NPCs in adventures |
+| `Settler_Grinder_Get_*_Vote`, `QC_Tourist_00` | `GetPhotoLike`: likes for photos |
+| `Gladiator_Kill_Enemies_With_Armour` and other `PvPKill` with `MinimumArmourValue` | the unit of the value is unknown |
+
+### What counts
+
+| Action | Counted when | Details |
+|---|---|---|
+| `Craft` | the item is collected from the device | item and materials of `ItemSpecFilter` |
+| `Place` | a prop or a block volume is placed | outside of Build Off only for quests that do not name its arena |
+| `BuyItem` | a purchase in any shop | a [Blueprint Draft](Blueprints) is taken with its own RPC (`FF 02` + ordinal 0x7B) and counts too |
+| `ConsumeItem` | food is eaten, a scroll or a draft is used | |
+| `LogicNetworkCreateConnection` | a wire is connected | `FromObject`, `ToObject` |
+| `InteractWithEntity` | `E` on the device | |
+| `KnowRecipe` | always | progress is the number of known recipes. A new player already knows about 26, so "Learn 25 Recipes" is ready at once |
+| `MakeAFriend` | a new friend since the quest was accepted | text: "Follow another player" |
+| `TakePhoto`, `MustBePhotoOf` = `None` | any photo | the client writes "Quest subject is in frame" by itself |
+
+### Conditions on the player's own island and on friends
+
+| Field | Meaning | Quests |
+|---|---|---:|
+| `BiomeSettings.OnlyAllowedOnOwnHomeIsland` | "1 Picture Taken of an Island You Own": the photo is taken on the own island | |
+| `BiomeSettings` with the type HomeIsland and `IsAllowedOnOwnHomeIsland` = false | "Visit 10 Home Islands": the own island does not count, and each island counts once | 17 |
+| `LocalFriendsRequired` | 1 or 2 friends must be in the same world at the moment of the action | 16 |
 
 A place-bound quest (kills, chests, landmarks, photos, harvesting) counts only when all of these hold:
 
@@ -61,8 +97,8 @@ A place-bound quest (kills, chests, landmarks, photos, harvesting) counts only w
 | `TimeOfDay.OnlyAtNight`, `.OnlyAtDay` | day is from 0.25 to 0.75 of the cycle, the same limits as for the [temperature](Temperature) |
 | `<Action>Params.MustAllBeDifferent` | each creature type or landmark counts once per quest ("Defeat 3 different types of enemy") |
 
-The emulator keeps the subjects of `MustAllBeDifferent` in `active_challenges.subjects`. It handles `Kill`, `DiscoverLandmark` and `TakePhoto`; the
-field is ignored for `Possess`, `EnterBiome`, `Harvest` and `Attack`.
+The emulator keeps the subjects of `MustAllBeDifferent` in `active_challenges.subjects`. It handles `Kill`, `DiscoverLandmark`, `TakePhoto` and `EnterBiome`; the
+field is ignored for `Possess`, `Harvest` and `Attack`.
 
 ## Medals
 
@@ -134,6 +170,12 @@ The Forest chain starts when a player without any `QC_ForestMastery_` quest ente
 - The adventures themselves were completed by a command, not on foot.
 - Arctic: accepted in the window, the talk with Hafaar, next link `Step01_Enter`.
 - Offers at rank 3 and rank 12, a restart of the server in the middle of the chain, the greeting of Harana not repeated.
+- All three quest givers: offers, accepting a Gladiator quest, handing in at the Crafter (250 XP and 100 Knots).
+- `QC_Unlock_Lumo_*` from placing five 3D letters to the reward of Kamcha: placing, editing, a pressure pad, five wires (made by a command). Kamcha's last line shows
+  `{LocalPlayerName!}` because of a typo in the original text table.
+- `Settler_Tut_Sell_Blueprints_02` and `_03` (taking and using a draft), crafting 5 Roof Thatch, selling a recipe, repairing, a photo of the own island, 25 recipes, a new friend.
+- "Visit 10 Home Islands": the own island is not counted, another one is, the same one again after a restart of the server is not. "With a friend": no progress alone, progress with a friend in the world.
 - "3 different types", "Heroic adventure" against "Epic adventure", "at night".
 
-Not tested: the links after `Step03_C`, the Desert and Jungle chains beyond the offer, the end of a chain (`UnlockEndGame_*`) and rank 10 of a medal, `OnlyAtDay`, a Medium adventure.
+Not tested: the links after `Step03_C`, the Desert and Jungle chains beyond the offer, the end of a chain (`UnlockEndGame_*`) and rank 10 of a medal, `OnlyAtDay`, a Medium adventure;
+of the dailies: the Gladiator quests for falling, revenge and first blood in a real match, quests that need two friends, the rest of the Race, Build Off and Blueprint chains.
