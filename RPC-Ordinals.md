@@ -246,7 +246,7 @@ handler: only its name is left in the table.
 | 231 | `FF 6E` | RPCDebugSetArbitrarilySealed |
 | 232 | `FF 6F` | RPCDebugCreateInteractionTriggerEntity |
 | 233 | `FF 70` | RPCDebugClearAllInteractionTriggerEntities |
-| 234 | `FF 71` | RPCRunMeandrosActions |
+| 234 | `FF 71` | [RPCRunMeandrosActions](Block-Properties#runmeandrosactions-234) |
 | 235 | `FF 72` | RPCDebugRequestLootBalancerInfo |
 | 236 | `FF 73` | RPCDebugReturnLootBalancerInfo |
 | 237 | `FF 74` | RPCDebugDumpHeapToCSV |
@@ -434,7 +434,7 @@ ordinal missing here has no handler in 36731: the client ignores it when the ser
 | 166 | [RPCMysteryBoxPrizesDetermined](Mystery-Boxes#166-mysteryboxprizesdetermined-server--client) | `FUN_007D3DF0` | `FUN_007DBA30` |
 | 168 | [RPCMysteryBoxOpenedNotification](Mystery-Boxes#168-mysteryboxopenednotification-server--client) | `FUN_007D3EA0` | `FUN_007DB950` |
 | 169 | RPCSealedDoorOpenedNotification | `FUN_007D4720` | `FUN_007DCF30` |
-| 234 | RPCRunMeandrosActions | `FUN_007D2910` | `FUN_007DCE50` |
+| 234 | [RPCRunMeandrosActions](Block-Properties#runmeandrosactions-234) | `FUN_007D2910` | `FUN_007DCE50` |
 | 255 | RPCForcePhotoCapture | `FUN_007D4120` | `FUN_007DAED0` |
 | 256 | RPCRefreshPhotoMetadata | `FUN_007D4180` | `FUN_007DC9F0` |
 | 267 | RPCPhotoValidated | `FUN_007D3100` | `FUN_007DBE90` |

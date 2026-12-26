@@ -279,7 +279,7 @@ The EDITzDev code wrote the target before the source in both RPCs.
 | 5 | TemperatureHot | "You got too hot!" (`LOCAL_PLAYER_KILLED_BY_HEAT`) | [magma](Block-Properties#touch-actions), an emulator choice |
 | 6 | Debug | "You were killed by debug!" (`LOCAL_PLAYER_KILLED_BY_DEBUG`) | `!kill` |
 | 7 | Item | not traced | none yet |
-| 8 | SelfDestruct | not traced | none yet |
+| 8 | SelfDestruct | not traced | [crumble block](Block-Properties#crumble-block) |
 
 ## Knockback and stun
 

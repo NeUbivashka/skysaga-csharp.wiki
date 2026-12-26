@@ -7,6 +7,7 @@ Alpha 10 (client 36731). What each block does when a player touches it, walks on
 | Friction, stickiness, slide judder | The client applies them. No server work. Checked in game. |
 | Magma touch damage | Server. Works. Checked in game. |
 | Spike and spring traps | Server. Work. Checked in game. |
+| Crumble block | Server. Works. Checked in game. |
 | Soft landing (`FallDamageScale`) | Server. Works. Checked in game on Honey. |
 
 ## Where the data is
@@ -47,7 +48,7 @@ Magma did nothing in adventures and dungeons.
 
 ## Touch actions
 
-`VoxelTouchActionDatas` has six rows: Hexapus, LandMine, Magma, SpikeTrap, SpringTrap, StepOnCrumbleVoxel. Among blocks, only Magma references one, so the Hexapus row is unused by the Hexapus block. Traps are entities, see [Traps](#traps). The rows `LandMine` and `StepOnCrumbleVoxel` are not implemented.
+`VoxelTouchActionDatas` has six rows: Hexapus, LandMine, Magma, SpikeTrap, SpringTrap, StepOnCrumbleVoxel. Among blocks, only Magma references one, so the Hexapus row is unused by the Hexapus block. Traps are entities, see [Traps](#traps). `StepOnCrumbleVoxel` is described in [Crumble block](#crumble-block). `LandMine` is not implemented: no entity of this build is a land mine.
 
 The Magma row:
 
@@ -99,6 +100,45 @@ with the mesh the server never found room for it.
 
 Checked in game: `Spike_Trap_Titan` and `Spring_Trap`, touched by a player. Not tested: the large forms, a trap placed by hand from
 the inventory, how the spring animation looks. Not done: traps do not hurt creatures, because only players report touched blocks.
+
+## Crumble block
+
+`CrumbleVoxel` is a placeable device of one cell. Its cell in the world is voxel 39 (`Entity`). The item text gives the rules: it crumbles
+when stood upon or damaged; on published Home Islands it recovers over time; on an unpublished Home Island it does not crumble.
+
+| Data | Value |
+|---|---|
+| Touch row | `StepOnCrumbleVoxel`, `Always` |
+| When touched | `Action_CrumbleVoxelDamaged` on the block (dust and shaking), then `KillSelf` after 0.3 s |
+| Health | 100, regeneration 200 per second after a pause of 1 s |
+| `removeondeathcondition` | false only for the damage reason `SelfDestruct` (8), so a block that crumbled under a player stays as a dead entity |
+| `hprecovercondition` | the block recovers only while nothing stands in its cell |
+
+What the server does (`CrumbleBlocks.cs`):
+
+1. On each player tick it takes the touched cells below the player's feet that hold voxel 39 and looks for a living `CrumbleVoxel` there. Touching a side does nothing.
+2. It sends [RunMeandrosActions](#runmeandrosactions-234) to everybody: the CRC of `Action_CrumbleVoxelDamaged` and the entity id of the block.
+3. After 0.3 s it kills the entity with the reason `SelfDestruct` and sets the cell to air. Both are needed: the dead entity is no longer drawn, the air lets the player fall.
+4. After 1.5 s (1 s pause and 100 HP at 200 per second), and when no player or creature is in the cell, it revives the entity and puts voxel 39 back.
+
+A block destroyed by a hit is removed and drops itself, like any other device. On a published copy it can not be taken away, so it
+crumbles and recovers instead.
+
+Emulator choices: the block also crumbles in adventures, matches and dungeons, and recovers there too. The rule about feet comes from
+the text "stood upon"; the data does not name a side.
+
+Checked in game with two clients: crumbling and recovery in an adventure (dust, the block disappears, the player falls, the block comes back),
+a hit in an adventure (removed), an unpublished home island (nothing happens), a published copy (stood upon and hit). Not tested: a creature on
+the block (only players report touched blocks, so it does not crumble), a weak hit that leaves the block alive, picking it up.
+
+### RunMeandrosActions (234)
+
+Server to client. Plays a scripted action list on an entity. Handler `FUN_007D2910`, then `FUN_00963850`.
+
+| Field | Encoding |
+|---|---|
+| Action list | 1 bit "present", then u32: CRC of the action name |
+| Entity | u32 entity id |
 
 ## Soft landing
 
