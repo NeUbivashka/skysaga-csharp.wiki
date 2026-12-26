@@ -68,10 +68,8 @@ Times: action `UseTime*` × creature `UseTime*` × `UseTime_Default`. Reach: act
 creature `Reach` (skitterling bite 0.8 × 2.2 = 1.76).
 
 Relationship to a player: the table's row with `BlueprintName` `Player`, else its row with no
-blueprint and no entity types, following `BaseTable`. Rows with a `Condition` (the chicken suit
-and bunny head rows) are skipped: they apply only to players wearing that item, which the
-emulator does not check yet. Before this rule fennecs read the chicken suit row and attacked
-every player. Of the 689 creatures, 657 are FightOnSight-like (Aggressive on sight and close range).
+blueprint and no entity types, following `BaseTable`. Rows with a `Condition` come first and
+apply only while it holds, see [What the player wears](#what-the-player-wears). Of the 689 creatures, 657 are FightOnSight-like (Aggressive on sight and close range).
 
 `ChargeInOdds*` needs nothing: every real fighting skill has AttackWhenRange 1, Dummy 0, Swing 0,
 so a creature always attacks in range. `TauntTracking*` is off in 36731 (`TauntTrackTime` 0 in
@@ -79,7 +77,18 @@ every persistence trait), as are `IgnoreAfterLostTime`, `RunSpeedModifier` and
 `RunTimeFromTargetInSeconds` (0 everywhere). The client only loads the AI fields (for example
 `FUN_00D67660`, `FUN_00D62FB0`); the AI code is not in the client.
 
-Not implemented: `IsARelentlessAttacker`, `CanHide`, teleporting, immobilising, `InstantResponseToHearingEventList`, creatures hearing each other, relationship rows with a player `Condition`.
+Not implemented: `IsARelentlessAttacker` (bear, two colossaurs, plant) and `CanHide` (55 of 58 rows): only the flags are known, not what the original did with them. Creatures do not hear each other. `InstantResponseToHearingEventList` is empty in all 11 rows, so it needs nothing.
+
+### What the player wears
+
+Only `Relationship_Fennec` has rows for what a player wears (test `HasResourceEquipped` on the target):
+
+| Condition | Items | Relationship |
+|---|---|---|
+| `Condition_AiTargetHasFullChickenSuitOn` | all four `Armour_Settler_Animal_Chicken_*` | FightOnSight |
+| `Condition_AiTargetHasBunnyHeadEquipped` | `Armour_Settler_AnimalHat_BunnyEars_Head` | FriendlyOnSightFleeOnHit |
+
+The generator writes them as `wearing <table> <items> <OnSight> <OnCloseRange> <OnHit> <OnHearing> <sounds>`; `CreatureAi.ReactionsTo(player)` takes the first row whose items are all worn, else the normal reactions. Tested: an arctic fennec ignored a player, attacked the same player in the chicken suit, and ignored them again with the bunny ears. The two `Condition` rows of `Relationship_DartTrap` are about traps, not clothes, and are not read here.
 Whether the creature animates from `inputmovement*` or from the position updates is not yet
 known.
 
@@ -273,8 +282,8 @@ known, so these rules are the emulator's:
    and a running taunt no longer leads to ignoring the target. Without this, a player jumping onto a
    skitterling (jump height 2.5 m, bite reach 1.76 m) passed above its reach for a moment and then
    stood on it unharmed for the taunt and the 10 s of ignoring. How the original decides this
-   (`Ai_CanPathToTarget`) is not known; the rule is the emulator's. CloseRange, Teleport and Spawn
-   are never set.
+   (`Ai_CanPathToTarget`) is not known; the rule is the emulator's. Teleport is described
+   [below](#teleporting). CloseRange and Spawn are never set.
 3. **Target state.** `Ai_IsEntityUsingAbilityTag` is true when the target player's current action
    has one of the condition's tags (see [What the player is using](#what-the-player-is-using)).
 4. **Choice.** When an attack is ready, one ability of the pool is planned at random and kept until
@@ -286,6 +295,19 @@ known, so these rules are the emulator's:
 Data: `selectiontable`, `selectionlist` and `condition` lines in `Data/CreatureAi.txt`, and the
 creature fields `selection`, `ranged` (`IsRangedFighter`), `taunt` (`AIAnimStates.TauntTime`) and
 `ignoretaunt` (`AIPersistenceTraits.IgnoreAfterTauntTime`).
+
+### Teleporting
+
+The rooted spitting plants (`FightingSkill_Plant`, table `StaticBeast_withTeleporter`) are the only creatures that use it: `Ai_SpittingPlant_Teleport`, tag ActionTeleport, 1 s charge, then `OnActiveWindowEntered.VoxelActions` `Teleport`. That voxel action has the category `TeleportAction` and no parameters, and its handler in the client (vtable `0131D0E4`) does nothing of its own: the server moves the creature with the normal position sync, the client plays the action.
+
+From the data: `TeleportCooldown` 5 s, `MaxYTeleportDistance` 5 blocks, list `HasTeleport` (ActionTeleport always, ActionProjectile when it reaches). `Condition_AiCanTeleport` (10 s since the last teleport) is not used by any list.
+
+The rest is the emulator's reconstruction:
+
+- the Teleport behaviour is set when the creature has an ActionTeleport ability, more than `TeleportCooldown` has passed since the last one, and no melee ability reaches the target;
+- at the start of the active window it moves to a random place around the target, at least 3 blocks away and at most the reach of its melee attack (4.5). The place must be dry ground with 2 free blocks above, at most `MaxYTeleportDistance` higher or lower, inside `HomeRange`, 3 blocks from other creatures and in sight of the target. After 24 failed tries it stays where it is.
+
+Tested on a home island: a `SpittingPlant_0` 11 blocks away teleported next to the player, hit with its swipe or spat, and did it again when the player had moved.
 
 ## RPCs for creature actions
 
