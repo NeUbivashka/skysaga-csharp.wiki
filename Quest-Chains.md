@@ -57,12 +57,11 @@ A daily is offered when the rank is inside `UnlockedBy.JobRank`. In this build t
 offers a quest when **either** rank is in the range: with the faction rank alone about 300 Explorer quests are never offered, and with the Hero rank alone the
 beginner quests `*_Tut_*` (range 0 to 1) are never offered. This rule is a guess.
 
-The emulator offers only what a player can finish. It checks the quest, its child quests and every following link of its chain: 327 of the 349 dailies pass.
+The emulator offers only what a player can finish. It checks the quest, its child quests and every following link of its chain: all of the 349 dailies pass except those below.
 Not offered:
 
 | Quests | Missing on the server |
 |---|---|
-| `Settler_Help_*`, `Explorer_Help_*` | `CompleteAllQuests`: the side quests of the NPCs in adventures |
 | `Settler_Grinder_Get_*_Vote`, `QC_Tourist_00` | `GetPhotoLike`: likes for photos |
 | `Gladiator_Kill_Enemies_With_Armour` and other `PvPKill` with `MinimumArmourValue` | the unit of the value is unknown |
 
@@ -77,6 +76,7 @@ Not offered:
 | `LogicNetworkCreateConnection` | a wire is connected | `FromObject`, `ToObject` |
 | `InteractWithEntity` | `E` on the device | |
 | `KnowRecipe` | always | progress is the number of known recipes. A new player already knows about 26, so "Learn 25 Recipes" is ready at once |
+| `CompleteAllQuests` | all side quests of one NPC in an adventure are done | [Adventure NPC Quests](Adventure-NPC-Quests#counting) |
 | `MakeAFriend` | a new friend since the quest was accepted | text: "Follow another player" |
 | `TakePhoto`, `MustBePhotoOf` = `None` | any photo | the client writes "Quest subject is in frame" by itself |
 

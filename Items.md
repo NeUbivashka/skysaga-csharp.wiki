@@ -300,7 +300,7 @@ Reader `FUN_00BD9A40` → `FUN_00BD9C30` (bindings vtable `0x0133BB48`). Both `t
 | Field | Bits | Encoding |
 |---|---:|---|
 | count | 6 | escaped count, escape 0x20 |
-| per tag | 1 or 33 | optional u32: the tag name's CRC |
+| per tag | 1 or 33 | optional u32: the tag name's CRC, [in ascending order](Entity-Sync#taglist) |
 
 Weapons have no `EquippedAction`; their `AbilitiesSets` hand out abilities only to an entity
 tagged `Player` (all 11 ability sets in GeoData use that tag). The server gives the Player

@@ -58,7 +58,7 @@ everything in view, and is empty without such a quest.
 
 A creature must have an `EnemyAIComponent` and be visible, and must pass the landmark and the tag of the quest (`FUN_00D03E10`). Then
 `FUN_00DEBA40` compares the centre of its bounds with the camera direction: `MaxAngle` 35 and `MaxDistance` 20 in all the data. The
-tag comes from the synced [`taglist`](Entity-Sync#taglist): a creature sent with an empty list can never be in frame.
+tag comes from the synced [`taglist`](Entity-Sync#taglist): a creature sent with an empty list can never be in frame, and an unsorted list hides some tags.
 
 `HI_TakePhotoOfViewpoints` uses `MaxDistance` 20 and `MaxRadius` 3. A viewpoint is **not** in the entity list;
 the list of a correct viewpoint photo can be empty.

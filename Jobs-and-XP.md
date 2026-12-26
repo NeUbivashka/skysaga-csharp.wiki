@@ -100,7 +100,7 @@ vendor entity id (u32) and a list of offers, count ranged max 10. Each offer: St
 (presence bit, u32), an optional UUID (bit, then four u32), one bit.
 
 Quest vendors are NPCs with the parameter `questvendorcomponentdata` = `dailyfactionquests` and a
-`faction` (explorer, crafter, gladiator).
+`faction` (explorer, crafter, gladiator), and the [NPCs in adventures](Adventure-NPC-Quests).
 
 ## ActivateJobChallenge (171)
 

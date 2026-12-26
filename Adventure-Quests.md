@@ -110,6 +110,8 @@ That a player loses the others is an emulator choice.
 
 A quest item goes to the backpack. When it is full, the item stays on the ground and can be picked up with `E` once there is room.
 
+Side quests of the NPCs on the map: [Adventure NPC Quests](Adventure-NPC-Quests).
+
 ## Emulator
 
 `Tools/maps/make_adventure_quests.py` walks every chain and writes `Data/AdventureQuests.json`: 38 adventures, 263 steps, 132

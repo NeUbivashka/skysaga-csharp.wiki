@@ -79,6 +79,10 @@ The client tests creatures and devices by the tags of their `tagscomponent` (`ta
 type. 746 entity types have tags in `Data/Entities.json`, and the server must send them. Until 2026-12-26 the emulator sent an empty
 list for everything but items and players; a photo quest for a creature therefore never found its subject.
 
+**The list must be sorted by the CRC as an unsigned number, ascending.** The client looks a tag up with a binary search (`FUN_00C2BFF0`, called
+from the tag test `FUN_00BD9250` through `FUN_00DF32A0`). In an unsorted list it finds some tags and misses others: a Forest bear had the tag `bear` and still was
+not recognised in a photo. The same goes for `savedtaglist`.
+
 ## Player parameters
 
 Encodings confirmed against the client readers. Item-related parameters are on [Items](Items),
