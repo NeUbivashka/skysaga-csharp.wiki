@@ -221,4 +221,4 @@ creatures of an ordinary adventure.
 Not tested: three or more real players, a run fought by hand from start to end, opening the lobby to other players (325, 324), the
 button "Leave Lobby" (its RPC is not traced), building and digging in the rooms, the look of the board at the start.
 
-Open: the group panel shows the rank of the viewer for every member. The bonus of `Durability_Brittle` ("Fractured") items is not done.
+The group panel shows the rank of the viewer for every member; that is a bug of the client, see [Groups](Groups). Open: the bonus of `Durability_Brittle` ("Fractured") items is not done.

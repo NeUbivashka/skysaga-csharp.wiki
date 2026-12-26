@@ -26,7 +26,7 @@ UUIDs are the optional client UUID: 1 bit present, then 128 bits (`FUN_007B0D70`
   both fields. The group UUID is not in the packet.
 - The client also sends 318 by itself when the dialog closes without an answer, for example when
   the player travels to another world while the invite is on screen.
-- 325 belongs to the game queue. The emulator does not handle it.
+- 325 belongs to the game queue: the leader opens the lobby of an [end-game dungeon](End-Game-Dungeons) to other players.
 
 ### 323 GroupNotification
 
@@ -68,7 +68,8 @@ Bindings vtable `0x01354D74`, reader `FUN_00CD4310`, writer `FUN_00CD4740`, name
 - The member list includes the player and the leader. `FUN_008ECC80` gives every entry a HUD row,
   and the group window puts the leader in a separate row (`FUN_0090C950`).
 - The local list holds the members in the same world. It binds a HUD row to an entity, which is
-  where the health bar and the level come from (`FUN_008ECE60`).
+  where the health bar comes from (`FUN_008ECE60`). The level is not the member's: `FUN_008EC6F0` reads the job rank of the
+  **local** player (`+0x80`) for every row that has an entity, so all rows show the viewer's own rank. This is a bug of the client.
 - The confirm dialog opens when `groupincominginvites` **changes**. A list that is already filled
   in the player's EntityAdd does not open it, so pending invites must be sent after the player is
   in the game.
@@ -127,4 +128,4 @@ These rules are the emulator's choice. The client has no data for them:
 - The player returns to the local list 1 second after the client applied the respawn notice.
 - `groupteleportdata` is always empty. No reader of it was found on the follow path.
 
-Not implemented: 324 and 325 (matchmaking), kind 8, "group play" in the game queue.
+Not implemented: kind 8.
