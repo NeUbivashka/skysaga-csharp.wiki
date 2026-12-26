@@ -278,3 +278,67 @@ In the client: Kentigern before and after the medal, the talk of `UnlockEndGame_
 hits in the air and kicks by hand; quick and power attacks through a server command; reset by damage, death and the time limit; the countdown; assist of a second player.
 
 Not tested: reset by healing while wounded, by a kill and by the return home; `VictimInAir`; the quests of the other three realms.
+
+## Chains that start by themselves
+
+`AutoActivate` puts a challenge in the active list without an NPC. `UnlockedBy.RecipeKnowledgeRequired` = `JustForResource` means that it starts
+when the player knows the recipe of the resource it is about.
+
+| Chain | Starts with | Told by |
+|---|---|---|
+| Special gear, `SettlerGearIntro_*` and the Earthshaper Gauntlet | the recipe of the item is known | nobody |
+| Gramophone, `QC_Gramophone_Tut_*` | the first Vox Gem in the inventory | Blacksmith, Builder, Gatherer, Hunter, Miner or Scout in an adventure |
+| Mischief Powder, `QC_Mischief_Powder_Tut_*` | the first `Gunpowder` in the inventory | Nik Nak in an adventure, then Kamcha in the city |
+| `Auto_Daily_Tourist_EngageWithHomeIslands` | every day | nobody; engage with 5 different islands, 500 XP and `Daily_Tourist_Reward_Mail` |
+| `Explorer_Sigil_ExplorerQuest1_Unlock`, `Settler_Sigil_SettlerQuest1_Unlock` | always active | [medals](#where-the-medals-come-from) |
+
+`Pick_Of_Arc` and `Pick_Of_Range` have introduction quests but no recipe in 36731.
+
+### Special gear
+
+Each item has two links, Possess and then Equip, and a last one that asks for its use. All of them were finished in the client (+500 XP each).
+
+| Item | Last quest | Statistic |
+|---|---|---|
+| Boots | let the boots place 40 blocks | `AutoPlaceVoxels` ([Perks](Perks#perks-of-an-item)) |
+| Harness | fly | `FreeFlySpeed` |
+| Goggles | switch on the building grid | `EnableBuildingGrid` |
+| Gloves | build 10 blocks | |
+| Earthshaper Gauntlet | drag a plane, then activate it | [Volume tool](Volume-Build-Tool) |
+
+### Gramophone
+
+1. `01`: possess a Vox Gem. Hidden links `01a` to `01e` (Wooden_Log 1, Metal_Ore 10, LogicNetwork_Ingredient_Titan 1, Wax 1) start at the same time and watch the inventory.
+2. `02`: "Talk to someone in the realms about Vox Crystals".
+3. The NPC says `02a` when all the materials are there already. It finishes `01f` and leads straight to the recipe. Otherwise the NPC says `02b`, and `03` with
+   one quest per material starts.
+4. The recipe `Build_Gramophone_1x2x1_Ultimate` is learned, `04`: craft it.
+
+### Mischief Powder
+
+1. `01`: possess Gunpowder. `02`: ask Nik Nak. As above, `02a` when Cotton and Wooden_Log are in the inventory, otherwise the quests `03a` and `03b`.
+2. The recipe `Build_Firecracker_Ultimate` is learned. `04`: `DiscoverLandmark` with `BelongsToLandmark` = `Firework_Factory_Feature`, "Discover a Fireworks Factory".
+3. `05`: craft 5 [fireworks](Fireworks) at the `Fireworks_Device`. `06`: launch one in the City of Last Light.
+4. `07`: Kamcha gives the recipe of the firework launcher as a scroll. `08`: craft `Lumo_Out_FireworkLauncher_Xu`.
+
+**Fireworks Factory.** The texts say that lost devices stand "throughout the Realms, inside buildings known as Fireworks Factories" and that one "might have to look in a
+few different Realms". The original building is not in the client, so the emulator builds its own: an open hall with a roof and a chimney, a surface landmark
+`Firework_Factory_Feature` with the nested `Firework_Factory_Landmark` (the one with the name for the banner) around a `Fireworks_Device`. One adventure out
+of three has one, decided by the world seed. The shape and the odds are choices of the emulator (`TerrainLandmarks.PlaceFireworksFactory`).
+
+### Murad
+
+The seller of island deeds, Murad the Well-Travelled (IslandDeedShop), tells `QC_UGCBasics`. He was missing from the hub map; his place (64, 43) and the start of the chain by
+itself are choices of the emulator.
+
+### Not started
+
+`QC_Decorator_*`, `QC_SecondHome_*`, `QC_RaceIsland_*`, `QC_Tourist_*` and the Build Off chain name an NPC talk whose text does not exist in the string table. SecondHome and RaceIsland
+also need a second island. The emulator does not start them.
+
+### Tested
+
+26 December 2026: the start on login, Murad's talk and the first three links of `QC_UGCBasics`, all the gear quests, both branches of the gramophone up to the active craft quest,
+Mischief Powder from the talk with Nik Nak (with the materials) through the factory, five fireworks and the launch to the scroll from Kamcha.
+
+Not tested: crafting the gramophone and the launcher, Mischief Powder without the materials, the daily Tourist quest.

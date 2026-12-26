@@ -2,6 +2,7 @@
 
 A firework is the item `Firecracker`. It is made on the `Fireworks_Device`, and the two free ingredients of its recipe decide how it looks.
 It can be thrown by hand or put into a firework launcher.
+The device stands in the [Fireworks Factory](Quest-Chains#mischief-powder) of some adventures.
 
 ## The recipe
 

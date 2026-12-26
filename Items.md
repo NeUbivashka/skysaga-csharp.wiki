@@ -49,8 +49,9 @@ An empty reference (kind 0, no materials, nothing optional, detail kind 0 with n
 **19 bits**. A reference to an item by its UUID, with detail kind 0 and no detail UUID, is
 **147 bits**.
 
-The client matches equipped and hotbar items to inventory items by UUID, so inventory item UUIDs
-must stay the same across sessions. The server saves them with the inventory.
+An item with a UUID is matched to its inventory item by the UUID, which must therefore stay the same across
+sessions. The server saves it with the inventory. A stack without a UUID is matched by kind, materials,
+taught item and detail: blocks without one stay in the hand and on the hotbar (seen in the client).
 
 The taught item must match too. For a recipe scroll the client writes its `teachitemcrc` here in
 UISettingsSetHotbarSlotItemSpec (18). If the equipped or hotbar reference comes back without it,
@@ -109,13 +110,15 @@ Costs (adventure entry, see [Worlds and Travel](Worlds-and-Travel#entry-cost)) a
    field by field: resource, material list (`FUN_00BD9930`), the +0x40 dword, the four UUID dwords
    (+0x18 to +0x24), and the teach item (`FUN_00797970`).
 
-A spec built from GeoData has no UUID, so **an item with a UUID never matches a cost**.
+A spec built from GeoData has no UUID, so **an item with a UUID never matches a cost**. The ingredients of a
+[coloured recipe](Crafting) are compared in the same way: with a UUID on the Stone in the inventory the client shows
+"Blue Stone Block" as missing, and the item can never be crafted.
 
-Emulator: items whose GeoData resource has `IsEquippableItem: false` (444 in 36731, listed in
-`Data/Unequippable.txt` by `Tools/maps/make_unequippable.py`) are created without a UUID, also
-when loaded from a save. Such items cannot be in a hand, the hotbar or an equipment slot, so no
-reference needs their UUID. Every other item keeps its UUID for the hotbar and equipment
-matching above.
+Emulator (`ItemIdentity.HasUuid`): only an item that can be equipped **and** has a stack limit of 1 gets a UUID. Everything
+that stacks, and the 444 resources with `IsEquippableItem: false` (`Data/Unequippable.txt`, written by
+`Tools/maps/make_unequippable.py`), has none, also when it is loaded from an old save. No recipe in 36731 uses an
+equippable ingredient with stack limit 1. The slot of the stack in each hand is saved with the character, because the
+reference alone cannot tell two equal stacks apart.
 
 ## Player inventory
 

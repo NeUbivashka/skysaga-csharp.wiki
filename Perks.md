@@ -138,3 +138,20 @@ The server takes the values from `Data/ActionListEat.txt` (`Tools/maps/make_acti
 
 Tested in game with `!perk Immobilise`: the player cannot move, jump or turn and loses 30 HP a
 second until hit or dead.
+
+## Perks of an item
+
+`Resources[].PerkEntries` gives an item perks that hold while it is worn or in the hand. `Tools/maps/make_perks.py` writes them as `itemperk` rows.
+The client reads the statistics itself; the server has to know them where it decides something.
+
+| Statistic | Item | In the client | In the server |
+|---|---|---|---|
+| `AutoPlaceVoxels` (0x26) | boots | `ClientAutoPlaceVoxelsComponent` (vtable `0x0132939C`, tick `FUN_00A8C9B0`), not while flying | [RunActionList](Client-RPCs#29-runactionlist) comes without EntityPerformedAbility; the block is the one in the hand |
+| `FreeFlySpeed` (0x12) | harness | `FUN_00DCDE10`: a double tap of Jump starts and ends flying (`FUN_00DCE320`, state 9, SetPlayerState `FreeFly`) | counts the state for the quest; it does not check the harness |
+| `EnableBuildingGrid` (0x27) | goggles | key action `ToggleBuildingGrid`, "Grid View" | [BuildingGridActivated (258)](Client-RPCs#requests-the-server-can-ignore) |
+| `DamageReduction`, Override 1 on fall damage | harness | | no damage in `EntityLanded` |
+
+Settler mode, which these need, is on in a Build Off, on the home island with the right to edit, on a guild island with the right to build, in the blueprint studio and in the city.
+
+Tested in the client: 40 blocks from the boots, flight, a fall of 33 blocks without damage, the grid.
+The combat perks of items (`ArmourTier`, `StrengthCreature_*`, `ResistanceCreature_*`, `Weapon_Type_*`) are in the same list.

@@ -372,6 +372,9 @@ All 241 EquippedActions match the lists found in the running client's memory. Fo
 
 **Lists the client sends.** The run function (`FUN_00DA9FC0`, overridden by `FUN_00B09950` to send the RPC) sends a list only if at least one of its actions has a client handler (`FUN_00D09C30`). AttackAction has none, so attack lists never arrive. A melee swing sends only its OnActiveWindowEntered dig list, and that list's target carries the entity under the swing.
 
+**Auto-placed blocks.** With the boots ([Perks](Perks#perks-of-an-item)) the client sends RunActionList 1719 with the cell under the feet and the normal (0,0,0), without an
+EntityPerformedAbility before it. A placement into an occupied cell must be refused and the voxel sent again: a held key repeats the request, and the block would be used up each time.
+
 ### 77 EntityPerformedAbility
 
 Stub `FUN_00A77B10`. Sent about 150 ms before each RunActionList, for the same action.
@@ -975,7 +978,7 @@ The price is not sent. See [NPC Trading](NPC-Trading#selling).
 | 157 UnlockPosition | nothing | in the handler of PlayerSpawned (`FUN_007E5770`), so after every arrival. The emulator accepts it and does nothing |
 | 161 SetDefaultFacePose | ranged 10, the [pose](Entity-Sync#face-pose-clientfaceanimationcomponent) | the local component's default pose changes (`FUN_00853340`); not seen |
 | 173 QuestContinueChoice | u32 challenge name CRC, choice ranged 4 | see below |
-| 258 BuildingGridActivated | nothing | `FUN_00797D30`, from the UI update `FUN_0078F030`; not seen |
+| 258 BuildingGridActivated | nothing | `FUN_00797D30`, from the UI update `FUN_0078F030`; sent when the player opens the building grid with the goggles, see [Perks](Perks#perks-of-an-item); the emulator counts it for the quest |
 | 288 DeleteNotification | u32 id | the player removes an entry of `notificationlist` (`FUN_009C52B0`); the emulator sends none |
 | 297 PlayerAcceptedFriendInvite | optional UUID | an NPC becomes a friend: `FUN_009E0830` adds it to the client's SystemCharacterFriendList first |
 | 303 AddPerk | u32 entity, perk data | the client's own perk component adds a perk (`FUN_00B2BB60`); not seen |
